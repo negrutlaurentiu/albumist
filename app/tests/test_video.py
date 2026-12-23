@@ -721,7 +721,8 @@ class PreviewParityTest(unittest.TestCase):
             ["node", "--input-type=module", "-e", script, "--",
              pathlib.Path(web, "slideshow.js").as_uri(), pathlib.Path(web, "i18n-video.js").as_uri(),
              json.dumps(self.FORMATS)],
-            capture_output=True, text=True, timeout=60, check=False)
+            # node writes UTF-8; Windows would otherwise decode it with the ANSI code page and mangle "în România"
+            capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
         self.assertEqual(out.returncode, 0, out.stderr)
         js = json.loads(out.stdout)
         self.assertEqual(js["sizes"], [[k, list(v)] for k, v in video.RESOLUTIONS.items()])
