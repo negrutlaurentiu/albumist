@@ -76,8 +76,8 @@ Gradle to build the APK.
 
 - Albumist: this repository, at the tag of each release.
 - Third-party components: the upstream source links above, at the versions listed. The exact versions of the
-  Python packages are the ones `app/requirements.txt` resolves to at build time (see each release's build log
-  in GitHub Actions).
+  Python packages are the ones `app/requirements.txt` resolves to at build time (in the build environment,
+  `.venv-dist` on the maintainer's Mac).
 - Written offer: for at least three years after a release, anyone can ask for the complete corresponding
   source of the GPL components in that release by opening an issue in this repository.
 

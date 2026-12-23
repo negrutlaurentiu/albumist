@@ -5,7 +5,7 @@ plugins {
     id("com.android.application")
 }
 
-// The version comes from the release tag (CI passes -PalbumistVersion=0.4.0 for the tag v0.4.0). versionCode must grow
+// The version comes from the release tag (packaging/build_android.sh passes -PalbumistVersion=0.4.0 for v0.4.0). versionCode must grow
 // with every release or Android refuses the update, so it is derived from the version: 0.4.0 -> 4000, 1.2.3 -> 1002003.
 val albumistVersion: String = providers.gradleProperty("albumistVersion").getOrElse("0.0.0-dev")
 
@@ -16,9 +16,10 @@ fun versionCodeOf(version: String): Int {
     return maxOf(1, major * 1_000_000 + minor * 1_000 + patch)
 }
 
-// Release signing from the environment (CI decodes the keystore from repository secrets). Without ALBUMIST_KEYSTORE the
-// release build is signed with the local debug key: fine for testing, but such an APK cannot be updated in place by a
-// properly signed one (Android requires the same key), so CI says so in the release notes.
+// Release signing from the environment (packaging/build_android.sh sets it from the key folder on the maintainer's Mac).
+// Without ALBUMIST_KEYSTORE the release build is signed with the local debug key: fine for testing, but such an APK
+// cannot be updated in place by a properly signed one (Android requires the same key), so build_android.sh refuses any
+// certificate other than the release key's.
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
 val releaseKeystore: String? = env("ALBUMIST_KEYSTORE")
 

@@ -76,30 +76,39 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Releases
 
-`.github/workflows/android.yml` runs on every `vMAJOR.MINOR.PATCH` tag (and by hand): unit tests, release build,
-signature check, then `Albumist-android.apk` is attached to that tag's GitHub Release (created if missing, replaced on a
-rerun). The release notes get one Android paragraph with the signing certificate's SHA-256. The site links
-`releases/latest/download/Albumist-android.apk`.
-
-### Signing key (once)
+The release APK is built on the maintainer's Mac. `packaging/build_android.sh` runs the unit tests and
+`assembleRelease`, then checks the result: `apksigner verify`, the signing certificate (it must be the release key
+below) and the versionName/versionCode. `packaging/release_local.sh` runs it for every release from the tag and
+attaches the APK to the tag's GitHub Release as `Albumist-android.apk`; the release notes get one Android paragraph
+with the certificate's SHA-256. The site links `releases/latest/download/Albumist-android.apk`.
 
 ```sh
-mobile/android/make-keystore.sh            # writes ~/albumist-android-key/, never inside a repository
+bash packaging/build_android.sh        # from the repository root; version from app/albumist/__init__.py
+                                       # -> dist/Albumist-android.apk
 ```
 
-It prints four `gh secret set` commands (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-`ANDROID_KEY_PASSWORD`) that read the values from the files, and the certificate's SHA-256. Copy the folder to offline
-storage. Android installs an update only when it is signed with the same key: **a lost key means every user must
-uninstall, which deletes their albums, before they can update.**
+It uses Android Studio's JDK and the SDK in `~/Library/Android/sdk` (`JAVA_HOME` and `ANDROID_HOME` override them).
 
-Without the secrets the workflow still builds, signs the APK with a temporary debug key, and says so in the run and
-in the release notes. Such an APK cannot be updated by a signed one either.
+### Signing key
+
+The release key lives on the maintainer's Mac, outside every repository, in `~/Documents/Albumist-Android-Key/`:
+`albumist-release.jks` (alias `albumist`) and `keystore-password.txt` (one password for the store and the key).
+`ALBUMIST_KEY_DIR` points the scripts at another folder. `build_android.sh` reads the password into Gradle's
+environment only, and refuses an APK whose certificate is not this one:
+
+```
+43:E9:56:E8:C9:64:6D:B2:78:FF:9A:28:79:A7:6D:3E:42:81:0B:09:75:61:DC:68:ED:40:E3:43:71:D0:0C:B3
+```
+
+Keep an offline copy of the folder (a USB stick, a password manager). Android installs an update only when it is
+signed with the same key: **a lost key means every user must uninstall, which deletes their albums, before they can
+update.** `mobile/android/make-keystore.sh` made the key and refuses to replace it; a fork runs it once for its own.
 
 ## Tests
 
 - `./gradlew testDebugUnitTest`: JVM tests of the rules the shell applies to untrusted input (`FileNamesTest`,
   `SaveRequestTest`, `AssetPathsTest`).
-- Checked on an emulator (Android 16, API 36, WebView 134) on 2026-12-23, not part of CI: the app loads offline from
+- Checked on an emulator (Android 16, API 36, WebView 134) on 2026-12-23, not part of the release checks: the app loads offline from
   the APK, OPFS and IndexedDB work, requests outside the app are refused, the bridge refuses bad names, types, sizes and
   base64, a ZIP and a 5 MB file reach Downloads byte-identical (about 35 MB/s through the bridge), same names are kept
   apart, the share sheet opens with staged files, `SEND_MULTIPLE` from another app reaches `picker.js` with intact

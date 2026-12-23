@@ -1,4 +1,4 @@
-// A local stand-in for GitHub Pages serving the layout pages.yml publishes: site/ at /albumist/ and mobile/app/ at
+// A local stand-in for GitHub Pages serving the layout publish_site.sh publishes: site/ at /albumist/ and mobile/app/ at
 // /albumist/app/, with __BUILD__ in sw.js replaced by a build id. Like Pages it serves files only (no directory
 // listing, no POST), redirects a folder without its slash, and sends Cache-Control: max-age=600. Every request is
 // logged, and the server can be stopped and started again on the same port (the "offline" part of a walk).

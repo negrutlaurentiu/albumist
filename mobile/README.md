@@ -20,7 +20,8 @@ PARITY_ONLY=layout,dates PARITY_MAX=20 node --test mobile/tests/parity/run.mjs  
 Node 22 or newer is needed. Node does not expand a bare directory argument, so pass the glob in quotes. The parity
 runner skips each suite whose module does not exist yet.
 
-The end-to-end walk is not part of CI (it needs Chrome). It serves the layout pages.yml publishes (site at
+The end-to-end walk is not part of the release checks (it needs Chrome). It serves the layout
+`packaging/publish_site.sh` publishes (site at
 `/albumist/`, app at `/albumist/app/`) and drives a private headless Chrome with phone emulation; no window opens.
 It makes synthetic photos, goes from the site to a first run, the wizard, the import (EXIF, rotations, PNG,
 WhatsApp names, HEIC, a duplicate, a damaged file), editing, the ZIP and MP4 exports (checked with Python against the
@@ -37,7 +38,7 @@ The phone never hand-copies a number or a rule from the desktop. Three scripts r
 phone's inputs. Run them from the repository root with the app's Python 3.12; they import `render.py` and
 `video.py`, so Pillow and pillow-heif must be installed (`pip install -r app/requirements.txt`).
 
-| Script | Writes | CI |
+| Script | Writes | `packaging/check_mobile.sh` |
 |---|---|---|
 | `tools/gen_mobile_data.py` | `app/data/formats.json`, plus the generated Unicode block of `app/core/pyrt.js` | `--check` fails when either file is stale |
 | `tools/gen_parity_cases.py` | `tests/golden/<suite>.json`: about 4,700 cases from the Python core on seeded synthetic inputs | regenerate, then run `node --test` |

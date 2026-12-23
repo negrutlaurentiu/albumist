@@ -28,14 +28,14 @@ const RELEASE = {
     win: `${RELEASE_DOWNLOADS}Albumist-${VERSION}-setup.exe`,
   },
   // The Android APK (mobile/android/: a native WebView shell with the phone app's files bundled inside, so it works
-  // offline from the first launch), attached to the same release by .github/workflows/android.yml.
+  // offline from the first launch), attached to the same release by packaging/release_local.sh.
   apk: `${RELEASE_DOWNLOADS}Albumist-android.apk`,
   // false shows every APK link as "coming soon" with a note instead of GitHub's 404 page, for a release without an
   // APK. A static flag on purpose: asking GitHub at run time would be a third-party request from every visitor.
   apkReady: true,
 };
 
-/* The phone app (mobile/app/), published next to the site as app/ by .github/workflows/pages.yml. Pages link to it
+/* The phone app (mobile/app/), published next to the site as app/ by packaging/publish_site.sh. Pages link to it
    relatively; the QR code (assets/qr-app.svg) carries the full address. */
 const PHONE_APP = {
   path: 'app/',

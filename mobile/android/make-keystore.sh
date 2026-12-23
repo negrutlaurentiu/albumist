@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Creates the release signing key for the Android APK, once, OUTSIDE the repository, and prints the commands that
-# store it as GitHub Actions secrets (.github/workflows/android.yml signs every tagged release with it).
+# Creates the release signing key for the Android APK, once, OUTSIDE the repository. packaging/build_android.sh signs
+# every release with it, on this Mac.
 #
-#   mobile/android/make-keystore.sh [folder]        default folder: ~/albumist-android-key
+#   mobile/android/make-keystore.sh [folder]        default folder: ~/Documents/Albumist-Android-Key
 #
 # Keep the folder (keystore + password file) safe and make an offline copy: Android only installs an update signed
 # with the same key, so a lost key means every user must uninstall (and lose the albums on the phone) to update.
 # Needs keytool (any JDK 17+); openssl for the password.
 set -euo pipefail
 
-DIR="${1:-$HOME/albumist-android-key}"
+DIR="${1:-$HOME/Documents/Albumist-Android-Key}"
 KEYSTORE="$DIR/albumist-release.jks"
 PASSFILE="$DIR/keystore-password.txt"
 ALIAS="albumist"
@@ -44,10 +44,6 @@ printf '%s' "$PASSWORD" > "$PASSFILE"
 FINGERPRINT="$("$KEYTOOL" -list -v -keystore "$KEYSTORE" -storepass:file "$PASSFILE" -alias "$ALIAS" \
   | awk -F': ' '/SHA256:/ { print $2; exit }')"
 
-REPO="negrutlaurentiu/albumist"
-ORIGIN="$(git -C "$(dirname "$0")" remote get-url origin 2>/dev/null || true)"
-if [[ "$ORIGIN" =~ github\.com[:/]([^/]+/[^/.]+) ]]; then REPO="${BASH_REMATCH[1]}"; fi
-
 cat <<EOF
 
 Release key created (valid about 27 years):
@@ -56,14 +52,7 @@ Release key created (valid about 27 years):
   alias       $ALIAS
   SHA-256     $FINGERPRINT
 
-Store it in the repository's Actions secrets (needs the GitHub CLI, logged in with 'gh auth login').
-The values are read from the files, so no password lands in your shell history:
-
-  base64 < "$KEYSTORE" | tr -d '\n' | gh secret set ANDROID_KEYSTORE_B64 --repo $REPO
-  gh secret set ANDROID_KEYSTORE_PASSWORD --repo $REPO < "$PASSFILE"
-  gh secret set ANDROID_KEY_PASSWORD --repo $REPO < "$PASSFILE"
-  printf '%s' $ALIAS | gh secret set ANDROID_KEY_ALIAS --repo $REPO
-
-Then copy the folder $DIR to offline storage (a USB stick, a password manager).
-The next tag (v*) builds Albumist-android.apk signed with this key; the release notes show the SHA-256 above.
+packaging/build_android.sh signs with it (ALBUMIST_KEY_DIR=$DIR when that is not its default folder) and checks
+the APK's certificate against RELEASE_CERT in that script: set it to the SHA-256 above.
+Copy the folder $DIR to offline storage (a USB stick, a password manager).
 EOF

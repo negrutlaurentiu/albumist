@@ -34,7 +34,7 @@ Latest release: **[github.com/negrutlaurentiu/albumist/releases/latest](https://
 | Android | [Albumist-android.apk](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-android.apk) | Android 8 or later |
 | iPhone, iPad | [negrutlaurentiu.github.io/albumist/app](https://negrutlaurentiu.github.io/albumist/app/), then Share → Add to Home Screen | iOS / iPadOS 16.4 or later |
 
-The Mac build is made on GitHub's Apple silicon runner, so it runs on Apple silicon only. On an Intel Mac,
+The Mac build is made on an Apple silicon Mac, so it runs on Apple silicon only. On an Intel Mac,
 [build it from source](#build-from-source) on that Mac.
 
 ### First open (unsigned builds)
@@ -171,19 +171,41 @@ Setup. If PowerShell blocks scripts, run `powershell -ExecutionPolicy Bypass -Fi
 `-Python C:\path\to\python.exe` picks another Python. Albumist uses the Edge WebView2 runtime that ships with
 Windows 10 and 11.
 
-### Builds in GitHub Actions
+### Build and release
 
-[`.github/workflows/build.yml`](.github/workflows/build.yml) runs the tests, then builds the `.dmg` on
-`macos-latest` and the `setup.exe` on `windows-latest`. Push a tag to publish a release:
+Releases are built and published from the maintainer's Mac, with no CI. One script checks the tag, builds the macOS,
+Android and site files from it, and publishes them:
 
 ```bash
-git tag v0.5.0 && git push origin v0.5.0    # the tag must match __version__
+git tag -a v0.5.0 -m "Albumist 0.5.0" && git push origin v0.5.0   # the tag must match __version__
+bash packaging/release_local.sh 0.5.0                                # checks and builds into dist/, publishes nothing
+bash packaging/release_local.sh 0.5.0 --windows-exe ~/Downloads/Albumist-0.5.0-setup.exe --publish
 ```
 
-The workflow creates the GitHub Release "Albumist 0.5.0" and attaches both files;
-[`.github/workflows/android.yml`](.github/workflows/android.yml) adds `Albumist-android.apk` to the same release
-(signing setup: [mobile/android/README.md](mobile/android/README.md)). A manual run (workflow_dispatch) only keeps
-the files as workflow artifacts.
+It checks out the tag in a temporary worktree, so commits made after the tag never reach the files, and runs:
+
+1. the Python suite (`.venv`) and `packaging/check_mobile.sh`: the phone app's data, goldens and EXIF fixtures are
+   regenerated and compared, every script is parsed, the app shell is checked and the node tests run;
+2. `dist/Albumist-<version>-mac.dmg`: `packaging/build_mac.sh` with `.venv-dist`;
+3. `dist/Albumist-android.apk`: `packaging/build_android.sh` builds it signed with the release key, verifies the
+   signature and checks the certificate and version ([mobile/android/README.md](mobile/android/README.md#releases));
+4. `dist/site/`: `packaging/publish_site.sh` puts `site/` and the phone app (`mobile/app/` at `app/`, `__BUILD__` in
+   `sw.js` stamped with the last commit that changed it) together;
+5. `dist/release-notes.md`: a desktop and an Android paragraph, with the APK's signing certificate.
+
+`--publish` then creates the GitHub Release "Albumist 0.5.0" (or reuses it), uploads the files (replacing ones of
+the same name), puts the two paragraphs into its notes, commits `dist/site` to the `gh-pages` branch and pushes it.
+It refuses uncommitted changes and a tag that is not on GitHub. Rerunning is safe. Logs: `build/release/logs/`.
+
+- **Needed on the Mac:** `.venv` and `.venv-dist` (above), Node 22+, Android Studio (its JDK) with the SDK in
+  `~/Library/Android/sdk`, the signing key folder `~/Documents/Albumist-Android-Key` (`ALBUMIST_KEY_DIR` points
+  elsewhere), and `gh` logged in for `--publish`.
+- **Windows:** build the installer on a Windows PC with `packaging/build_windows.ps1` (above), copy
+  `dist\Albumist-<version>-setup.exe` to the Mac and pass it with `--windows-exe`. A later
+  `--windows-exe ... --publish` run adds it to a release published without it.
+- **The site between releases:** `bash packaging/publish_site.sh --ref origin/main --push`.
+- **GitHub Pages must serve the `gh-pages` branch** (Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`).
+  The scripts never change that setting; `--publish` warns when it is different.
 
 ## Run from source
 
@@ -211,7 +233,8 @@ cd app && ../.venv/bin/python -m unittest -v
 
 Standard-library `unittest` only; every test works on generated images in a temporary folder. The phone app's
 tests run on Node 22 or later with no npm packages: `node --test "mobile/tests/**/*.test.mjs" mobile/tests/parity/run.mjs`
-(see [mobile/README.md](mobile/README.md)).
+(see [mobile/README.md](mobile/README.md)). `bash packaging/check_mobile.sh` runs every phone-app check a release
+runs; use it before committing a change to `mobile/`, `tools/gen_*.py` or `app/albumist/*.py`.
 
 ### Project layout
 
@@ -219,12 +242,12 @@ tests run on Node 22 or later with no npm packages: `node --test "mobile/tests/*
 app/albumist/        the app: local server, scan, dates, formats, layout, export, video, desktop shell
 app/albumist/web/    the interface (vanilla HTML/CSS/JS, no build step)
 app/tests/           unittest suite
-packaging/           PyInstaller spec, macOS and Windows build scripts, Inno Setup script, icons
+packaging/           PyInstaller spec, macOS, Windows and Android build scripts, Inno Setup script, icons, release scripts
 tools/               make_sample_photos.py (test library), the generators of the phone app's data and goldens
 mobile/app/          the phone app (vanilla ES modules): the iPhone PWA and the files inside the Android APK
 mobile/android/      the Android WebView shell (Gradle) that bundles mobile/app/
 mobile/tests/        node:test suites, parity goldens, the end-to-end phone walk
-site/                product page: GitHub Pages (.github/workflows/pages.yml), locally site/serve.sh -> http://127.0.0.1:8090
+site/                product page: GitHub Pages (gh-pages branch, packaging/publish_site.sh), locally site/serve.sh -> http://127.0.0.1:8090
 docs/                market study, screenshots
 SPEC.md              the specification
 ```
