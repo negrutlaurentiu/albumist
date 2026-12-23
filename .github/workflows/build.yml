@@ -1,6 +1,6 @@
 name: build
 
-# Builds the macOS disk image and the Windows installer. Manual runs, and tags like v0.3.0 (which also publish a Release).
+# Builds the macOS disk image and the Windows installer. Manual runs, and tags like v0.5.0 (which also publish a Release).
 on:
   workflow_dispatch:
   push:
@@ -53,13 +53,18 @@ jobs:
             dist/*-setup.exe
           if-no-files-found: error
 
-  # A tag like v0.3.0 publishes both installers as a GitHub Release (created if missing, assets replaced on a rerun).
+  # A tag like v0.5.0 publishes both installers as a GitHub Release (created if missing, assets replaced on a rerun).
+  # android.yml attaches the APK to the same release. Both release jobs share one concurrency group, so they never
+  # create the release or edit its notes at the same moment; whichever runs first creates it, the other adds to it.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: albumist-release-${{ github.ref_name }}
+      cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -72,8 +77,27 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           ls -la assets
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Albumist ${TAG#v}" \
-              --notes "macOS 14+ (.dmg) and Windows 10/11 (-setup.exe). The builds are not code-signed: see the README for the first-open steps. Licensed under GPL-3.0; third-party licenses in THIRD_PARTY_NOTICES.md."
+          R=(--repo "$GITHUB_REPOSITORY")
+          if ! gh release view "$TAG" "${R[@]}" >/dev/null 2>&1; then
+            # android.yml may have created it first; then use the one it made
+            gh release create "$TAG" "${R[@]}" --title "Albumist ${TAG#v}" \
+              --notes "Licensed under GPL-3.0; third-party licenses in THIRD_PARTY_NOTICES.md." \
+              || gh release view "$TAG" "${R[@]}" >/dev/null
           fi
-          gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" assets/* "${R[@]}" --clobber
+
+          # One desktop paragraph in the notes, replaced on a rerun (between the two markers); android.yml keeps its own.
+          NOTE="**macOS and Windows:** macOS 14+ (\`.dmg\`) and Windows 10/11 (\`-setup.exe\`). The builds are not code-signed: see the README for the first-open steps."
+          gh release view "$TAG" "${R[@]}" --json body --jq .body > body.md
+          python3 - "$NOTE" <<'PY'
+          import re, sys
+          start, end = "<!-- albumist-desktop -->", "<!-- /albumist-desktop -->"
+          body = open("body.md", encoding="utf-8").read().rstrip("\n")
+          block = f"{start}\n{sys.argv[1]}\n{end}"
+          if start in body and end in body:
+              body = re.sub(re.escape(start) + ".*?" + re.escape(end), lambda m: block, body, flags=re.S)
+          else:
+              body = (body + "\n\n" if body else "") + block
+          open("body.md", "w", encoding="utf-8").write(body + "\n")
+          PY
+          gh release edit "$TAG" "${R[@]}" --notes-file body.md

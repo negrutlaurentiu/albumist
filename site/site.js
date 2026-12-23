@@ -1,24 +1,47 @@
-/* Albumist site: all copy (RO + EN) and the few interactions.
+/* Albumist site: the shared copy (RO + EN) and the few interactions, for every page of the site
+   (index.html, telefon.html, cloud.html, privacy.html).
    Vanilla JS, no dependencies, no network calls beyond a same-origin check of the download files.
-   DOM is built with createElement/textContent only. */
+   DOM is built with createElement/textContent only.
+   Long texts (the install and cloud guides, the privacy policy) are written in the pages themselves, once per
+   language, in elements marked data-tr and lang="ro" / lang="en": they stay readable without JavaScript (the privacy
+   policy is read by Google's and Play's reviewers) and this file stays small. */
 'use strict';
 
 /* ---------- Release ---------- */
 
+// The release the site points at. Every download address is built from it, so a release changes this line and the
+// no-JavaScript fallback hrefs in index.html (app/tests/test_site.py checks they agree).
+const VERSION = '0.5.0';
+const RELEASE_DOWNLOADS = `https://github.com/negrutlaurentiu/albumist/releases/download/v${VERSION}/`;
+
 const RELEASE = {
-  version: '0.4.0',
+  version: VERSION,
   files: {
     // site/serve.sh serves site/ only; packaging/build_mac.sh and build_windows.ps1 copy the builds here
-    mac: 'downloads/Albumist-0.4.0-mac.dmg',
-    win: 'downloads/Albumist-0.4.0-setup.exe',
+    mac: `downloads/Albumist-${VERSION}-mac.dmg`,
+    win: `downloads/Albumist-${VERSION}-setup.exe`,
   },
   // The published builds (GitHub Releases), used when the site is not served from this computer
   // (GitHub Pages: https://negrutlaurentiu.github.io/albumist/).
   published: {
-    mac: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-mac.dmg',
-    win: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-setup.exe',
+    mac: `${RELEASE_DOWNLOADS}Albumist-${VERSION}-mac.dmg`,
+    win: `${RELEASE_DOWNLOADS}Albumist-${VERSION}-setup.exe`,
   },
+  // The Android APK (mobile/android/: a native WebView shell with the phone app's files bundled inside, so it works
+  // offline from the first launch), attached to the same release by .github/workflows/android.yml.
+  apk: `${RELEASE_DOWNLOADS}Albumist-android.apk`,
+  // false shows every APK link as "coming soon" with a note instead of GitHub's 404 page, for a release without an
+  // APK. A static flag on purpose: asking GitHub at run time would be a third-party request from every visitor.
+  apkReady: true,
 };
+
+/* The phone app (mobile/app/), published next to the site as app/ by .github/workflows/pages.yml. Pages link to it
+   relatively; the QR code (assets/qr-app.svg) carries the full address. */
+const PHONE_APP = {
+  path: 'app/',
+  url: 'https://negrutlaurentiu.github.io/albumist/app/',
+};
+const PHONES = ['android', 'iphone', 'ipad'];
 
 /* ---------- Album formats (mm), the same numbers as PRESETS in app/albumist/formats.py ----------
    A selection of the presets (the most common in Romania first, after the hero's album); each one shown has exactly
@@ -126,15 +149,31 @@ const STRINGS = {
     'nav.formats': 'Formate',
     'nav.features': 'Ce face',
     'nav.faq': 'Întrebări',
+    'nav.phone': 'Pe telefon',
+    'nav.cloud': 'Poze din cloud',
+    'nav.privacy': 'Confidențialitate',
+    'nav.download': 'Descarcă',
     'lang.label': 'Limba site-ului',
 
     'hero.title': 'Din folderul cu poze, un album gata de printat.',
     'hero.sub': 'Albumist află când a fost făcută fiecare poză din folderele tale, le așază în ordine pe paginile albumului pe care îl alegi și pregătește fișierele pentru tipar, pentru o tabletă sau o ramă foto, ori un film cu toate. Pozele nu pleacă de pe calculatorul tău.',
+    'hero.subPhone': 'Pe telefon, Albumist ia pozele din galerie, inclusiv pe cele din Google Photos sau iCloud, le așază în ordinea zilelor pe paginile albumului ales și pregătește fișierele pentru tipar. Pozele nu pleacă de pe telefon.',
     'hero.dlMac': 'Descarcă pentru macOS',
     'hero.dlWin': 'Descarcă pentru Windows',
+    'hero.openApp': 'Deschide Albumist',
+    'hero.guideAndroid': 'Cum îl instalezi',
+    'hero.guideIos': 'Cum îl pui pe ecranul principal',
     'hero.version': 'Versiunea {version}. Fără cont, fără internet.',
-    'hero.mobile': 'Albumist se instalează pe calculator. Deschide pagina pe un Mac sau pe un PC cu Windows ca să-l descarci.',
+    'hero.phoneFine': 'Aplicație web, fără cont și fără magazin de aplicații. Pozele rămân pe telefon.',
     'hero.missing': 'Descărcarea pentru {os} nu este încă disponibilă. Revino în curând.',
+
+    'platforms.label': 'Toate platformele',
+    'platforms.apk': 'Android (APK)',
+    'platforms.phone': 'Albumist pe telefon',
+    'platforms.soon': 'în curând',
+    'apk.missing': 'Fișierul APK pentru Android nu este încă publicat. Până atunci, instalează Albumist din Chrome: e aceeași aplicație.',
+    'apk.missingLink': 'Cum se instalează din Chrome',
+    'apk.download': 'Descarcă APK-ul',
 
     'mock.label': 'Fereastra Albumist: zece poze din iulie se așază, în ordinea zilelor, în buzunarele paginilor 2 și 3 ale unui album 10×15.',
     'mock.album': 'Vacanță la mare',
@@ -219,8 +258,19 @@ const STRINGS = {
     'feat.export.lowres': 'rezoluție mică',
     'feat.video.title': 'Un film din album',
     'feat.video.text': 'Albumul devine o prezentare pe care o vezi pe loc: pozele trec una în alta (se topesc, prin negru, alunecă sau cu zoom), se apropie încet ca într-un documentar (Ken Burns), cu data sub fiecare și un titlu la început. Apoi o salvezi ca film MP4, în HD, Full HD, 4K, pentru telefon sau pentru tabletă.',
-    'feat.platforms.title': 'Pe Mac și pe Windows',
-    'feat.platforms.text': 'Aceeași aplicație pe macOS 14 (Sonoma) sau mai nou și pe Windows 10 și 11, în română și în engleză. Merge și fără internet.',
+    'feat.platforms.title': 'Pe calculator și pe telefon',
+    'feat.platforms.text': 'Aplicația pentru calculator merge pe macOS 14 (Sonoma) sau mai nou și pe Windows 10 și 11. Pe Android, iPhone și iPad, Albumist se instalează din browser. În română și în engleză, și merge fără internet.',
+
+    'phone.title': 'Albumist și pe telefon',
+    'phone.sub': 'Pe Android, iPhone și iPad, Albumist este o aplicație web pe care o pui pe ecranul principal. Alegi pozele din galerie, le așezi în album și exporți fișierele pentru tipar, direct de pe telefon.',
+    'phone.p1': 'Pozele din Google Photos sau iCloud apar direct în galerie, fără nimic de descărcat înainte.',
+    'phone.p2': 'Aceleași formate de album, aceeași așezare automată, export JPEG la 300 dpi.',
+    'phone.p3': 'Totul rămâne pe telefon: nu există cont și nimic nu este trimis pe internet.',
+    'phone.open': 'Deschide Albumist pe telefon',
+    'phone.guide': 'Ghid de instalare',
+    'phone.cloud': 'Pozele sunt în cloud? Vezi cum le aduci',
+    'phone.qrCaption': 'Scanează cu camera telefonului',
+    'phone.qrAlt': 'Cod QR care deschide Albumist pe telefon',
 
     'faq.title': 'Întrebări',
     'faq.q1': 'Unde ajung pozele mele?',
@@ -239,10 +289,23 @@ const STRINGS = {
     'faq.a6': 'Rămân deoparte, în lista pozelor nepuse. Le poți pune oricând pe pagini, poți adăuga pagini noi sau poți alege un album mai mare.',
     'faq.q7': 'Merge și pentru o tabletă, o ramă foto digitală sau televizor?',
     'faq.a7': 'Da. Alegi un album pentru ecran (tabletă, ramă foto digitală, televizor, telefon) și primești câte o imagine pe pagină, la mărimea exactă a ecranului, în pixeli. Sau faci din album un film MP4, cu treceri între poze, și îl pui pe orice telefon, televizor sau calculator.',
+    'faq.q8': 'Merge pe telefon?',
+    'faq.a8': 'Da, pe Android, iPhone și iPad, ca aplicație web: o deschizi din browser și o pui pe ecranul principal. Pentru albume foto mari (pagini peste 20×30 cm), aplicația de calculator păstrează mai multe detalii.',
+    'faq.a8link': 'Ghidul de instalare pe telefon',
+    'faq.q9': 'Pozele mele sunt în Google Photos, iCloud sau OneDrive. Cum le aduc?',
+    'faq.a9': 'Pe telefon, galeria arată deja pozele din Google Photos și iCloud. Pe calculator, fiecare serviciu are drumul lui: Google Takeout, icloud.com, iCloud pentru Windows, aplicația Poze pe Mac, folderul OneDrive.',
+    'faq.a9link': 'Ghidurile pas cu pas',
 
     'footer.navLabel': 'Linkuri de subsol',
     'footer.download': 'Descarcă',
     'footer.note': 'Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.',
+
+    'meta.title.telefon': 'Albumist pe telefon: instalare pe Android și iPhone',
+    'meta.description.telefon': 'Cum instalezi Albumist pe Android (din Chrome sau ca APK) și pe iPhone sau iPad (Adaugă pe ecranul principal). Fără cont, pozele rămân pe telefon.',
+    'meta.title.cloud': 'Albumist: pozele din cloud, pas cu pas',
+    'meta.description.cloud': 'Cum aduci în Albumist pozele din Google Photos, iCloud, OneDrive, Samsung Galerie și WhatsApp, fără cont nou.',
+    'meta.title.privacy': 'Albumist: politica de confidențialitate',
+    'meta.description.privacy': 'Albumist lucrează doar pe dispozitivul tău: nu are server, nu colectează date și nu trimite poze nicăieri.',
   },
 
   en: {
@@ -255,15 +318,31 @@ const STRINGS = {
     'nav.formats': 'Formats',
     'nav.features': 'What it does',
     'nav.faq': 'Questions',
+    'nav.phone': 'On your phone',
+    'nav.cloud': 'Photos from the cloud',
+    'nav.privacy': 'Privacy',
+    'nav.download': 'Download',
     'lang.label': 'Site language',
 
     'hero.title': 'From a folder of photos to an album ready to print.',
     'hero.sub': 'Albumist works out when each photo in your folders was taken, lays them out in order on the pages of the album you choose, and prepares the files for printing, for a tablet or a photo frame, or a video of them all. Your photos never leave your computer.',
+    'hero.subPhone': 'On your phone, Albumist takes the photos from your gallery, including the ones in Google Photos or iCloud, lays them out in date order on the pages of the album you choose, and prepares the files for printing. Your photos never leave your phone.',
     'hero.dlMac': 'Download for macOS',
     'hero.dlWin': 'Download for Windows',
+    'hero.openApp': 'Open Albumist',
+    'hero.guideAndroid': 'How to install it',
+    'hero.guideIos': 'How to add it to your Home Screen',
     'hero.version': 'Version {version}. No account, no internet needed.',
-    'hero.mobile': 'Albumist installs on a computer. Open this page on a Mac or a Windows PC to download it.',
+    'hero.phoneFine': 'A web app: no account, no app store. Your photos stay on your phone.',
     'hero.missing': 'The {os} download is not available yet. Check back soon.',
+
+    'platforms.label': 'All platforms',
+    'platforms.apk': 'Android (APK)',
+    'platforms.phone': 'Albumist on your phone',
+    'platforms.soon': 'coming soon',
+    'apk.missing': 'The Android APK file is not published yet. Until then, install Albumist from Chrome: it is the same app.',
+    'apk.missingLink': 'How to install it from Chrome',
+    'apk.download': 'Download the APK',
 
     'mock.label': 'The Albumist window: ten photos from July fall into place, in date order, in the pockets of pages 2 and 3 of a 10×15 album.',
     'mock.album': 'Seaside holiday',
@@ -348,8 +427,19 @@ const STRINGS = {
     'feat.export.lowres': 'low resolution',
     'feat.video.title': 'A video of the album',
     'feat.video.text': 'The album becomes a slideshow you can watch right away: photos change with a crossfade, through black, a slide or a zoom, drift slowly like in a documentary (Ken Burns), with the date under each and a title at the start. Then save it as an MP4 video, in HD, Full HD, 4K, for a phone or for a tablet.',
-    'feat.platforms.title': 'On Mac and Windows',
-    'feat.platforms.text': 'The same app on macOS 14 (Sonoma) or later and on Windows 10 and 11, in English and Romanian. It works offline too.',
+    'feat.platforms.title': 'On your computer and your phone',
+    'feat.platforms.text': 'The desktop app runs on macOS 14 (Sonoma) or later and on Windows 10 and 11. On Android, iPhone and iPad, Albumist installs from the browser. In English and Romanian, and it works offline.',
+
+    'phone.title': 'Albumist on your phone, too',
+    'phone.sub': 'On Android, iPhone and iPad, Albumist is a web app you add to your Home Screen. Pick photos from your gallery, lay them out in an album and export the print files, all on the phone.',
+    'phone.p1': 'Photos in Google Photos or iCloud show up right in the gallery, with nothing to download first.',
+    'phone.p2': 'The same album formats, the same automatic layout, JPEG export at 300 dpi.',
+    'phone.p3': 'Everything stays on the phone: there is no account and nothing is sent over the internet.',
+    'phone.open': 'Open Albumist on your phone',
+    'phone.guide': 'Install guide',
+    'phone.cloud': 'Photos in the cloud? See how to bring them in',
+    'phone.qrCaption': 'Scan with your phone’s camera',
+    'phone.qrAlt': 'QR code that opens Albumist on your phone',
 
     'faq.title': 'Questions',
     'faq.q1': 'Where do my photos go?',
@@ -368,10 +458,23 @@ const STRINGS = {
     'faq.a6': 'They are set aside in the list of photos not yet placed. You can put them on a page at any time, add pages, or pick a bigger album.',
     'faq.q7': 'Does it work for a tablet, a digital photo frame or a TV?',
     'faq.a7': 'Yes. Pick a screen album (tablet, digital photo frame, TV, phone) and you get one image per page, at the exact size of the screen in pixels. Or turn the album into an MP4 video, with transitions between the photos, and play it on any phone, TV or computer.',
+    'faq.q8': 'Does it work on a phone?',
+    'faq.a8': 'Yes, on Android, iPhone and iPad, as a web app: open it in the browser and add it to your Home Screen. For large photobooks (pages over 20×30 cm), the desktop app keeps more detail.',
+    'faq.a8link': 'The phone install guide',
+    'faq.q9': 'My photos are in Google Photos, iCloud or OneDrive. How do I bring them in?',
+    'faq.a9': 'On a phone, the gallery already shows your Google Photos and iCloud photos. On a computer, each service has its own route: Google Takeout, icloud.com, iCloud for Windows, the Photos app on a Mac, the OneDrive folder.',
+    'faq.a9link': 'The step-by-step guides',
 
     'footer.navLabel': 'Footer links',
     'footer.download': 'Download',
     'footer.note': 'This site only remembers the language you chose, in your browser. No cookies, no analytics.',
+
+    'meta.title.telefon': 'Albumist on your phone: install on Android and iPhone',
+    'meta.description.telefon': 'How to install Albumist on Android (from Chrome or as an APK) and on iPhone or iPad (Add to Home Screen). No account; your photos stay on your phone.',
+    'meta.title.cloud': 'Albumist: photos from the cloud, step by step',
+    'meta.description.cloud': 'How to bring your photos from Google Photos, iCloud, OneDrive, Samsung Gallery and WhatsApp into Albumist, with no new account.',
+    'meta.title.privacy': 'Albumist: privacy policy',
+    'meta.description.privacy': 'Albumist works only on your device: it has no server, collects no data and sends your photos nowhere.',
   },
 };
 
@@ -382,7 +485,7 @@ const LANG_KEY = 'albumist.lang';
 /* ---------- Boot: runs in <head>, before the first paint ---------- */
 
 const state = {
-  lang: readStoredLang() || 'ro',
+  lang: urlLang() || readStoredLang() || 'ro',
   capacity: 100,
   mockCount: MOCK_FIRST_COUNT,
 };
@@ -392,7 +495,7 @@ document.addEventListener('DOMContentLoaded', init);
 
 function init() {
   try {
-    buildMock();
+    if (document.getElementById('page-left')) buildMock();  // the hero mockup is on the home page only
     wireLanguage();
     wireCapacity();
     wireDownloads();
@@ -406,6 +509,14 @@ function init() {
 }
 
 /* ---------- i18n ---------- */
+
+// ?lang=en (or ro) in a link opens the page in that language and remembers it, e.g. privacy.html?lang=en for a reviewer.
+function urlLang() {
+  const v = new URLSearchParams(window.location.search).get('lang');
+  if (v !== 'ro' && v !== 'en') return null;
+  storeLang(v);
+  return v;
+}
 
 function readStoredLang() {
   try {
@@ -461,7 +572,12 @@ function applyLanguage(lang, persist) {
       el.setAttribute(attr.trim(), t(key.trim()));
     });
   });
-  document.title = t('meta.title');
+  // Texts the page carries once per language (see the header comment): show the chosen one.
+  document.querySelectorAll('[data-tr]').forEach((node) => {
+    node.hidden = node.lang !== lang;
+  });
+  const page = document.documentElement.dataset.page;
+  document.title = t(page ? 'meta.title.' + page : 'meta.title');
   document.querySelectorAll('.lang-switch button').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   });
@@ -760,52 +876,115 @@ function customItem() {
   return item;
 }
 
-/* ---------- Downloads ---------- */
+/* ---------- Downloads and the phone app ---------- */
 
-function detectPlatform() {
-  const ua = navigator.userAgent || '';
-  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-  const touchMac = /Mac/i.test(platform) && navigator.maxTouchPoints > 1; // iPadOS reports a Mac
-  if (/Android|iPhone|iPad|iPod/i.test(ua) || touchMac) return 'mobile';
+/**
+ * The device the page is open on: 'android', 'iphone', 'ipad', 'win', 'mac', or 'desktop' (Linux, ChromeOS, unknown).
+ * Takes a navigator-like object ({userAgent, platform, userAgentData, maxTouchPoints}) so it can be tested alone.
+ * userAgentData.platform comes first where the browser has it: Chrome keeps "Android" there even with "Desktop site" on.
+ */
+function detectDevice(nav) {
+  const ua = nav.userAgent || '';
+  const platform = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || '';
+  if (/Android/i.test(platform) || /Android/i.test(ua)) return 'android';
+  if (/iPhone|iPod/i.test(platform) || /iPhone|iPod/i.test(ua)) return 'iphone';
+  if (/iPad/i.test(platform) || /iPad/i.test(ua)) return 'ipad';
+  if (/Mac/i.test(platform) && nav.maxTouchPoints > 1) return 'ipad';  // iPadOS 13+ presents itself as a Mac; Macs have no touch screen
   if (/Win/i.test(platform) || /Windows/i.test(ua)) return 'win';
-  return 'mac';
+  if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return 'mac';
+  return 'desktop';
 }
 
 function wireDownloads() {
-  const links = Array.from(document.querySelectorAll('.downloads a[data-os]'));
+  const device = detectDevice(navigator);
+  document.documentElement.dataset.device = device;
+  document.documentElement.classList.toggle('is-phone', PHONES.includes(device));
+
+  // Every desktop download link on the page: the hero buttons and the all-platforms row.
+  const links = Array.from(document.querySelectorAll('a[data-os="mac"], a[data-os="win"]'));
   // Served from this computer (site/serve.sh or a file): the local builds; anywhere else: the GitHub Release.
   const local = location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   links.forEach((link) => {
     link.href = (local ? RELEASE.files : RELEASE.published)[link.dataset.os];
   });
-
-  // The button for this computer goes first and is the primary one.
-  const platform = detectPlatform();
-  if (platform === 'win') {
-    const win = links.find((l) => l.dataset.os === 'win');
-    const mac = links.find((l) => l.dataset.os === 'mac');
-    win.className = 'btn btn-primary';
-    mac.className = 'btn btn-secondary';
-    win.parentNode.insertBefore(win, mac);
-  }
-  if (platform === 'mobile') document.getElementById('dl-mobile').hidden = false;
+  document.querySelectorAll('a[data-os="android"]').forEach(wireApk);
+  arrangeHero(device);
 
   // When the page is served over http and a package is not there yet, say so instead of
   // sending the visitor to an error page. Same-origin HEAD only; nothing leaves the machine.
   if (local && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    const checks = new Map();  // one HEAD per file, however many links point to it
     links.forEach((link) => {
-      fetch(link.href, { method: 'HEAD', cache: 'no-store' })
-        .then((res) => { link.dataset.available = res.ok ? 'yes' : (res.status === 404 ? 'no' : 'unknown'); })
-        .catch(() => { link.dataset.available = 'unknown'; });
+      if (!checks.has(link.href)) {
+        checks.set(link.href, fetch(link.href, { method: 'HEAD', cache: 'no-store' })
+          .then((res) => (res.ok ? 'yes' : (res.status === 404 ? 'no' : 'unknown')))
+          .catch(() => 'unknown'));
+      }
+      checks.get(link.href).then((available) => { link.dataset.available = available; });
     });
   }
   links.forEach((link) => {
     link.addEventListener('click', (event) => {
-      if (link.dataset.available !== 'no') return;
-      event.preventDefault();
       const note = document.getElementById('dl-missing');
+      if (link.dataset.available !== 'no' || !note) return;
+      event.preventDefault();
       note.textContent = t('hero.missing', { os: OS_NAMES[link.dataset.os] });
       note.hidden = false;
     });
+  });
+}
+
+/** The hero's buttons for this device: the desktop download first on a computer, the phone app on a phone or tablet. */
+function arrangeHero(device) {
+  const box = document.getElementById('dl-buttons');
+  if (!box) return;
+  const mac = box.querySelector('[data-os="mac"]');
+  const win = box.querySelector('[data-os="win"]');
+  if (PHONES.includes(device)) {
+    const android = device === 'android';
+    const open = box.querySelector('[data-role="open-app"]');
+    const guide = box.querySelector('[data-role="install-guide"]');
+    mac.hidden = true;
+    win.hidden = true;
+    open.hidden = false;
+    guide.hidden = false;
+    guide.href = android ? 'telefon.html#android' : 'telefon.html#iphone';
+    guide.querySelector('[data-i18n]').dataset.i18n = android ? 'hero.guideAndroid' : 'hero.guideIos';
+    setKey('hero-lead', 'hero.subPhone');
+    setKey('dl-fineprint', 'hero.phoneFine');
+    return;
+  }
+  if (device === 'win') {
+    win.className = 'btn btn-primary';
+    mac.className = 'btn btn-secondary';
+    box.insertBefore(win, mac);
+  }
+}
+
+// Points an element at another string; applyLanguage fills it in (and again on every language switch).
+function setKey(id, key) {
+  const node = document.getElementById(id);
+  if (node) node.dataset.i18n = key;
+}
+
+/** An APK link: the release asset once it is published, until then a "coming soon" mark and a note instead of a 404. */
+function wireApk(link) {
+  if (RELEASE.apkReady) {
+    link.href = RELEASE.apk;
+    return;
+  }
+  link.classList.add('is-soon');
+  link.setAttribute('aria-disabled', 'true');
+  const badge = el('span', 'soon');
+  badge.dataset.i18n = 'platforms.soon';
+  link.append(badge);
+  link.addEventListener('click', (event) => {
+    const note = document.getElementById('dl-missing');
+    if (!note) return;  // no note on this page: the link's own target, the APK section of telefon.html, explains it
+    event.preventDefault();
+    const how = el('a', '', t('apk.missingLink'));
+    how.href = document.getElementById('android') ? '#android' : 'telefon.html#android';
+    note.replaceChildren(document.createTextNode(t('apk.missing') + ' '), how);
+    note.hidden = false;
   });
 }

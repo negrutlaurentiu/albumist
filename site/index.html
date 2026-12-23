@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
@@ -29,6 +30,7 @@
         <a href="#how" data-i18n="nav.how"></a>
         <a href="#formats" data-i18n="nav.formats"></a>
         <a href="#features" data-i18n="nav.features"></a>
+        <a href="#phone" data-i18n="nav.phone"></a>
         <a href="#faq" data-i18n="nav.faq"></a>
       </nav>
       <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
@@ -44,20 +46,36 @@
       <div class="wrap hero-head">
         <h1 id="hero-title" data-i18n="hero.title"></h1>
         <div class="hero-side" id="download">
-          <p class="lead" data-i18n="hero.sub"></p>
-          <div class="downloads">
-            <a class="btn btn-primary" data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-mac.dmg">
+          <p class="lead" id="hero-lead" data-i18n="hero.sub"></p>
+          <!-- site.js picks the buttons for the device: the desktop downloads on a computer, the phone app on a phone. -->
+          <div class="downloads" id="dl-buttons">
+            <a class="btn btn-primary" data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-mac.dmg">
               <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span data-i18n="hero.dlMac"></span>
             </a>
-            <a class="btn btn-secondary" data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-setup.exe">
+            <a class="btn btn-secondary" data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe">
               <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span data-i18n="hero.dlWin"></span>
             </a>
+            <a class="btn btn-primary" data-role="open-app" href="app/" hidden>
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5" y="2" width="10" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span data-i18n="hero.openApp"></span>
+            </a>
+            <a class="btn btn-secondary" data-role="install-guide" href="telefon.html" hidden>
+              <span data-i18n="hero.guideAndroid"></span>
+            </a>
           </div>
-          <p class="fineprint" data-i18n="hero.version"></p>
-          <p class="notice" id="dl-mobile" data-i18n="hero.mobile" hidden></p>
+          <p class="fineprint" id="dl-fineprint" data-i18n="hero.version"></p>
           <p class="notice" id="dl-missing" role="status" hidden></p>
+          <nav class="platforms" data-i18n-attr="aria-label:platforms.label">
+            <span class="platforms-label" data-i18n="platforms.label"></span>
+            <ul class="platforms-list">
+              <li><a data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-mac.dmg">macOS</a></li>
+              <li><a data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe">Windows</a></li>
+              <li><a data-os="android" href="telefon.html#apk"><span data-i18n="platforms.apk"></span></a></li>
+              <li><a href="app/" data-i18n="platforms.phone"></a></li>
+            </ul>
+          </nav>
         </div>
       </div>
 
@@ -266,6 +284,45 @@
       </div>
     </section>
 
+    <!-- The phone app: what it is, how to get it; a QR code for visitors reading this on a computer. -->
+    <section class="section phone" id="phone" aria-labelledby="phone-title">
+      <div class="wrap phone-layout">
+        <div class="phone-text">
+          <h2 id="phone-title" data-i18n="phone.title"></h2>
+          <p class="section-sub" data-i18n="phone.sub"></p>
+          <ul class="phone-points">
+            <li>
+              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18.5h10.2a3.8 3.8 0 0 0 .6-7.6 5.6 5.6 0 0 0-10.9 1.2A3.2 3.2 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <span data-i18n="phone.p1"></span>
+            </li>
+            <li>
+              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="7.5" height="15" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4.5" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-i18n="phone.p2"></span>
+            </li>
+            <li>
+              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-i18n="phone.p3"></span>
+            </li>
+          </ul>
+          <div class="phone-actions">
+            <a class="btn btn-primary" href="app/">
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5" y="2" width="10" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span data-i18n="phone.open"></span>
+            </a>
+            <a class="btn btn-secondary" href="telefon.html" data-i18n="phone.guide"></a>
+          </div>
+          <p class="phone-cloud"><a href="cloud.html" data-i18n="phone.cloud"></a></p>
+        </div>
+        <figure class="qr-card">
+          <img class="qr" src="assets/qr-app.svg" width="164" height="164" data-i18n-attr="alt:phone.qrAlt" alt="">
+          <figcaption>
+            <span class="qr-caption" data-i18n="phone.qrCaption"></span>
+            <span class="qr-url">negrutlaurentiu.github.io/albumist/app</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
     <section class="section faq" id="faq" aria-labelledby="faq-title">
       <div class="wrap faq-layout">
         <h2 id="faq-title" data-i18n="faq.title"></h2>
@@ -302,6 +359,20 @@
             <summary><span data-i18n="faq.q7"></span></summary>
             <div class="faq-a"><p data-i18n="faq.a7"></p></div>
           </details>
+          <details>
+            <summary><span data-i18n="faq.q8"></span></summary>
+            <div class="faq-a">
+              <p data-i18n="faq.a8"></p>
+              <p><a href="telefon.html" data-i18n="faq.a8link"></a></p>
+            </div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q9"></span></summary>
+            <div class="faq-a">
+              <p data-i18n="faq.a9"></p>
+              <p><a href="cloud.html" data-i18n="faq.a9link"></a></p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -317,6 +388,9 @@
         <a href="#download" data-i18n="footer.download"></a>
         <a href="#formats" data-i18n="nav.formats"></a>
         <a href="#faq" data-i18n="nav.faq"></a>
+        <a href="telefon.html" data-i18n="nav.phone"></a>
+        <a href="cloud.html" data-i18n="nav.cloud"></a>
+        <a href="privacy.html" data-i18n="nav.privacy"></a>
       </nav>
       <p class="footer-note" data-i18n="footer.note"></p>
     </div>

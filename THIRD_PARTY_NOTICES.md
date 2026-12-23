@@ -23,11 +23,54 @@ GPL-3.0: the builds as a whole are distributed under the GPL.
 | pywebview | 6.2.1 | BSD-3-Clause | https://github.com/r0x0r/pywebview |
 | ↳ bottle, proxy_tools | bundled by pywebview | MIT | https://github.com/bottlepy/bottle |
 | ↳ PyObjC (macOS) | 13.1 | MIT | https://github.com/ronaldoussoren/pyobjc |
+| PyObjC Photos wrapper (`pyobjc-framework-Photos`, macOS: "Add from cloud" → Photos albums) | 13.1 | MIT | https://github.com/ronaldoussoren/pyobjc |
 | ↳ pythonnet (Windows) | per build | MIT | https://github.com/pythonnet/pythonnet |
 | PyInstaller bootloader | 6.22.3 | GPL-2.0 with the PyInstaller exception | https://github.com/pyinstaller/pyinstaller |
 
 Not bundled, used from the operating system: WebKit (macOS), Microsoft Edge WebView2 (Windows), the
 system H.264 encoders (VideoToolbox on macOS).
+
+## The phone app
+
+The phone app (`mobile/app`: the web app on GitHub Pages and the files inside the Android APK) contains one
+third-party file, copied unmodified with its license header:
+
+| Component | Version | License | File | Source |
+|---|---|---|---|---|
+| Mediabunny (MP4 writer for the slideshow film) | 1.66.6 | MPL-2.0 | `mobile/app/vendor/mediabunny.min.mjs` (license text: `mobile/app/vendor/mediabunny.LICENSE.txt`) | https://github.com/Vanilagy/mediabunny, npm package `mediabunny@1.66.6` |
+
+The file is the package's `dist/bundles/mediabunny.min.mjs` (npm integrity
+`sha512-qn9hkmQYkfMs1EBPUlEYIHmmsZXa19965LIybkpH1ZnGgyXUv3JTSUWuAttJGH6ccztSULJYw9YWkag8pLnmMw==`, file SHA-256
+`59e49d659d5e1abcd55ec3fba3539b3f63ae5f26eeab3fe0f347c700cfdbb8da`). MPL-2.0 is a file-level license that allows
+combining with GPL-3.0 code (MPL-2.0 section 3.3); the file keeps its own license. Its readable source is the
+package's `src/` folder and the repository above, at that version.
+
+Not bundled, used from the phone: the browser's (or Android System WebView's) image decoders and its WebCodecs
+H.264 encoder.
+
+### The Android APK
+
+`Albumist-android.apk` (built from `mobile/android`) carries the phone app files above plus a small native shell
+(Albumist's own code, GPL-3.0) and the libraries below, compiled in and shrunk by R8. All are Apache-2.0; the
+versions are the ones Gradle resolves for the release build (`./gradlew :app:dependencies --configuration
+releaseRuntimeClasspath`).
+
+| Component | Version | License | Source |
+|---|---|---|---|
+| AndroidX Activity | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity |
+| AndroidX Core (core, core-ktx, core-viewtree 1.0.0) | 1.19.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core |
+| AndroidX WebKit | 1.18.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/webkit |
+| ↳ AndroidX pulled in by the three above: annotation 1.10.0, annotation-experimental 1.4.1, arch-core 2.2.0, collection 1.4.2, compose runtime-annotation 1.9.0, concurrent-futures 1.1.0, interpolator 1.0.0, lifecycle 2.10.0, navigationevent 1.0.0, profileinstaller 1.4.0, savedstate 1.4.0, startup-runtime 1.1.1, tracing 1.2.0, versionedparcelable 1.1.1 | as listed | Apache-2.0 | https://android.googlesource.com/platform/frameworks/support |
+| Kotlin standard library | 2.2.10 | Apache-2.0 | https://github.com/JetBrains/kotlin |
+| kotlinx.coroutines (core, android) | 1.9.0 | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| kotlinx.serialization (core) | 1.7.3 | Apache-2.0 | https://github.com/Kotlin/kotlinx.serialization |
+| Guava ListenableFuture | 1.0 | Apache-2.0 | https://github.com/google/guava |
+| JetBrains Java Annotations | 23.0.0 | Apache-2.0 | https://github.com/JetBrains/java-annotations |
+| JSpecify | 1.0.0 | Apache-2.0 | https://github.com/jspecify/jspecify |
+
+In the repository but not in the APK: the Gradle wrapper 9.8.2 (`mobile/android/gradlew`, `gradlew.bat`,
+`gradle/wrapper/gradle-wrapper.jar`, unmodified, Apache-2.0, https://github.com/gradle/gradle), which downloads
+Gradle to build the APK.
 
 ## Corresponding source
 

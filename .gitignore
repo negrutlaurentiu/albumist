@@ -9,3 +9,9 @@ dist/
 /tmp/
 sample-photos/
 site/downloads/
+# Android: built packages and signing keys never go into the repository (CI builds and signs the APK from secrets)
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore

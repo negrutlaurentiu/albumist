@@ -1,7 +1,7 @@
 # Albumist
 
 **Turn folders of photos into a printed album, an album for a tablet or a digital photo frame, and a slideshow
-video, on your own computer.** macOS and Windows, open source (GPL-3.0).
+video, on your own computer or on your phone.** macOS, Windows, Android and iPhone, open source (GPL-3.0).
 
 Website: **[negrutlaurentiu.github.io/albumist](https://negrutlaurentiu.github.io/albumist/)**
 
@@ -29,8 +29,10 @@ Latest release: **[github.com/negrutlaurentiu/albumist/releases/latest](https://
 
 | System | Download | Needs |
 |---|---|---|
-| macOS | [Albumist-0.4.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
-| Windows | [Albumist-0.4.0-setup.exe](https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-setup.exe) | Windows 10 or 11, 64-bit |
+| macOS | [Albumist-0.5.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
+| Windows | [Albumist-0.5.0-setup.exe](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe) | Windows 10 or 11, 64-bit |
+| Android | [Albumist-android.apk](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-android.apk) | Android 8 or later |
+| iPhone, iPad | [negrutlaurentiu.github.io/albumist/app](https://negrutlaurentiu.github.io/albumist/app/), then Share → Add to Home Screen | iOS / iPadOS 16.4 or later |
 
 The Mac build is made on GitHub's Apple silicon runner, so it runs on Apple silicon only. On an Intel Mac,
 [build it from source](#build-from-source) on that Mac.
@@ -45,9 +47,41 @@ The builds are not signed with a paid developer certificate, so the system asks 
 - **Windows:** if SmartScreen shows "Windows protected your PC", click **More info → Run anyway**. The installer
   needs no admin rights; it adds a Start menu shortcut and an uninstaller.
 
+## On your phone
+
+The phone app is the same album editor, standalone: no server, no account, no upload. You pick photos with the
+phone's own picker (which also lists what Google Photos or iCloud can give it), lay out the album, and export the
+print files as a ZIP or a slideshow as an MP4, all on the phone. **Photos never leave the phone.**
+
+- **Android:** install `Albumist-android.apk` from the release. Every file of the app is inside the APK and it has no
+  internet permission, so it works offline from the first launch. Other apps can share photos into it. A new version
+  is a new APK. Opening the web app in Chrome and installing it from there works too.
+- **iPhone and iPad:** open [negrutlaurentiu.github.io/albumist/app](https://negrutlaurentiu.github.io/albumist/app/) in
+  Safari and choose Share → Add to Home Screen. GitHub Pages only delivers the app's files; after the first open it
+  starts offline.
+
+Step-by-step guides with pictures: [negrutlaurentiu.github.io/albumist/telefon.html](https://negrutlaurentiu.github.io/albumist/telefon.html).
+The code is in [`mobile/`](mobile/README.md).
+
+## Add from cloud
+
+On the computer, "Add from cloud" (in the editor's menu, the album settings and the new-album wizard) brings in photos
+kept by other services, and **needs no account for most of them**:
+
+- **Synced folders used in place:** OneDrive, iCloud Drive, iCloud Photos (Windows), Dropbox, Google Drive and
+  WhatsApp Desktop folders already on this computer are found and added like any other folder. Photos that are only
+  in the cloud are counted and left out until you agree to download them.
+- **Archives:** Google Takeout exports (several parts are read together, with their `.json` dates), icloud.com
+  downloads or any zip are copied into `Pictures/Albumist Imports`; the archive itself is only read.
+- **The macOS Photos app:** pick an album; its photos are exported into `Pictures/Albumist Imports`.
+- **Google Photos directly (optional):** picking straight from a Google account needs a Google client set up once,
+  see [docs/google-photos-setup.md](docs/google-photos-setup.md). Without it, use a Takeout export.
+
 ## Features
 
 - **Several folders per album**, subfolders included. Add or remove folders later, in the album's settings.
+- **[Add from cloud](#add-from-cloud):** OneDrive, iCloud, Dropbox, Google Drive and WhatsApp folders, Google Takeout
+  and icloud.com archives, and albums of the macOS Photos app.
 - **Dates from everything:** EXIF, Google Takeout `.json` sidecars, file names (`IMG_20240315_…`, WhatsApp,
   screenshots), dated folder names, and the file's date as a last resort. Exact duplicates are set aside.
 - **Fix wrong or missing dates (old cameras whose clock was never set):** the album's Dates panel flags folders whose
@@ -143,11 +177,13 @@ Windows 10 and 11.
 `macos-latest` and the `setup.exe` on `windows-latest`. Push a tag to publish a release:
 
 ```bash
-git tag v0.4.0 && git push origin v0.4.0    # the tag must match __version__
+git tag v0.5.0 && git push origin v0.5.0    # the tag must match __version__
 ```
 
-The workflow creates the GitHub Release "Albumist 0.4.0" and attaches both files. A manual run (workflow_dispatch)
-only keeps them as workflow artifacts.
+The workflow creates the GitHub Release "Albumist 0.5.0" and attaches both files;
+[`.github/workflows/android.yml`](.github/workflows/android.yml) adds `Albumist-android.apk` to the same release
+(signing setup: [mobile/android/README.md](mobile/android/README.md)). A manual run (workflow_dispatch) only keeps
+the files as workflow artifacts.
 
 ## Run from source
 
@@ -173,7 +209,9 @@ A test library of generated pictures: `.venv/bin/python tools/make_sample_photos
 cd app && ../.venv/bin/python -m unittest -v
 ```
 
-Standard-library `unittest` only; every test works on generated images in a temporary folder.
+Standard-library `unittest` only; every test works on generated images in a temporary folder. The phone app's
+tests run on Node 22 or later with no npm packages: `node --test "mobile/tests/**/*.test.mjs" mobile/tests/parity/run.mjs`
+(see [mobile/README.md](mobile/README.md)).
 
 ### Project layout
 
@@ -182,7 +220,10 @@ app/albumist/        the app: local server, scan, dates, formats, layout, export
 app/albumist/web/    the interface (vanilla HTML/CSS/JS, no build step)
 app/tests/           unittest suite
 packaging/           PyInstaller spec, macOS and Windows build scripts, Inno Setup script, icons
-tools/               make_sample_photos.py (test library)
+tools/               make_sample_photos.py (test library), the generators of the phone app's data and goldens
+mobile/app/          the phone app (vanilla ES modules): the iPhone PWA and the files inside the Android APK
+mobile/android/      the Android WebView shell (Gradle) that bundles mobile/app/
+mobile/tests/        node:test suites, parity goldens, the end-to-end phone walk
 site/                product page: GitHub Pages (.github/workflows/pages.yml), locally site/serve.sh -> http://127.0.0.1:8090
 docs/                market study, screenshots
 SPEC.md              the specification
@@ -193,7 +234,13 @@ SPEC.md              the specification
 - **Your photos are never modified.** Albumist only reads the photo folders. It never writes, renames, moves or
   deletes anything in them, and it refuses an export or a video inside one of them.
 - **Nothing leaves your computer.** No account, no upload, no telemetry, no network calls. The window talks to a
-  small server on `127.0.0.1` that only the app can use (a random token per run).
+  small server on `127.0.0.1` that only the app can use (a random token per run). The one exception is opt-in:
+  "Pick from Google Photos", when a Google client is installed, signs in through your browser and downloads the
+  photos you pick from Google; the sign-in token stays in memory for that pick only.
+- **Photos from the cloud are not downloaded behind your back.** A OneDrive or iCloud folder is read from what is
+  already on this computer; photos kept only in the cloud are counted and left out until you confirm downloading them.
+  Imported archives, Photos albums and Google picks are copied into `Pictures/Albumist Imports`, never into a synced
+  folder; the archives themselves are only read.
 - Album layouts and thumbnails live in the app data folder: `~/Library/Application Support/Albumist` (macOS),
   `%APPDATA%\Albumist` (Windows), `~/.local/share/albumist` (Linux, from source). Uninstalling on Windows asks before
   deleting it.
