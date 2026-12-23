@@ -6,17 +6,17 @@
 /* ---------- Release ---------- */
 
 const RELEASE = {
-  version: '0.3.0',
+  version: '0.4.0',
   files: {
     // site/serve.sh serves site/ only; packaging/build_mac.sh and build_windows.ps1 copy the builds here
-    mac: 'downloads/Albumist-0.3.0-mac.dmg',
-    win: 'downloads/Albumist-0.3.0-setup.exe',
+    mac: 'downloads/Albumist-0.4.0-mac.dmg',
+    win: 'downloads/Albumist-0.4.0-setup.exe',
   },
   // The published builds (GitHub Releases), used when the site is not served from this computer
   // (GitHub Pages: https://negrutlaurentiu.github.io/albumist/).
   published: {
-    mac: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-mac.dmg',
-    win: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-setup.exe',
+    mac: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-mac.dmg',
+    win: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-setup.exe',
   },
 };
 
