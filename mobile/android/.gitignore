@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+# The release keystore never lives in the repository (make-keystore.sh writes it outside).
+*.jks
+*.keystore

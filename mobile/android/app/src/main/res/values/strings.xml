@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. The page's own text is in mobile/app/i18n.js; these are only the few lines Android shows itself. -->
+<resources>
+    <string name="app_name" translatable="false">Albumist</string>
+    <string name="saved_to_downloads">Saved in Downloads: %1$s</string>
+    <string name="share_title">Share</string>
+    <string name="no_picker">This phone has no app that can pick photos.</string>
+    <string name="no_app_for_link">No app on this phone can open this link.</string>
+    <string name="storage_denied">Without storage access Albumist cannot save to Downloads. Use Share instead.</string>
+    <string name="restarted">Albumist restarted because the phone ran low on memory. Your albums are saved.</string>
+    <plurals name="shared_waiting">
+        <item quantity="one">You received a photo. Go to the albums list to put it in an album.</item>
+        <item quantity="other">You received %1$d photos. Go to the albums list to put them in an album.</item>
+    </plurals>
+</resources>

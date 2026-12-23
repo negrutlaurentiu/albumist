@@ -1,10 +1,12 @@
 name: pages
 
-# Publishes site/ (the presentation site) to GitHub Pages: https://negrutlaurentiu.github.io/albumist/
+# Publishes to GitHub Pages:
+#   site/        the presentation site  https://negrutlaurentiu.github.io/albumist/
+#   mobile/app/  the phone app (PWA)    https://negrutlaurentiu.github.io/albumist/app/
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "mobile/app/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +18,10 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash # bash -eo pipefail
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -24,12 +30,42 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build id below is the last commit that changed mobile/app/
 
       - uses: actions/configure-pages@v5
 
+      # The service worker's cache name holds __BUILD__. It becomes the last commit that changed mobile/app/, so
+      # installed apps download a new version when the app changes, and not when only the site does.
+      - name: Assemble the site and the phone app
+        run: |
+          if [ -e site/app ]; then
+            echo "::error::site/app/ would be overwritten by the phone app, which is published at /albumist/app/"
+            exit 1
+          fi
+          rm -rf _site
+          mkdir _site
+          cp -R site/. _site/
+          cp -R mobile/app _site/app
+
+          build=$(git log -1 --format=%H -- mobile/app)
+          sw=_site/app/sw.js
+          if [ -z "$build" ] || [ ! -f "$sw" ] || ! grep -q '__BUILD__' "$sw"; then
+            echo "::error::mobile/app/sw.js with a __BUILD__ placeholder is needed (build id: '${build}')"
+            exit 1
+          fi
+          BUILD="$build" perl -pi -e 's/__BUILD__/$ENV{BUILD}/g' "$sw"
+          if grep -q '__BUILD__' "$sw"; then
+            echo "::error::__BUILD__ is still in $sw"
+            exit 1
+          fi
+          find _site -name '.DS_Store' -delete
+          echo "app build $build"
+          find _site -type f | LC_ALL=C sort
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,1175 @@
+{
+ "generated_by": "tools/gen_exif_fixtures.py",
+ "pillow": "13.0.0",
+ "pillow_heif": "1.9.0",
+ "today": [
+  2026,
+  6,
+  15
+ ],
+ "fixtures": [
+  {
+   "file": "le-full.jpg",
+   "kind": "jpeg",
+   "note": "little-endian TIFF, IFD0 + Exif IFD + GPS IFD, orientation 6 (turned 90° clockwise)",
+   "bytes": 891,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    30,
+    40
+   ],
+   "orientation": 6,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2024:07:14 10:22:31",
+     "2024:07:14 10:22:32",
+     null,
+     "2024:07:14 10:22:35"
+    ],
+    "make": "Apple",
+    "model": "iPhone 12",
+    "gps": true,
+    "offsetTime": "+03:00"
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2024,
+    7,
+    14,
+    10,
+    22,
+    31
+   ],
+   "info": {
+    "raw": [
+     2024,
+     7,
+     14,
+     10,
+     22,
+     31
+    ],
+    "camera": "Apple iPhone 12",
+    "make": "Apple",
+    "phone": true
+   }
+  },
+  {
+   "file": "be-full.jpg",
+   "kind": "jpeg",
+   "note": "big-endian TIFF (MM), orientation 3",
+   "bytes": 845,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": 3,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2019:01:02 03:04:01",
+     "2019:01:02 03:04:02",
+     null,
+     "2019:01:02 03:04:05"
+    ],
+    "make": "Canon",
+    "model": "Canon EOS 5D",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2019,
+    1,
+    2,
+    3,
+    4,
+    1
+   ],
+   "info": {
+    "raw": [
+     2019,
+     1,
+     2,
+     3,
+     4,
+     1
+    ],
+    "camera": "Canon EOS 5D",
+    "make": "Canon",
+    "phone": false
+   }
+  },
+  {
+   "file": "be-orient8.jpg",
+   "kind": "jpeg",
+   "note": "big-endian, orientation 8, no dates",
+   "bytes": 741,
+   "stored": [
+    48,
+    20
+   ],
+   "upright": [
+    20,
+    48
+   ],
+   "orientation": 8,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "make": "NIKON CORPORATION",
+    "model": "NIKON D3200",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": null,
+   "info": {
+    "raw": null,
+    "camera": "NIKON D3200",
+    "make": "NIKON",
+    "phone": false
+   }
+  },
+  {
+   "file": "no-exif-ifd.jpg",
+   "kind": "jpeg",
+   "note": "IFD0 only (Make, Model, DateTime): no Exif sub-IFD",
+   "bytes": 755,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     "2012:08:09 10:11:12"
+    ],
+    "make": "FUJIFILM",
+    "model": "FinePix S2980",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2012,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "info": {
+    "raw": [
+     2012,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "camera": "FUJIFILM FinePix S2980",
+    "make": "FUJIFILM",
+    "phone": false
+   }
+  },
+  {
+   "file": "no-exif.jpg",
+   "kind": "jpeg",
+   "note": "no APP1 at all",
+   "bytes": 651,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": null,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": null,
+   "info": {
+    "raw": null,
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "ifd0-original.jpg",
+   "kind": "jpeg",
+   "note": "DateTimeOriginal stored in IFD0 (some scanners), Exif IFD without dates",
+   "bytes": 745,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     "2001:02:03 04:05:06",
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": "+01:00"
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2001,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "info": {
+    "raw": [
+     2001,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "camera": "",
+    "make": "",
+    "phone": true
+   }
+  },
+  {
+   "file": "odd-dates.jpg",
+   "kind": "jpeg",
+   "note": "reset clock in DateTimeOriginal, subseconds and a zone in DateTimeDigitized",
+   "bytes": 809,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "0000:00:00 00:00:00",
+     "2023-05-06 07:08:09.123+02:00",
+     null,
+     null
+    ],
+    "make": "samsung",
+    "model": "SM-G991B",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2023,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "info": {
+    "raw": [
+     2023,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "camera": "samsung SM-G991B",
+    "make": "samsung",
+    "phone": true
+   }
+  },
+  {
+   "file": "reset-clock.jpg",
+   "kind": "jpeg",
+   "note": "a camera with a reset clock (1980), a compact camera from a phone maker",
+   "bytes": 771,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "1980:01:01 00:00:00",
+     null,
+     null,
+     null
+    ],
+    "make": "SAMSUNG",
+    "model": "Digimax S600",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": null,
+   "info": {
+    "raw": [
+     1980,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "camera": "SAMSUNG Digimax S600",
+    "make": "SAMSUNG",
+    "phone": false
+   }
+  },
+  {
+   "file": "utf8-make.jpg",
+   "kind": "jpeg",
+   "note": "UTF-8 bytes in an ASCII Make tag: Pillow decodes ASCII tags as latin-1",
+   "bytes": 767,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2020:02:02 02:02:02",
+     null,
+     null,
+     null
+    ],
+    "make": "Äpple È",
+    "model": "iPhone",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2020,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "info": {
+    "raw": [
+     2020,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "camera": "Äpple È iPhone",
+    "make": "Äpple È",
+    "phone": false
+   }
+  },
+  {
+   "file": "app-before.jpg",
+   "kind": "jpeg",
+   "note": "an APP2 and an XMP APP1 before the EXIF APP1",
+   "bytes": 2844,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2018:06:07 08:09:10",
+     null,
+     null,
+     null
+    ],
+    "make": "Xiaomi",
+    "model": "Redmi 9",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 2091,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2018,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "info": {
+    "raw": [
+     2018,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "camera": "Xiaomi Redmi 9",
+    "make": "Xiaomi",
+    "phone": true
+   }
+  },
+  {
+   "file": "exif-beyond-256k.jpg",
+   "kind": "jpeg",
+   "note": "five 60 KB APP2 segments first: the EXIF APP1 starts after 256 KB",
+   "bytes": 300770,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2017:05:04 03:02:01",
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 300057,
+   "beyond_256k": true,
+   "broken": false,
+   "taken": [
+    2017,
+    5,
+    4,
+    3,
+    2,
+    1
+   ],
+   "info": {
+    "raw": [
+     2017,
+     5,
+     4,
+     3,
+     2,
+     1
+    ],
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "progressive.jpg",
+   "kind": "jpeg",
+   "note": "progressive JPEG (SOF2), orientation 5",
+   "bytes": 614,
+   "stored": [
+    36,
+    24
+   ],
+   "upright": [
+    24,
+    36
+   ],
+   "orientation": 5,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2016:01:01 00:00:00",
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2016,
+    1,
+    1,
+    0,
+    0,
+    0
+   ],
+   "info": {
+    "raw": [
+     2016,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "bad-exif-pointer.jpg",
+   "kind": "jpeg",
+   "note": "the Exif IFD pointer points past the end: IFD0's DateTime still counts",
+   "bytes": 787,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     "2015:05:05 05:05:05"
+    ],
+    "make": "Canon",
+    "model": "X",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": true,
+   "taken": [
+    2015,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "info": {
+    "raw": [
+     2015,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "camera": "Canon X",
+    "make": "Canon",
+    "phone": false
+   }
+  },
+  {
+   "file": "truncated-ifd0.jpg",
+   "kind": "jpeg",
+   "note": "the APP1 ends in the middle of IFD0's entries",
+   "bytes": 695,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": true,
+   "taken": null,
+   "info": {
+    "raw": null,
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "tiny-app1.jpg",
+   "kind": "jpeg",
+   "note": "an EXIF APP1 with only the TIFF header",
+   "bytes": 669,
+   "stored": [
+    40,
+    30
+   ],
+   "upright": [
+    40,
+    30
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 12,
+   "beyond_256k": false,
+   "broken": true,
+   "taken": null,
+   "info": {
+    "raw": null,
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "heic-o1.heic",
+   "kind": "heic",
+   "note": "HEIC from pillow-heif, orientation 1, iloc version 0",
+   "bytes": 707,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    64,
+    48
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2024:03:01 08:09:10",
+     "2024:03:01 08:09:11",
+     null,
+     null
+    ],
+    "make": "Apple",
+    "model": "iPhone 13",
+    "gps": true,
+    "offsetTime": "+02:00"
+   },
+   "tiff_offset": 521,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2024,
+    3,
+    1,
+    8,
+    9,
+    10
+   ],
+   "info": {
+    "raw": [
+     2024,
+     3,
+     1,
+     8,
+     9,
+     10
+    ],
+    "camera": "Apple iPhone 13",
+    "make": "Apple",
+    "phone": true
+   }
+  },
+  {
+   "file": "heic-o6.heic",
+   "kind": "heic",
+   "note": "HEIC with EXIF orientation 6: pillow-heif writes irot 3 (a quarter turn clockwise)",
+   "bytes": 647,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    48,
+    64
+   ],
+   "orientation": 6,
+   "irot": 3,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2023:06:01 12:00:00",
+     null,
+     null,
+     null
+    ],
+    "make": "Apple",
+    "model": "iPhone 13",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 531,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2023,
+    6,
+    1,
+    12,
+    0,
+    0
+   ],
+   "info": {
+    "raw": [
+     2023,
+     6,
+     1,
+     12,
+     0,
+     0
+    ],
+    "camera": "Apple iPhone 13",
+    "make": "Apple",
+    "phone": true
+   }
+  },
+  {
+   "file": "heic-o3.heic",
+   "kind": "heic",
+   "note": "HEIC with EXIF orientation 3: pillow-heif writes irot 2",
+   "bytes": 647,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    64,
+    48
+   ],
+   "orientation": 3,
+   "irot": 2,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2023:03:01 12:00:00",
+     null,
+     null,
+     null
+    ],
+    "make": "Apple",
+    "model": "iPhone 13",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 531,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2023,
+    3,
+    1,
+    12,
+    0,
+    0
+   ],
+   "info": {
+    "raw": [
+     2023,
+     3,
+     1,
+     12,
+     0,
+     0
+    ],
+    "camera": "Apple iPhone 13",
+    "make": "Apple",
+    "phone": true
+   }
+  },
+  {
+   "file": "heic-o8.heic",
+   "kind": "heic",
+   "note": "HEIC with EXIF orientation 8: pillow-heif writes irot 1",
+   "bytes": 647,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    48,
+    64
+   ],
+   "orientation": 8,
+   "irot": 1,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2023:08:01 12:00:00",
+     null,
+     null,
+     null
+    ],
+    "make": "Apple",
+    "model": "iPhone 13",
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 531,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2023,
+    8,
+    1,
+    12,
+    0,
+    0
+   ],
+   "info": {
+    "raw": [
+     2023,
+     8,
+     1,
+     12,
+     0,
+     0
+    ],
+    "camera": "Apple iPhone 13",
+    "make": "Apple",
+    "phone": true
+   }
+  },
+  {
+   "file": "heic-noexif.heic",
+   "kind": "heic",
+   "note": "HEIC without an Exif item",
+   "bytes": 446,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    64,
+    48
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": null,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": null,
+   "info": {
+    "raw": null,
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "heic-128x64.heic",
+   "kind": "heic",
+   "note": "HEIC whose size needs no clean-aperture crop (no clap box)",
+   "bytes": 550,
+   "stored": [
+    128,
+    64
+   ],
+   "upright": [
+    128,
+    64
+   ],
+   "orientation": null,
+   "irot": null,
+   "clap": null,
+   "exif": {
+    "dates": [
+     "2021:09:09 09:09:09",
+     null,
+     null,
+     null
+    ],
+    "make": null,
+    "model": null,
+    "gps": false,
+    "offsetTime": null
+   },
+   "tiff_offset": 486,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2021,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "info": {
+    "raw": [
+     2021,
+     9,
+     9,
+     9,
+     9,
+     9
+    ],
+    "camera": "",
+    "make": "",
+    "phone": false
+   }
+  },
+  {
+   "file": "heic-exif-far.heic",
+   "kind": "heic",
+   "note": "a 300 KB free box before mdat: the Exif item lies after 256 KB; iloc version 1 with 8-byte offsets and a base offset",
+   "bytes": 307899,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    48,
+    64
+   ],
+   "orientation": 6,
+   "irot": 3,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2022:11:12 13:14:15",
+     null,
+     null,
+     null
+    ],
+    "make": "samsung",
+    "model": "SM-S911B",
+    "gps": true,
+    "offsetTime": null
+   },
+   "tiff_offset": 307751,
+   "beyond_256k": true,
+   "broken": false,
+   "taken": [
+    2022,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "info": {
+    "raw": [
+     2022,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "camera": "samsung SM-S911B",
+    "make": "samsung",
+    "phone": true
+   }
+  },
+  {
+   "file": "heic-iloc-v2.heic",
+   "kind": "heic",
+   "note": "iloc version 2 (32-bit item ids), 4-byte offsets",
+   "bytes": 681,
+   "stored": [
+    64,
+    64
+   ],
+   "upright": [
+    48,
+    64
+   ],
+   "orientation": 6,
+   "irot": 3,
+   "clap": [
+    64,
+    48
+   ],
+   "exif": {
+    "dates": [
+     "2022:11:12 13:14:15",
+     null,
+     null,
+     null
+    ],
+    "make": "samsung",
+    "model": "SM-S911B",
+    "gps": true,
+    "offsetTime": null
+   },
+   "tiff_offset": 533,
+   "beyond_256k": false,
+   "broken": false,
+   "taken": [
+    2022,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "info": {
+    "raw": [
+     2022,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "camera": "samsung SM-S911B",
+    "make": "samsung",
+    "phone": true
+   }
+  }
+ ]
+}

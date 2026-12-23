@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page background (mobile/app/index.html theme-color), shown behind the system bars and before the page. -->
+    <color name="paper">#F6F2EB</color>
+</resources>

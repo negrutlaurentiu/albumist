@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_to_downloads">Salvat în Descărcări: %1$s</string>
+    <string name="share_title">Trimite</string>
+    <string name="no_picker">Pe telefon nu există o aplicație care să aleagă poze.</string>
+    <string name="no_app_for_link">Nicio aplicație de pe telefon nu poate deschide linkul.</string>
+    <string name="storage_denied">Fără acces la stocare, Albumist nu poate salva în Descărcări. Folosește Trimite.</string>
+    <string name="restarted">Albumist a repornit pentru că telefonul a rămas fără memorie. Albumele sunt salvate.</string>
+    <plurals name="shared_waiting">
+        <item quantity="one">Ai primit o poză. Mergi la lista de albume ca să o pui într-un album.</item>
+        <item quantity="few">Ai primit %1$d poze. Mergi la lista de albume ca să le pui într-un album.</item>
+        <item quantity="other">Ai primit %1$d de poze. Mergi la lista de albume ca să le pui într-un album.</item>
+    </plurals>
+</resources>

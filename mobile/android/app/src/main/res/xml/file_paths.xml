@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the exports staged for the share sheet are reachable through the FileProvider. -->
+<paths>
+    <cache-path
+        name="shared"
+        path="shared-out/" />
+</paths>

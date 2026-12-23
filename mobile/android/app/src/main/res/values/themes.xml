@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      A light theme in light mode and a dark one in night mode (values-night): the WebView reports the theme's
+      lightness to the page as prefers-color-scheme, so the app's own dark styles follow the phone's setting.
+    -->
+    <style name="Theme.Albumist" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+    </style>
+</resources>

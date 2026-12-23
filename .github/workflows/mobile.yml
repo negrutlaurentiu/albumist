@@ -1,0 +1,335 @@
+name: mobile
+
+# Checks the phone app (mobile/): its data and goldens still match the desktop's Python core, every script parses,
+# the unit and parity tests pass, and the app shell (manifest, index.html, service worker) is publishable.
+# Python 3.12 + Node 22 only: no npm packages.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "tools/gen_mobile_data.py"
+      - "tools/gen_parity_cases.py"
+      - "tools/gen_exif_fixtures.py"
+      # Every desktop core module, not only the five the generators import: they import each other
+      # (layout -> formats, render -> formats + paths), so a narrower list can miss a change the goldens see.
+      - "app/albumist/*.py"
+      - "app/requirements.txt"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "tools/gen_mobile_data.py"
+      - "tools/gen_parity_cases.py"
+      - "tools/gen_exif_fixtures.py"
+      - "app/albumist/*.py"
+      - "app/requirements.txt"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # bash -eo pipefail: a failing command anywhere in a pipe fails the step
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12" # the desktop's Python; its unicodedata version is baked into pyrt.js and the goldens
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      # The generators import render.py and video.py (Pillow) and read HEIC with pillow-heif (mobile/README.md).
+      - name: Install the desktop's dependencies
+        run: python -m pip install -r app/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # The checks below each run once the setup above succeeded, even when an earlier check failed, so one push
+      # reports every problem at once.
+      - name: Setup done
+        id: ready
+        run: python --version && node --version
+
+      - name: formats.json and pyrt.js match the desktop code
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: python tools/gen_mobile_data.py --check
+
+      # Written from scratch so a suite the generator no longer writes shows up as deleted in the drift check.
+      - name: Regenerate the parity goldens
+        id: goldens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          rm -rf mobile/tests/golden
+          python tools/gen_parity_cases.py
+
+      - name: Regenerate the EXIF fixtures
+        id: fixtures
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: python tools/gen_exif_fixtures.py
+
+      # `node --check file.js` exits 0 on a syntax error in an ES module .js (Node's module detection), so a .js file
+      # is parsed as a module from stdin, and as a classic script (sw.js) only when it has no import/export line.
+      - name: Every script parses
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          log="$RUNNER_TEMP/node-check.txt"
+          status=0
+          count=0
+          while IFS= read -r -d '' f; do
+            count=$((count + 1))
+            case "$f" in
+              *.mjs) ok=0; node --check "$f" 2>"$log" || ok=1 ;;
+              *)
+                ok=0
+                if ! node --input-type=module --check <"$f" 2>"$log"; then
+                  if grep -Eq '^[[:space:]]*(import|export)[[:space:]{*"'\'']' "$f" || ! node --check "$f" 2>>"$log"; then
+                    ok=1
+                  fi
+                fi ;;
+            esac
+            if [ "$ok" -ne 0 ]; then
+              echo "::error file=$f::syntax error"
+              cat "$log"
+              status=1
+            fi
+          done < <(find mobile/app mobile/tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | LC_ALL=C sort -z)
+          echo "$count scripts parsed"
+          exit "$status"
+
+      - name: App shell (manifest, index.html, service worker, no remote code)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          import struct
+          import sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urljoin, urlsplit
+
+          APP = Path("mobile/app")
+          BASE = "https://negrutlaurentiu.github.io/albumist/app/"  # where pages.yml publishes mobile/app/
+          MANIFEST_URL = BASE + "manifest.webmanifest"
+          errors = []
+
+
+          def error(where, msg):
+              errors.append(f"::error file={where}::{msg}")
+
+
+          def unique_keys(pairs):
+              seen = set()
+              for key, _ in pairs:
+                  if key in seen:
+                      raise ValueError(f"duplicate key {key!r}")
+                  seen.add(key)
+              return dict(pairs)
+
+
+          def app_file(ref, base, where, what):
+              """The file in mobile/app/ that `ref` (resolved against `base`) names, or None after an error."""
+              url = urljoin(base, ref)
+              parts = urlsplit(url)
+              if not url.startswith(BASE):
+                  error(where, f"{what} {ref!r} points outside the app ({url})")
+                  return None
+              rel = unquote(parts.path[len(urlsplit(BASE).path):]) or "index.html"
+              path = APP / rel
+              if not path.is_file():
+                  error(where, f"{what} {ref!r}: mobile/app/{rel} does not exist")
+                  return None
+              return path
+
+
+          def png_size(path):
+              head = path.read_bytes()[:24]
+              if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+                  return None
+              return struct.unpack(">II", head[16:24])
+
+
+          # ---- manifest.webmanifest
+          mf = APP / "manifest.webmanifest"
+          try:
+              m = json.loads(mf.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+              if not isinstance(m, dict):
+                  raise ValueError("not a JSON object")
+          except (OSError, ValueError) as exc:
+              error(mf, f"cannot read the manifest: {exc}")
+              m = {}
+          if m:
+              for key in ("name", "short_name", "start_url", "scope", "display"):
+                  if not isinstance(m.get(key), str) or not m[key].strip():
+                      error(mf, f'"{key}" must be a non-empty string')
+              if m.get("display") not in ("standalone", "fullscreen", "minimal-ui"):
+                  error(mf, f'"display" {m.get("display")!r} does not install as an app')
+              if "id" in m and not isinstance(m["id"], str):
+                  error(mf, '"id" must be a string')
+              scope = urljoin(MANIFEST_URL, str(m.get("scope") or "./"))
+              start = urlsplit(urljoin(MANIFEST_URL, str(m.get("start_url") or "")))._replace(query="", fragment="")
+              if not scope.startswith(BASE):
+                  error(mf, f'"scope" resolves to {scope}, outside {BASE}')
+              if not start.geturl().startswith(scope):
+                  error(mf, f'"start_url" resolves to {start.geturl()}, outside the scope {scope}')
+
+              icons = m.get("icons")
+              if not isinstance(icons, list) or not icons:
+                  error(mf, '"icons" must be a non-empty list')
+                  icons = []
+              any_sizes, maskable = set(), False
+              for i, icon in enumerate(icons):
+                  if not isinstance(icon, dict) or not isinstance(icon.get("src"), str):
+                      error(mf, f"icons[{i}] needs a src")
+                      continue
+                  declared = set(str(icon.get("sizes", "")).split())
+                  purposes = set(str(icon.get("purpose", "any")).split())
+                  path = app_file(icon["src"], MANIFEST_URL, mf, f"icons[{i}]")
+                  if path and path.suffix.lower() == ".png":
+                      size = png_size(path)
+                      if size is None:
+                          error(mf, f"icons[{i}] {icon['src']} is not a PNG")
+                      elif f"{size[0]}x{size[1]}" not in declared:
+                          error(mf, f"icons[{i}] {icon['src']} is {size[0]}x{size[1]}, declared {icon.get('sizes')!r}")
+                  if "any" in purposes:
+                      any_sizes |= declared
+                  maskable = maskable or "maskable" in purposes
+              for need in ("192x192", "512x512"):
+                  if need not in any_sizes:
+                      error(mf, f"no {need} icon with purpose any (needed to install)")
+              if not maskable:
+                  error(mf, "no maskable icon")
+
+              st = m.get("share_target")
+              if st is not None:
+                  if not isinstance(st, dict):
+                      error(mf, '"share_target" must be an object')
+                  else:
+                      action = urljoin(MANIFEST_URL, str(st.get("action") or ""))
+                      if not action.startswith(scope):
+                          error(mf, f'share_target "action" resolves to {action}, outside the scope {scope}')
+                      if str(st.get("method", "GET")).upper() != "POST":
+                          error(mf, 'share_target "method" must be POST to receive files')
+                      if st.get("enctype") != "multipart/form-data":
+                          error(mf, 'share_target "enctype" must be multipart/form-data to receive files')
+                      files = (st.get("params") or {}).get("files") if isinstance(st.get("params"), dict) else None
+                      if not isinstance(files, list) or not files or not all(
+                              isinstance(f, dict) and f.get("name") and f.get("accept") for f in files):
+                          error(mf, 'share_target "params.files" must list {name, accept} entries')
+
+
+          # ---- index.html: the manifest link, every local file it loads, no inline or remote script
+          class Refs(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.refs, self.manifests, self.inline = [], [], []
+                  self._inline_at = None
+
+              def handle_starttag(self, tag, attrs):
+                  a = {k: (v or "") for k, v in attrs}
+                  if tag == "script":
+                      if a.get("src"):
+                          self.refs.append(("script src", a["src"]))
+                      elif a.get("type", "").lower() not in ("application/json", "application/ld+json"):
+                          self._inline_at = self.getpos()[0]
+                  elif tag == "link" and a.get("href"):
+                      if "manifest" in a.get("rel", "").lower().split():
+                          self.manifests.append(a["href"])
+                      self.refs.append(("link href", a["href"]))
+                  elif tag in ("img", "source", "iframe", "embed") and a.get("src"):
+                      self.refs.append((f"{tag} src", a["src"]))
+
+              def handle_data(self, data):
+                  if self._inline_at is not None and data.strip():
+                      self.inline.append(self._inline_at)
+                      self._inline_at = None
+
+              def handle_endtag(self, tag):
+                  if tag == "script":
+                      self._inline_at = None
+
+
+          index = APP / "index.html"
+          try:
+              parser = Refs()
+              parser.feed(index.read_text(encoding="utf-8"))
+          except OSError as exc:
+              error(index, f"cannot read: {exc}")
+              parser = Refs()
+          for line in parser.inline:
+              error(index, f"inline script at line {line}: the CSP allows only script files")
+          for what, ref in parser.refs:
+              if not ref.startswith("data:"):
+                  app_file(ref, BASE + "index.html", index, what)
+          if not any(urljoin(BASE + "index.html", h) == MANIFEST_URL for h in parser.manifests):
+              error(index, 'no <link rel="manifest" href="manifest.webmanifest">')
+
+          # ---- sw.js carries the build id placeholder pages.yml stamps (a new id makes installed apps update)
+          sw = APP / "sw.js"
+          if not sw.is_file():
+              error(sw, "mobile/app/sw.js does not exist")
+          elif "__BUILD__" not in sw.read_text(encoding="utf-8"):
+              error(sw, "sw.js has no __BUILD__ placeholder for pages.yml to stamp")
+
+          # ---- no code or request from another origin at run time
+          remote = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\bimportScripts\s*\(\s*|\bfetch\s*\(\s*"""
+                              r"""|\bnew\s+(?:Shared)?Worker\s*\(\s*)['"`](?:https?:)?//""")
+          for path in sorted(APP.rglob("*")):
+              if path.suffix in (".js", ".mjs"):
+                  for no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                      if remote.search(line):
+                          error(path, f"line {no} loads code or data from another origin")
+
+          print("\n".join(errors) or "app shell OK")
+          sys.exit(1 if errors else 0)
+          PY
+
+      # A directory argument is not expanded by node --test, so the files are listed. e2e/ (Chrome) is not run here.
+      - name: Unit and parity tests
+        if: ${{ !cancelled() && steps.goldens.outcome == 'success' && steps.fixtures.outcome == 'success' }}
+        run: |
+          files=()
+          while IFS= read -r -d '' f; do
+            files+=("$f")
+          done < <(find mobile/tests -name '*.test.mjs' -not -path 'mobile/tests/e2e/*' -print0 | LC_ALL=C sort -z)
+          node --test "${files[@]}" mobile/tests/parity/run.mjs
+
+      - name: The committed goldens are current
+        if: ${{ !cancelled() && steps.goldens.outcome == 'success' }}
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- mobile/tests/golden)
+          if [ -n "$changes" ]; then
+            echo "::error::mobile/tests/golden is stale: run python tools/gen_parity_cases.py and commit the result"
+            echo "$changes"
+            git --no-pager diff --stat -- mobile/tests/golden
+            exit 1
+          fi
+          echo "goldens current"
+
+      # Warning only: the files are JPEG/HEIC encodes, whose bytes can change with the Pillow or libheif version
+      # pip installs. The tests above already ran against the regenerated files.
+      - name: The committed EXIF fixtures are current
+        if: ${{ !cancelled() && steps.fixtures.outcome == 'success' }}
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- mobile/tests/fixtures/exif)
+          if [ -n "$changes" ]; then
+            echo "::warning::mobile/tests/fixtures/exif differs from a fresh python tools/gen_exif_fixtures.py (Pillow $(python -c 'import PIL; print(PIL.__version__)'))"
+            echo "$changes"
+          else
+            echo "fixtures current"
+          fi
