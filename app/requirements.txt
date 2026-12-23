@@ -1,0 +1,4 @@
+Pillow>=11
+pillow-heif>=0.20
+pywebview>=5
+av>=14

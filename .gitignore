@@ -1,0 +1,11 @@
+.venv/
+.venv-dist/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec.bak
+.DS_Store
+/tmp/
+sample-photos/
+site/downloads/

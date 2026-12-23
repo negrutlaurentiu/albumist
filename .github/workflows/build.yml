@@ -1,0 +1,79 @@
+name: build
+
+# Builds the macOS disk image and the Windows installer. Manual runs, and tags like v0.3.0 (which also publish a Release).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r app/requirements.txt "pyinstaller>=6.10"
+
+      - name: Tests
+        working-directory: app
+        run: python -m unittest -v
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        env:
+          PYTHON: python
+        run: bash packaging/build_mac.sh
+
+      - name: Install Inno Setup (Windows)
+        if: runner.os == 'Windows'
+        run: choco install innosetup --no-progress -y
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/build_windows.ps1 -Python python
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: albumist-${{ runner.os }}
+          path: |
+            dist/*.dmg
+            dist/*-setup.exe
+          if-no-files-found: error
+
+  # A tag like v0.3.0 publishes both installers as a GitHub Release (created if missing, assets replaced on a rerun).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la assets
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Albumist ${TAG#v}" \
+              --notes "macOS 14+ (.dmg) and Windows 10/11 (-setup.exe). The builds are not code-signed: see the README for the first-open steps. Licensed under GPL-3.0; third-party licenses in THIRD_PARTY_NOTICES.md."
+          fi
+          gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+  <title>Albumist</title>
+  <meta name="description" content="" data-i18n-attr="content:meta.description">
+  <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
+  <script src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="nav.skip"></a>
+  <noscript><p class="noscript">Albumist: activează JavaScript ca să vezi pagina. / Please enable JavaScript to view this page.</p></noscript>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
+        <span class="brand-name">Albumist</span>
+      </a>
+      <nav class="site-nav" data-i18n-attr="aria-label:nav.label">
+        <a href="#how" data-i18n="nav.how"></a>
+        <a href="#formats" data-i18n="nav.formats"></a>
+        <a href="#features" data-i18n="nav.features"></a>
+        <a href="#faq" data-i18n="nav.faq"></a>
+      </nav>
+      <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the promise, the download, and the app doing the one thing it is for. -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero-head">
+        <h1 id="hero-title" data-i18n="hero.title"></h1>
+        <div class="hero-side" id="download">
+          <p class="lead" data-i18n="hero.sub"></p>
+          <div class="downloads">
+            <a class="btn btn-primary" data-os="mac" href="downloads/Albumist-0.3.0-mac.dmg" download>
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="hero.dlMac"></span>
+            </a>
+            <a class="btn btn-secondary" data-os="win" href="downloads/Albumist-0.3.0-setup.exe" download>
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="hero.dlWin"></span>
+            </a>
+          </div>
+          <p class="fineprint" data-i18n="hero.version"></p>
+          <p class="notice" id="dl-mobile" data-i18n="hero.mobile" hidden></p>
+          <p class="notice" id="dl-missing" role="status" hidden></p>
+        </div>
+      </div>
+
+      <div class="wrap hero-visual">
+        <div class="mock" role="img" data-i18n-attr="aria-label:mock.label">
+          <div class="mock-bar" aria-hidden="true">
+            <div class="mock-title">
+              <span class="mock-album" data-i18n="mock.album"></span>
+              <span class="mock-chip" id="mock-chip"></span>
+            </div>
+            <div class="mock-tools">
+              <span class="mock-icon"><svg viewBox="0 0 20 20" focusable="false"><path d="M7.5 6 4 9.5 7.5 13M4.5 9.5h7a4 4 0 0 1 0 8H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mock-icon"><svg viewBox="0 0 20 20" focusable="false"><path d="M12.5 6 16 9.5 12.5 13M15.5 9.5h-7a4 4 0 0 0 0 8H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mock-ghost" data-i18n="mock.video"></span>
+              <span class="mock-export" data-i18n="mock.export"></span>
+            </div>
+          </div>
+          <div class="mock-body" aria-hidden="true">
+            <div class="mock-desk">
+              <div class="spread">
+                <div class="page page-left" id="page-left"></div>
+                <div class="page page-right" id="page-right"></div>
+              </div>
+              <div class="page-nums"><span>2</span><span>3</span></div>
+            </div>
+            <div class="drawer">
+              <p class="drawer-head" data-i18n="mock.drawer"></p>
+              <div class="drawer-filter">
+                <span class="pill is-on" data-i18n="mock.unplaced"></span>
+                <span class="pill" data-i18n="mock.all"></span>
+              </div>
+              <p class="drawer-month" id="mock-month"></p>
+              <div class="drawer-grid" id="drawer-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works: a real sequence, so it is numbered. -->
+    <section class="section how" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="how-title" data-i18n="how.title"></h2>
+          <p class="section-sub" data-i18n="how.sub"></p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
+              <path class="il-folder-back" d="M14 24h40l8 9h84a4 4 0 0 1 4 4v58a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z"/>
+              <rect class="il-print il-t1" x="30" y="20" width="38" height="50" rx="2" transform="rotate(-9 49 45)"/>
+              <rect class="il-print il-t2" x="62" y="22" width="52" height="38" rx="2" transform="rotate(4 88 41)"/>
+              <rect class="il-print il-t3" x="100" y="16" width="36" height="48" rx="2" transform="rotate(10 118 40)"/>
+              <path class="il-folder-front" d="M10 50h140v45a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/>
+              <rect class="il-label" x="64" y="68" width="32" height="5" rx="2.5"/>
+            </svg>
+            <h3><span class="step-num" aria-hidden="true">1</span><span data-i18n="how.s1.title"></span></h3>
+            <p data-i18n="how.s1.text"></p>
+          </li>
+          <li class="step">
+            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
+              <rect class="il-page" x="40" y="12" width="76" height="91" rx="2"/>
+              <rect class="il-slot il-t1" x="43" y="15" width="28" height="42"/>
+              <rect class="il-slot il-t2" x="43" y="59" width="28" height="41"/>
+              <rect class="il-slot il-t3" x="73" y="15" width="40" height="27"/>
+              <rect class="il-slot il-t4" x="73" y="44" width="40" height="27"/>
+              <rect class="il-slot-empty" x="73" y="73" width="40" height="27"/>
+              <path class="il-arc" d="M140 30c6 26-4 46-20 56"/>
+              <rect class="il-print il-t2" x="122" y="8" width="30" height="20" rx="1.5" transform="rotate(12 137 18)"/>
+            </svg>
+            <h3><span class="step-num" aria-hidden="true">2</span><span data-i18n="how.s2.title"></span></h3>
+            <p data-i18n="how.s2.text"></p>
+          </li>
+          <li class="step">
+            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
+              <rect class="il-print il-t3" x="22" y="30" width="62" height="44" rx="2" transform="rotate(-10 53 52)"/>
+              <rect class="il-print il-t4" x="46" y="26" width="62" height="44" rx="2" transform="rotate(-2 77 48)"/>
+              <rect class="il-print il-t1" x="72" y="30" width="62" height="44" rx="2" transform="rotate(8 103 52)"/>
+              <rect class="il-tag" x="96" y="80" width="46" height="18" rx="9"/>
+              <text class="il-tag-text" x="119" y="92.5" text-anchor="middle">300 dpi</text>
+            </svg>
+            <h3><span class="step-num" aria-hidden="true">3</span><span data-i18n="how.s3.title"></span></h3>
+            <p data-i18n="how.s3.text"></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Formats: every preset drawn from its slot data, all at the same mm scale. -->
+    <section class="section formats" id="formats" aria-labelledby="formats-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="formats-title" data-i18n="formats.title"></h2>
+          <p class="section-sub" data-i18n="formats.sub"></p>
+        </div>
+        <fieldset class="capacity">
+          <legend data-i18n="formats.capacity"></legend>
+          <div class="seg">
+            <label><input type="radio" name="capacity" value="50"><span>50</span></label>
+            <label><input type="radio" name="capacity" value="100" checked><span>100</span></label>
+            <label><input type="radio" name="capacity" value="200"><span>200</span></label>
+            <label><input type="radio" name="capacity" value="300"><span>300</span></label>
+            <label><input type="radio" name="capacity" value="500"><span>500</span></label>
+          </div>
+        </fieldset>
+        <div class="fmt-groups" id="format-groups"></div>
+
+        <div class="fmt-sizes">
+          <div class="fmt-group-head">
+            <h3 data-i18n="sizes.title"></h3>
+            <p data-i18n="sizes.sub"></p>
+          </div>
+          <dl class="size-list" id="size-list"></dl>
+          <p class="size-templates" data-i18n="sizes.templates"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features: the privacy promise first, then what the app does. -->
+    <section class="section features" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title" class="features-title" data-i18n="features.title"></h2>
+
+        <div class="private">
+          <div class="private-text">
+            <h3 data-i18n="private.title"></h3>
+            <p data-i18n="private.text"></p>
+          </div>
+          <ol class="flow">
+            <li class="flow-node">
+              <span class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 9.5A1.5 1.5 0 0 1 6.5 8h6l2.5 3h10.5A1.5 1.5 0 0 1 27 12.5v11a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 23.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 18.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+              <span class="flow-title" data-i18n="private.from"></span>
+              <span class="flow-note" data-i18n="private.fromNote"></span>
+            </li>
+            <li class="flow-node flow-app">
+              <span class="flow-icon"><svg viewBox="0 0 28 24" aria-hidden="true" focusable="false"><rect x="1" y="2.5" width="12.5" height="19" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="14.5" y="2.5" width="12.5" height="19" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.6" y="5.2" width="7.3" height="9.6" rx=".5" fill="currentColor"/><rect x="17.1" y="5.2" width="7.3" height="5" rx=".5" fill="currentColor"/><rect x="17.1" y="11.8" width="7.3" height="5" rx=".5" fill="currentColor"/></svg></span>
+              <span class="flow-title">Albumist</span>
+              <span class="flow-note" data-i18n="private.appNote"></span>
+            </li>
+            <li class="flow-node">
+              <span class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 9.5A1.5 1.5 0 0 1 6.5 8h6l2.5 3h10.5A1.5 1.5 0 0 1 27 12.5v11a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 23.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 14.5v7m-3.5-3.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+              <span class="flow-title" data-i18n="private.to"></span>
+              <span class="flow-note" data-i18n="private.toNote"></span>
+            </li>
+          </ol>
+        </div>
+
+        <ul class="feature-grid">
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="7" width="22" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 13h22M11 4.5v5m10-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M11 18.5h3m4 0h3M11 22.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <h3 data-i18n="feat.dates.title"></h3>
+            <p data-i18n="feat.dates.text"></p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 7.5h6l2 2.5h8.5A1.5 1.5 0 0 1 26 11.5v1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12.5A1.5 1.5 0 0 1 5.5 11h6l2.5 3h10.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 4 24.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 17.5v6m-3-3h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <h3 data-i18n="feat.folders.title"></h3>
+            <p data-i18n="feat.folders.text"></p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="5" width="9" height="13" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="5" y="21" width="9" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="17" y="5" width="10" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="17" y="15" width="10" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <h3 data-i18n="feat.arrange.title"></h3>
+            <p data-i18n="feat.arrange.text"></p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="4" y="9" width="12" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/><rect x="14" y="5" width="13" height="17" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(6 20.5 13.5)"/><path d="M8 29c3 0 5-1.5 6-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <h3 data-i18n="feat.edit.title"></h3>
+            <p data-i18n="feat.edit.text"></p>
+          </li>
+          <li class="feature feature-wide">
+            <div class="feature-wide-text">
+              <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 3.5v6M3.5 9h6M23 28.5v-6m5.5.5h-6M9 9h14v14H9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <h3 data-i18n="feat.export.title"></h3>
+              <p data-i18n="feat.export.text"></p>
+            </div>
+            <div class="warn-demo" aria-hidden="true">
+              <div class="warn-tile"><div class="ph s-hills"></div><span class="badge badge-crop" data-i18n="feat.export.crop"></span></div>
+              <div class="warn-tile warn-tile-portrait"><div class="ph s-night"></div><span class="badge badge-low" data-i18n="feat.export.lowres"></span></div>
+            </div>
+          </li>
+          <li class="feature feature-wide">
+            <div class="feature-wide-text">
+              <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="4" y="7" width="24" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13.5 12.2v7.6l6.2-3.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <h3 data-i18n="feat.video.title"></h3>
+              <p data-i18n="feat.video.text"></p>
+            </div>
+            <div class="film-demo" aria-hidden="true">
+              <div class="film-screen">
+                <div class="ph s-sea film-a"></div>
+                <div class="ph s-sunset film-b"></div>
+                <span class="film-chip">MP4 · 1080p</span>
+              </div>
+              <div class="film-strip">
+                <div class="ph s-city"></div>
+                <div class="ph s-sea is-on"></div>
+                <div class="ph s-sunset"></div>
+                <div class="ph s-hills"></div>
+              </div>
+            </div>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="7" width="22" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 25.5h27" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <h3 data-i18n="feat.platforms.title"></h3>
+            <p data-i18n="feat.platforms.text"></p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-layout">
+        <h2 id="faq-title" data-i18n="faq.title"></h2>
+        <div class="faq-list">
+          <details>
+            <summary><span data-i18n="faq.q1"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a1"></p></div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q2"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a2"></p></div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q3"></span></summary>
+            <div class="faq-a">
+              <p data-i18n="faq.a3intro"></p>
+              <p><strong>macOS.</strong> <span data-i18n="faq.a3mac"></span></p>
+              <p><strong>Windows.</strong> <span data-i18n="faq.a3win"></span></p>
+            </div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q4"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a4"></p></div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q5"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a5"></p></div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q6"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a6"></p></div>
+          </details>
+          <details>
+            <summary><span data-i18n="faq.q7"></span></summary>
+            <div class="faq-a"><p data-i18n="faq.a7"></p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="footer-brand">
+        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
+        <span>© 2026 Albumist</span>
+      </p>
+      <nav class="footer-nav" data-i18n-attr="aria-label:footer.navLabel">
+        <a href="#download" data-i18n="footer.download"></a>
+        <a href="#formats" data-i18n="nav.formats"></a>
+        <a href="#faq" data-i18n="nav.faq"></a>
+      </nav>
+      <p class="footer-note" data-i18n="footer.note"></p>
+    </div>
+  </footer>
+</body>
+</html>
