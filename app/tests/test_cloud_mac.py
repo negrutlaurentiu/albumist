@@ -35,6 +35,16 @@ def ts(*args) -> float:
     return dt.datetime(*args).timestamp()
 
 
+def _local_time_before_1970() -> bool:
+    """Windows' C runtime has no local time before 1970 (datetime.timestamp/fromtimestamp raise OSError there). The
+    Photos import only runs on macOS, where a photo dated 1850 is a timestamp like any other."""
+    try:
+        dt.datetime.fromtimestamp(ts(1850, 1, 2))
+        return True
+    except (OSError, OverflowError, ValueError):
+        return False
+
+
 # ---------------------------------------------------------------- the fake PhotoKit
 
 class FakeDate:
@@ -341,11 +351,15 @@ class PureTest(unittest.TestCase):
         self.assertEqual((start, end), (ts(2024, 1, 1), ts(2025, 1, 1)))
         cases = [((ts(2019, 12, 31, 23, 59), ts(2021, 1, 1, 0, 1)), [2019, 2020, 2021]),
                  ((ts(2021, 5, 1), ts(2019, 5, 1)), [2019, 2020, 2021]),
-                 ((ts(2023, 3, 1), ts(2023, 9, 1)), [2023]),
-                 ((ts(1850, 1, 2), ts(1902, 6, 1)), [1900, 1901, 1902])]
+                 ((ts(2023, 3, 1), ts(2023, 9, 1)), [2023])]
         for (first, last), want in cases:
             with self.subTest(want=want):
                 self.assertEqual(cloud_mac.years_between(first, last), want)
+
+    @unittest.skipUnless(_local_time_before_1970(), "no local time before 1970 on this OS (Windows)")
+    def test_years_before_1900_are_clamped(self):
+        self.assertEqual(cloud_mac.years_between(ts(1850, 1, 2), ts(1902, 6, 1)), [1900, 1901, 1902])
+        self.assertEqual(cloud_mac.year_bounds(1900), (ts(1900, 1, 1), ts(1901, 1, 1)))
 
     def test_collection_list(self):
         albums = [{"local_id": "B/L0/040", "title": "Zăpadă", "count": 3},

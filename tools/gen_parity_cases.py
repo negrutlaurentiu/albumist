@@ -16,13 +16,16 @@ File conventions (the runner and the ports rely on them):
   writes them (snake_case), only function names and option bags are camelCase;
 - {"$map": [[key, value], ...]} is a JS Map (the photo index, in Python's insertion order), {"$ref": name} is a
   value from the file's "refs", {"$float": v} is a number Python holds as a float (pyrt.pyFloat);
-- the clock is fixed to "today" (dates.py's plausibility uses it) and the time zone is UTC.
+- the clock is fixed to "today" (dates.py's plausibility uses it) and the time zone is UTC;
+- video.py's math.cos and math.log are computed correctly rounded (`_PortableMath`): the C library's last bit
+  differs between macOS and Linux, and the files must be the same bytes on every OS for CI's staleness check.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import decimal
 import hashlib
 import json
 import math
@@ -32,6 +35,7 @@ import sys
 import time
 import unicodedata
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
@@ -61,6 +65,45 @@ class _FixedDate(date):
 
 dates.datetime = _FixedDatetime
 dates.date = _FixedDate
+
+
+class _PortableMath:
+    """`math` for video.py, with cos and log correctly rounded. The platform's libm may be off by one unit in the
+    last place, differently on macOS and glibc (ease() through cos changed 11 slideshow cases between the two), so
+    the goldens were stale on whichever OS did not write them. Both are evaluated with 70 significant digits in
+    `decimal` and rounded once to a float: the same bits everywhere. Everything else is the real `math`."""
+
+    def __getattr__(self, name):
+        return getattr(math, name)
+
+    @staticmethod
+    def cos(x: float) -> float:
+        if not math.isfinite(x):
+            return math.cos(x)  # the real ValueError
+        with decimal.localcontext() as ctx:
+            ctx.prec = 70
+            d = Decimal(x)  # exact
+            n = int(d / Decimal(math.pi) / 2)  # |x| stays small for ease(); bring any x near 0 for the series
+            d -= 2 * n * _PI
+            d2, term, total, k = d * d, Decimal(1), Decimal(1), 0
+            while True:
+                k += 2
+                term = -term * d2 / (k * (k - 1))
+                if abs(term) < Decimal("1e-68"):
+                    return float(total)
+                total += term
+
+    @staticmethod
+    def log(x: float) -> float:
+        if not (math.isfinite(x) and x > 0):
+            return math.log(x)  # the real ValueError / inf
+        with decimal.localcontext() as ctx:
+            ctx.prec = 70
+            return float(Decimal(x).ln())
+
+
+_PI = Decimal("3.141592653589793238462643383279502884197169399375105820974944592307816406286")
+video.math = _PortableMath()
 
 
 # ---------------------------------------------------------------- encoding

@@ -320,6 +320,16 @@ class InspectTest(Case):
         self.assertTrue(partial["estimated"])
         self.assertLess(partial["photos"], 5)
 
+    def test_a_spent_time_budget_stops_on_a_clock_that_has_not_ticked(self):
+        # Windows' monotonic clock moves in ~16 ms steps: a small archive is read within one step, so a budget of 0
+        # must count as spent when the clock reads the deadline itself, not only once it is past it.
+        tgz = make_tgz(self.archive("takeout-20261223T101112Z-001.tgz"),
+                       [(f"Takeout/Google Photos/A/{i}.jpg", photo_bytes(str(i))) for i in range(5)])
+        with mock.patch.object(ci.time, "monotonic", return_value=1000.0):
+            partial = ci.inspect_archives([tgz], seconds=0)
+        self.assertTrue(partial["estimated"])
+        self.assertLess(partial["photos"], 5)
+
 
 class ExtractTest(Case):
     def assert_pairs(self, folder_names=("Vacanta 2019", "Photos from 2020")):

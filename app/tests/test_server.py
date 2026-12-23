@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from PIL import Image, ImageDraw
 
@@ -741,6 +742,31 @@ class ScanProgressTest(ServerTestBase):
                 else:
                     self.assertEqual(thumbs_seen, [])  # nothing to make: no thumbnail call at all
                 self.assertEqual(seen[-1]["phase"], "arrange")
+
+    def test_a_view_never_shows_a_finished_scan_with_the_album_from_before_it(self):
+        # The new-album wizard stops polling at the first view whose scan is "done" and shows that album. A scan that
+        # ends while a view is being built must not pair "done" with the album read before the scan arranged it: on
+        # Windows CI (v0.5.0) a two-folder album came out of the wizard with no photo placed.
+        pid = self.app.store.create("Race", self.library_dir, self.preset_format())["id"]
+        job = server.Job("scan")
+        with self.app._jobs_lock:
+            self.app._jobs[(pid, "scan")] = job
+        real_photos, ended = self.app.photos, []
+
+        def photos_while_the_scan_ends(p, project=None):  # view() reads the photos after the album
+            if not ended:
+                ended.append(True)
+                job.result = self.app.run_scan(job, pid, False)
+                job.state = "done"
+            return real_photos(p, project)
+
+        with mock.patch.object(self.app, "photos", side_effect=photos_while_the_scan_ends):
+            view = self.app.view(pid)
+        self.assertTrue(ended)
+        in_album = sum(lib["in_album"] for lib in view["libraries"])
+        self.assertFalse(view["scan"]["state"] == "done" and in_album == 0, (view["scan"], view["libraries"]))
+        after = self.app.view(pid)
+        self.assertEqual((after["scan"]["state"], [lib["in_album"] for lib in after["libraries"]]), ("done", [5]))
 
     def test_job_status_is_consistent_while_the_phase_changes(self):
         job = server.Job("scan")

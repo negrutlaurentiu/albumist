@@ -487,7 +487,7 @@ class _TarStream:
         while True:
             if cancel is not None and cancel.is_set():
                 raise Cancelled()
-            if deadline is not None and time.monotonic() > deadline:
+            if deadline is not None and time.monotonic() >= deadline:  # >=: Windows' clock ticks every ~16 ms
                 return
             try:
                 chunk = src.read(CHUNK)
@@ -544,7 +544,7 @@ def _scan_tgz(plan: _Plan, part_index: int, progress: Progress, cancel, deadline
             if m.isreg():  # read through it (cancel and the ratio are checked on the way)
                 for _ in stream.read_chunks(m, cancel, deadline):
                     pass
-            if deadline is not None and time.monotonic() > deadline:
+            if deadline is not None and time.monotonic() >= deadline:
                 plan.estimated = True
                 return
             progress("scan", stream.raw.tell(), stream.size)

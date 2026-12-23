@@ -639,6 +639,10 @@ class App:
         return os.path.join(os.path.dirname(os.path.normpath(folder)), paths.safe_folder_name(project["name"]) + ".mp4")
 
     def view(self, pid: str, project: dict | None = None) -> dict:
+        # The scan's state first: a scan sets "done" only after it saved the album, so a "done" read here comes with
+        # the arranged album below. Read last, a scan ending mid-view paired "done" with the album from before it,
+        # and the new-album wizard, which stops polling at "done", showed an album with no photo placed.
+        scan = self.scan_status(pid)
         project = project if project is not None else self.store.load(pid)
         photos = self.photos(pid, project)
         state = {k: project.get(k) or [] for k in ("pages", "unplaced", "excluded")}
@@ -663,7 +667,7 @@ class App:
             if photo is not None:
                 in_album[photo.get("lib", "")] = in_album.get(photo.get("lib", ""), 0) + 1
         out = copy.deepcopy(project)
-        out.update(stats=stats, scan=self.scan_status(pid), can_undo=undo > 0, can_redo=redo > 0, dates=dates_summary,
+        out.update(stats=stats, scan=scan, can_undo=undo > 0, can_redo=redo > 0, dates=dates_summary,
                    export_default=self.export_default(project), video_default=self.video_default(project),
                    libraries=[{"key": lib["key"], "path": lib["path"], "name": self.library.folder_display_name(
                        lib["path"]), "photos": counts.get(lib["key"], 0), "in_album": in_album.get(lib["key"], 0)}

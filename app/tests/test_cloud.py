@@ -212,6 +212,9 @@ class ZeroBlockScanTest(unittest.TestCase):
         self.assertEqual(sorted(p["rel"] for p in photos.values()), ["IMG_0.jpg", "IMG_1.jpg", "IMG_2.jpg"])
         self.assertEqual(skipped, {})
 
+    # On Windows only the attribute bits mark a placeholder (the "windows: zero blocks without a recall bit" case of
+    # IsCloudOnlyTest), and the faked stat keeps the real st_file_attributes, so the photos rightly stay there.
+    @unittest.skipIf(os.name == "nt", "Windows: zero blocks never mark a placeholder, only the attribute bits")
     def test_zero_blocks_in_a_sync_folder_are_left_out_and_counted(self):
         photos, skipped = self.scan(self.folder_with_photos("Library", "CloudStorage", "OneDrive-Personal", "Poze"))
         self.assertEqual(photos, {})
