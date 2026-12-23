@@ -195,8 +195,17 @@ def atomic_write_json(path: str, obj: Any) -> None:
 
 
 def read_json(path: str) -> Any:
-    with open(path, "rb") as fh:
-        return json.loads(fh.read().decode("utf-8"))
+    # On Windows a file being replaced by another thread (os.replace in atomic_write_bytes) is briefly refused to
+    # readers with a sharing violation (PermissionError): retry like _replace does, instead of failing the request.
+    attempts = 20 if sys.platform == "win32" else 1
+    for attempt in range(attempts):
+        try:
+            with open(path, "rb") as fh:
+                return json.loads(fh.read().decode("utf-8"))
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.05)
 
 
 # ---------- validation of the two client paths the app accepts ----------

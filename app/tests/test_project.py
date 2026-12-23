@@ -303,6 +303,41 @@ class PathValidationTest(StoreTestBase):
             self.assertEqual(ctx.exception.key, key)
 
 
+class WindowsSharingViolationTest(StoreTestBase):
+    """Windows briefly refuses to open a file another thread is replacing; reads must retry, not fail the request
+    (seen in CI: GET /api/projects/<id> returned 500 while the scan job saved project.json)."""
+
+    def test_read_json_retries_a_transient_permission_error_on_windows(self):
+        from unittest import mock
+        path = os.path.join(self.root, "x.json")
+        project.atomic_write_json(path, {"a": 1})
+        real_open, calls = open, []
+
+        def flaky(p, *a, **k):
+            calls.append(p)
+            if len(calls) <= 2:
+                raise PermissionError(13, "Permission denied", p)
+            return real_open(p, *a, **k)
+
+        with mock.patch.object(project.sys, "platform", "win32"), mock.patch("builtins.open", flaky), \
+                mock.patch.object(project.time, "sleep", lambda s: None):
+            self.assertEqual(project.read_json(path), {"a": 1})
+        self.assertEqual(len(calls), 3)
+
+    def test_read_json_does_not_hide_a_real_permission_error(self):
+        from unittest import mock
+
+        def denied(p, *a, **k):
+            raise PermissionError(13, "Permission denied", p)
+
+        with mock.patch.object(project.sys, "platform", "win32"), mock.patch("builtins.open", denied), \
+                mock.patch.object(project.time, "sleep", lambda s: None), self.assertRaises(PermissionError):
+            project.read_json(os.path.join(self.root, "y.json"))
+        with mock.patch.object(project.sys, "platform", "darwin"), mock.patch("builtins.open", denied), \
+                self.assertRaises(PermissionError):
+            project.read_json(os.path.join(self.root, "y.json"))
+
+
 class PathsTest(unittest.TestCase):
     def test_data_dir_is_per_os(self):
         d = paths.data_dir()
