@@ -165,6 +165,7 @@ const STRINGS = {
     'hero.guideIos': 'Cum îl pui pe ecranul principal',
     'hero.version': 'Versiunea {version}. Fără cont, fără internet.',
     'hero.phoneFine': 'Aplicație web, fără cont și fără magazin de aplicații. Pozele rămân pe telefon.',
+    'hero.phoneFineAndroid': 'Aplicația Android are totul înăuntru și merge fără internet; la prima instalare, Android îți cere să permiți instalarea din browser. O poți folosi și direct din browser: „Albumist pe telefon”, mai jos.',
     'hero.missing': 'Descărcarea pentru {os} nu este încă disponibilă. Revino în curând.',
 
     'platforms.label': 'Toate platformele',
@@ -334,6 +335,7 @@ const STRINGS = {
     'hero.guideIos': 'How to add it to your Home Screen',
     'hero.version': 'Version {version}. No account, no internet needed.',
     'hero.phoneFine': 'A web app: no account, no app store. Your photos stay on your phone.',
+    'hero.phoneFineAndroid': 'The Android app has everything inside and works offline; the first time, Android asks you to allow installs from your browser. You can also use it straight in the browser: "Albumist on your phone", below.',
     'hero.missing': 'The {os} download is not available yet. Check back soon.',
 
     'platforms.label': 'All platforms',
@@ -952,6 +954,13 @@ function arrangeHero(device) {
     guide.querySelector('[data-i18n]').dataset.i18n = android ? 'hero.guideAndroid' : 'hero.guideIos';
     setKey('hero-lead', 'hero.subPhone');
     setKey('dl-fineprint', 'hero.phoneFine');
+    if (android && RELEASE.apkReady) {
+      // Android: the APK first (the whole app inside, offline from the first launch); the browser app stays one tap
+      // away in the all-platforms row ("Albumist pe telefon").
+      open.href = RELEASE.apk;
+      open.querySelector('[data-i18n]').dataset.i18n = 'apk.download';
+      setKey('dl-fineprint', 'hero.phoneFineAndroid');
+    }
     return;
   }
   if (device === 'win') {
