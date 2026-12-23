@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from datetime import datetime
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
-from albumist import dates, library
+from albumist import datefix, dates, library
 
 TOOLS = os.path.join(os.path.dirname(__file__), "..", "..", "tools", "make_sample_photos.py")
 
@@ -52,7 +52,10 @@ class ScanTest(LibraryCase):
         one = rels["2024 Trip/IMG_1.jpg"]
         self.assertRegex(one["id"], r"^p[0-9a-f]{11}$")
         self.assertEqual(set(one), {"id", "lib", "rel", "name", "folder", "w", "h", "orient", "taken", "date_source",
-                                    "size", "mtime", "dup_of", "dhash"})
+                                    "size", "mtime", "dup_of", "dhash", "date_prec", "taken_raw", "camera",
+                                    "camera_make", "phone"})
+        self.assertEqual((one["date_prec"], one["taken_raw"], one["camera"], one["camera_make"], one["phone"]),
+                         ("day", "2024-07-14T10:22:31", "", "", False))
         self.assertEqual(one["lib"], "")  # a single-folder scan is the album's first folder
         self.assertEqual((one["w"], one["h"], one["orient"]), (40, 60, "portrait"))
         self.assertEqual((one["name"], one["folder"]), ("IMG_1.jpg", "2024 Trip"))
@@ -187,6 +190,64 @@ class DuplicateTest(LibraryCase):
                 library.mark_duplicates(photos, prefer=prefer)
                 self.assertEqual({i: p["dup_of"] for i, p in photos.items()},
                                  {i: (None if i == keep else keep) for i in photos})
+
+    def patterned(self, rel, seed, exif=None):
+        """Same pixel size for every seed, distinct content (and so a distinct fingerprint)."""
+        path = os.path.join(self.root, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        im = Image.new("RGB", (60, 40), (seed * 37 % 256, 90, 200 - seed * 13 % 200))
+        draw = ImageDraw.Draw(im)
+        for k in range(4):
+            x, y = (seed * 11 + k * 17) % 60, (seed * 7 + k * 13) % 40
+            draw.rectangle([x, y, x + 9 + k * 4, y + 6 + seed % 7], fill=(255 - 40 * k, seed * 29 % 256, 50 * k))
+        im.save(path, "JPEG", **({"exif": exif} if exif else {}))
+        return path
+
+    def test_a_date_fix_creates_no_duplicates_and_removes_none(self):
+        for k in range(8):
+            self.patterned(f"2010 Munte/DSCF{k + 1:04d}.JPG", k, _exif(f"2010:01:01 10:{k:02d}:00"))
+        shutil.copy2(os.path.join(self.root, "2010 Munte", "DSCF0001.JPG"),
+                     os.path.join(self.root, "2010 Munte", "DSCF0001 copy.JPG"))
+        photos = library.scan(self.root)
+        dups = {i: p["dup_of"] for i, p in photos.items() if p["dup_of"]}
+        self.assertEqual(len(dups), 1)  # the real copy
+        for rule in ({"kind": "set", "date": "2010-07", "only": "all"}, {"kind": "set", "date": "2010-07-14"},
+                     {"kind": "shift", "seconds": 86400}):
+            with self.subTest(rule=rule):
+                fixes = {"rules": [dict(rule, lib="", folder="2010 Munte", camera=None)]}
+                effective = datefix.apply(photos, fixes)
+                self.assertEqual({i: p["dup_of"] for i, p in effective.items() if p["dup_of"]}, dups)
+                again = {i: dict(p) for i, p in effective.items()}
+                library.mark_duplicates(again)  # even fed the corrected dates, no two photos become copies
+                self.assertEqual(len([p for p in again.values() if p["dup_of"]]), 1)
+
+    def test_entries_without_camera_are_read_again_with_the_same_ids(self):
+        self.patterned("2015/DSCF0001.JPG", 1, _exif("2015:07:12 10:00:00"))
+        self.patterned("2015/DSCF0002.JPG", 2, _exif("2015:07:12 11:00:00"))
+        first = library.scan(self.root)
+        known = {}
+        for i, p in first.items():
+            entry = dict(p, taken="1999-01-01T00:00:00")  # a marker: a reused entry keeps it, a re-read one not
+            if p["name"] == "DSCF0001.JPG":
+                for key in ("camera", "taken_raw", "phone", "date_prec"):
+                    entry.pop(key)
+            known[i] = entry
+        again = library.scan(self.root, known)
+        self.assertEqual(set(again), set(first))
+        rels = self.by_rel(again)
+        self.assertEqual((rels["2015/DSCF0001.JPG"]["taken"], rels["2015/DSCF0001.JPG"]["taken_raw"]),
+                         ("2015-07-12T10:00:00", "2015-07-12T10:00:00"))
+        self.assertEqual(rels["2015/DSCF0002.JPG"]["taken"], "1999-01-01T00:00:00")
+
+    def test_picked_folder_name_dates_undated_photos(self):
+        self.root = os.path.join(self.base, "2010 Munte Rucar")
+        os.makedirs(self.root)
+        self.patterned("scan01.jpg", 1)
+        self.patterned("Ziua 2/scan02.jpg", 2)
+        rels = self.by_rel(library.scan(self.root))
+        self.assertEqual([(rels[r]["taken"], rels[r]["date_source"], rels[r]["date_prec"])
+                          for r in ("scan01.jpg", "Ziua 2/scan02.jpg")],
+                         [("2010-07-01T12:00:00", "folder", "year")] * 2)
 
     def test_mark_duplicates_is_idempotent(self):
         photos = {

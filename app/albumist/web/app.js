@@ -30,7 +30,8 @@ const ZOOM_STEP = 20;           // editor zoom buttons and the desktop menu's Zo
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 const MOD = IS_MAC ? '⌘' : 'Ctrl+';
 
-const S = { app: null, formats: null };   // GET /api/state, GET /api/formats
+const S = { app: null, formats: null, openDates: null };   // GET /api/state, GET /api/formats; openDates: album id
+                                                            // whose Dates panel opens once its editor has loaded
 let current = { name: '', seq: 0, teardown: null, rerender: null };
 let W = null;                             // wizard state
 let E = null;                             // editor state
@@ -100,6 +101,7 @@ const ICONS = {
   frame: ['M3 5h18v13H3z', 'M6 8h12v7H6z', 'M8 21l2-3', 'M16 21l-2-3'],
   phone: ['M7 3.5A1.5 1.5 0 0 1 8.5 2h7A1.5 1.5 0 0 1 17 3.5v17a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20.5z', 'M11 19h2'],
   print: ['M6 3h12v18H6z', 'M8.5 6h7v8h-7z'],
+  pencil: ['M4 20h4L18.6 9.4a2.1 2.1 0 0 0-3-3L5 17z', 'M13.5 7.5l3 3'],
 };
 
 function icon(name, size = 18) {
@@ -2173,14 +2175,15 @@ function scanSummary(photos, project) {
   const ok = el('div', 'done-icon');
   ok.append(icon('check', 30));
   const visible = photos.filter((ph) => !ph.dup_of);
-  const dates = visible.map((ph) => parseTaken(ph.taken)).filter(Boolean).sort((a, b) => a - b);
+  // the first and last photo, each printed at its own precision ("decembrie 2005", never an invented day)
+  const dated = visible.filter((ph) => parseTaken(ph.taken)).sort((a, b) => (a.taken < b.taken ? -1 : a.taken > b.taken ? 1 : 0));
   const noDate = visible.filter((ph) => !ph.taken || ph.date_source === 'file' || !ph.date_source).length;
   const dups = photos.length - visible.length;
   const st = project.stats || {};
   // Every photo found (as the folder count on step 1 said); the duplicates line then says how many of THOSE are hidden.
   add(wrap, ok, el('h1', 'wiz-title center', t('wiz.found', { n: photos.length })));
-  if (dates.length) {
-    wrap.append(el('p', 'scan-range', t('wiz.range', { from: fmtDate(dates[0]), to: fmtDate(dates[dates.length - 1]) })));
+  if (dated.length) {
+    wrap.append(el('p', 'scan-range', t('wiz.range', { from: photoDateText(dated[0]), to: photoDateText(dated[dated.length - 1]) })));
   }
   const facts = el('ul', 'facts');
   const fact = (ic, text, tone = '') => {
@@ -2194,7 +2197,18 @@ function scanSummary(photos, project) {
   }
   fact('book', t('wiz.placed', { n: st.photos_placed || 0, sides: st.sides_used || 0 }));
   if (st.unplaced) fact('imagePlus', t('wiz.unplaced', { n: st.unplaced }), 'warn');
-  if (noDate) fact('calendar', t('wiz.no_date', { n: noDate }), 'muted');
+  // v0.4: folders whose dates are missing or look wrong get one line and a way straight to the Dates panel; the older
+  // "no date" line would only repeat part of it
+  if (datesCount(project)) {
+    fact('calendar', datesNotice(project), 'warn dates-fact');
+    const review = btn(t('dates.review'), { cls: 'btn-link', onClick: () => {
+      const id = W.projectId;
+      S.openDates = id;
+      W = null;
+      go('#/album/' + id);
+    } });
+    facts.lastChild.append(review);
+  } else if (noDate) fact('calendar', t('wiz.no_date', { n: noDate }), 'muted');
   if (dups) fact('eyeOff', t('wiz.dups', { n: dups }), 'muted');
   wrap.append(facts);
   const open = btn(t('wiz.open'), { cls: 'btn primary big', icon: 'book' });
@@ -2229,6 +2243,7 @@ async function viewEditor(id) {
     slotEls: new Map(), slotSigs: new Map(), pageFoots: [], layoutKey: '', drawerKey: '', drawerUi: null,
     drag: null, overEl: null, cardEls: new Map(), drawerList: [],
     libFilter: '', libsKey: null, slideshow: null, settings: null, exportDir: null,
+    datesPanel: null, fixesKey: null, lightboxRefresh: null,
   };
   const ed = E;
   current.teardown = () => {
@@ -2253,6 +2268,7 @@ async function viewEditor(id) {
     setPhotos(ph.photos || []);
     ed.project = proj;
     ed.libsKey = libsKeyOf(proj);
+    ed.fixesKey = fixesKeyOf(proj);
     indexPlaced();
   } catch (err) {
     if (E !== ed) return;
@@ -2271,6 +2287,7 @@ async function viewEditor(id) {
   renderEditor(false);
   maybePollScan();
   resumeExportWatch();
+  if (S.openDates === id) { S.openDates = null; openDatesPanel(); }
 }
 
 function setPhotos(list) {
@@ -2362,6 +2379,12 @@ function buildTopBar() {
   // every button keeps a title: fitTop may show it as an icon only
   const arrange = btn(t('ed.arrange'), { icon: 'sort', cls: 'btn ghost', title: t('ed.arrange_title'), onClick: doArrange });
   const addPh = btn(t('ed.add'), { icon: 'imagePlus', cls: 'btn ghost', title: t('ed.add'), onClick: () => toggleDrawer() });
+  // the amber count = folders whose dates are wrong or missing (spec 12.9); it sits on the button, so it never
+  // pushes the toolbar around when it appears
+  const dates = btn(t('dates.open'), { icon: 'calendar', cls: 'btn ghost dates-btn', title: t('dates.open_title'), onClick: () => openDatesPanel() });
+  const datesDot = el('span', 'dates-count');
+  datesDot.setAttribute('aria-hidden', 'true');
+  dates.append(datesDot);
   const format = btn(t('ed.format'), { icon: 'layout', cls: 'btn ghost', title: t('ed.format_title'), onClick: openFormatDialog });
   const settings = btn(t('ed.settings'), { icon: 'settings', cls: 'btn ghost', title: t('ed.settings_title'), onClick: () => openSettings() });
   const video = btn(t('ed.video'), { icon: 'film', cls: 'btn ghost', title: t('ed.video_title') });
@@ -2369,9 +2392,9 @@ function buildTopBar() {
   const exp = btn(t('ed.export'), { icon: 'export', cls: 'btn primary', title: t('ed.export'), onClick: openExportDialog });
   const more = btn('', { icon: 'more', cls: 'icon-btn', title: t('common.more') });
   more.addEventListener('click', () => moreMenu(more));
-  add(right, hist, el('span', 'top-sep'), arrange, addPh, format, settings, video, exp, more, langToggle());
+  add(right, hist, el('span', 'top-sep'), arrange, addPh, dates, format, settings, video, exp, more, langToggle());
   add(bar, left, right);
-  return { el: bar, left, back, name, chip, undo, redo, arrange, addPh, format, settings, video, exp, more, fold: 0 };
+  return { el: bar, left, back, name, chip, undo, redo, arrange, addPh, dates, datesDot, format, settings, video, exp, more, fold: 0 };
 }
 
 // The editor toolbar folds its buttons, step by step, until the album name has room (NAME_ROOM px, or the whole name
@@ -2389,8 +2412,11 @@ function applyFold(top, level) {
   top.settings.hidden = level >= 2;               // also in the ⋯ menu
   top.format.classList.toggle('icon-only', level >= 3);
   top.video.classList.toggle('icon-only', level >= 3);
+  top.dates.classList.toggle('icon-only', level >= 3);
   top.addPh.classList.toggle('icon-only', level >= 4);
   for (const b of [top.arrange, top.format, top.video]) b.hidden = level >= 5;   // into the ⋯ menu (moreMenu)
+  // the Dates button stays as an icon (with its count) longer than the others: it is how a problem gets noticed
+  top.dates.hidden = !datesAvailable() || level >= 6;
   top.exp.classList.toggle('icon-only', level >= 6);
   top.chip.classList.toggle('compact', level >= 7);
 }
@@ -2426,6 +2452,12 @@ function updateTop() {
   top.chip.title = t('ed.stats_title');
   top.addPh.classList.toggle('on', E.drawerOpen);
   top.addPh.setAttribute('aria-pressed', E.drawerOpen ? 'true' : 'false');
+  const flagged = datesCount(p);
+  top.datesDot.textContent = flagged ? nf(flagged) : '';
+  top.datesDot.hidden = !flagged;
+  top.dates.title = flagged ? t('dates.open_title_n', { n: flagged }) : t('dates.open_title');
+  top.dates.setAttribute('aria-label', top.dates.title);
+  top.dates.hidden = !datesAvailable() || top.fold >= 6;
   const scanning = scanRunning();
   top.arrange.disabled = scanning;
   top.format.disabled = scanning;
@@ -2525,16 +2557,24 @@ async function reloadProject(withPhotos = false) {
     const [view, ph] = await Promise.all(reqs);
     if (E !== ed) return;
     if (ph) setPhotos(ph.photos || []);
-    applyProject(view);
+    applyProject(view, { photosFresh: !!ph });
   } catch (err) {
     if (E === ed && err.key !== 'offline') toast(errText(err), 'error');
   }
 }
 
-function applyProject(view) {
+function applyProject(view, opts = {}) {
   if (!E) return;
   const wasScanning = scanRunning();
   E.project = view;
+  // the date corrections changed (undo / redo of a fix): the photos' effective dates did too
+  const fk = fixesKeyOf(view);
+  const fixesChanged = fk !== E.fixesKey;
+  E.fixesKey = fk;
+  if (fixesChanged) {
+    E.drawerKey = '';   // the month groups follow the dates, even when the list of ids stays the same
+    if (!opts.photosFresh) reloadPhotos();
+  }
   indexPlaced();
   if (E.target && !validAt(E.target)) E.target = null;
   if (E.libFilter && !libsOf(view).some((l) => l.key === E.libFilter)) E.libFilter = '';
@@ -2543,6 +2583,7 @@ function applyProject(view) {
   renderPages();
   renderDrawer();
   if (E.settings) E.settings.refresh();
+  if (E.datesPanel && (fixesChanged || opts.refreshDates)) E.datesPanel.refresh();
   const key = libsKeyOf(view);
   const libsChanged = key !== E.libsKey;
   E.libsKey = key;
@@ -2572,6 +2613,8 @@ function announceScan(before) {
     const diff = E.photos.size - before;
     if (diff > 0) toast(t('ed.scan_new', { n: diff }), 'ok');
     else toast(t('ed.scan_done'), 'ok');
+    if (E.datesPanel) E.datesPanel.refresh();
+    else if (datesCount(E.project)) toast(datesNotice(E.project), 'info', { label: t('dates.review'), fn: () => openDatesPanel() });
   });
 }
 
@@ -2643,10 +2686,11 @@ function moreMenu(anchor) {
   // the toolbar buttons fitTop moved here on a narrow window
   const folded = E.top.fold >= 5 ? [
     { label: t('ed.arrange'), icon: 'sort', fn: doArrange, disabled: scanRunning() },
+    E.top.fold >= 6 && datesAvailable() ? { label: t('dates.open'), icon: 'calendar', fn: () => openDatesPanel() } : null,
     { label: t('ed.format'), icon: 'layout', fn: openFormatDialog, disabled: scanRunning() },
     { label: t('ed.video'), icon: 'film', fn: () => openSlideshow(anchor) },
     'sep',
-  ] : [];
+  ].filter(Boolean) : [];
   openPopover(anchor, [
     ...folded,
     { label: t('ed.compact'), icon: 'compact', fn: () => mutate('op', { op: 'compact' }), disabled: scanRunning() },
@@ -2935,7 +2979,7 @@ function buildSlot(i, s) {
   const box = cellBoxes(fs, n, gap);
   const printed = cellBoxes(printedBox(fmt, fs), n, gap);  // what the export crops and measures (bleed included)
   const cells = el('div', 'cells ' + box.dir);
-  let maxCrop = 0, minDpi = Infinity, minPx = Infinity, uncertain = false, axis = 'v';
+  let maxCrop = 0, minDpi = Infinity, minPx = Infinity, uncertain = null, fixed = null, axis = 'v';
   const names = [];
   cell.photos.forEach((id, index) => {
     const ph = E.photos.get(id);
@@ -2976,7 +3020,8 @@ function buildSlot(i, s) {
       if (cr > maxCrop) { maxCrop = cr; axis = cropAxis(ph, rot, box.w, box.h); }
       if (screen) minPx = Math.min(minPx, pixelFactor(ph, rot, box.w, box.h));
       else minDpi = Math.min(minDpi, effectiveDpi(ph, rot, printed.w, printed.h));
-      if (UNCERTAIN.has(ph.date_source) || !ph.taken) uncertain = true;
+      if ((UNCERTAIN.has(ph.date_source) || !ph.taken) && !uncertain) uncertain = id;
+      if (FIXED_SOURCES.has(ph.date_source) && !fixed) fixed = ph;
       names.push(ph.name);
     }
   });
@@ -3000,8 +3045,21 @@ function buildSlot(i, s) {
   }
   if (uncertain) {
     flags.push('date');
+    // a press on the badge opens the photo with its date correction (spec 12.9)
     const b = el('span', 'badge date', t('badge.date'));
-    b.title = t('badge.date_title');
+    b.title = t('badge.date_title') + ' ' + t('dates.fix_one') + '…';
+    b.dataset.action = 'fix-date';
+    b.dataset.photo = uncertain;
+    b.tabIndex = 0;
+    b.setAttribute('role', 'button');
+    badges.append(b);
+  }
+  if (fixed) {
+    flags.push('fixed');
+    const b = el('span', 'badge fixed');
+    b.append(icon('pencil', 11));
+    b.title = t('dates.was', { date: origDateText(fixed) });
+    b.setAttribute('aria-label', b.title);
     badges.append(b);
   }
   if (flags.length) d.append(badges);
@@ -3043,6 +3101,8 @@ function bindPages() {
     if (slot && slot.classList.contains('empty')) openDrawerFor({ page: +slot.dataset.page, slot: +slot.dataset.slot });
   });
   pe.addEventListener('keydown', (e) => {
+    const badge = e.target.closest && e.target.closest('[data-action="fix-date"]');
+    if (badge && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSlotAction(badge); return; }
     const slot = e.target.closest && e.target.closest('.slot.empty');
     if (slot && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
@@ -3139,6 +3199,12 @@ function onSlotAction(btnEl) {
   const a = btnEl.dataset.action;
   if (a === 'insert-side') { mutate('op', { op: 'insert_side', after: +btnEl.dataset.page }); return; }
   if (a === 'remove-side') { mutate('op', { op: 'remove_side', index: +btnEl.dataset.page }); return; }
+  if (a === 'fix-date') {
+    const list = albumOrder();
+    const i = list.indexOf(btnEl.dataset.photo);
+    if (i >= 0) openLightbox(list, i, { fix: true });
+    return;
+  }
   const slot = btnEl.closest('.slot');
   if (!slot) return;
   const at = { page: +slot.dataset.page, slot: +slot.dataset.slot };
@@ -3587,6 +3653,11 @@ function drawerCard(id, unplacedSet) {
     const q = el('span', 'ptag date', '?');
     q.title = t('badge.date_title');
     c.append(q);
+  } else if (FIXED_SOURCES.has(ph.date_source)) {
+    const q = el('span', 'ptag date fixed');
+    q.append(icon('pencil', 11));
+    q.title = t('dates.was', { date: origDateText(ph) });
+    c.append(q);
   }
   if (excluded) {
     const b = el('button', 'pquick');
@@ -3606,9 +3677,9 @@ function drawerCard(id, unplacedSet) {
     b.append(icon('plus', 15));
     c.append(b);
   }
-  const date = parseTaken(ph.taken);
+  const date = photoDateText(ph);
   const where = photoFolderText(ph);
-  c.title = (ph.name || '') + (date ? ' · ' + fmtDate(date) : '') + (where ? ' · ' + where : '');
+  c.title = (ph.name || '') + (date ? ' · ' + date : '') + (where ? ' · ' + where : '');
   if (E.sel.has(id)) c.classList.add('sel');
   E.cardEls.set(id, c);
   return c;
@@ -3669,6 +3740,12 @@ function updateDrawerFoot() {
   } else {
     info.append(el('span', 'spacer'), btn(t('drawer.exclude'), { cls: 'btn ghost small', icon: 'eyeOff', disabled: !sel.length, title: t('drawer.exclude_title'), onClick: () => excludePhotos(sel) }));
     if (E.target) acts.append(btn(t('drawer.place_here'), { cls: 'btn secondary', icon: 'imagePlus', disabled: !selUnplaced.length, onClick: () => placeAt(selUnplaced, E.target) }));
+    // spec 12.9: "Schimbă data" next to "Pune după dată"; with "Pune aici" also there it keeps only its icon (and title)
+    if (datesAvailable()) {
+      const fix = btn(t('dates.fix_selection'), { cls: 'btn secondary dates-sel' + (E.target ? ' icon-only' : ''), icon: 'pencil', disabled: !sel.length,
+        title: t('dates.fix_selection_title'), onClick: () => openSelectionDates(sel) });
+      acts.append(fix);
+    }
     acts.append(btn(t('drawer.place_by_date'), { cls: 'btn primary', icon: 'calendar', disabled: !selUnplaced.length, onClick: () => placeByDate(selUnplaced) }));
   }
   add(foot, info, acts);
@@ -3738,8 +3815,9 @@ function scrollDrawerToMonth(key) {
 
 // ---------------------------------------------------------------- lightbox
 
-function openLightbox(list, index) {
+function openLightbox(list, index, opts = {}) {
   if (!list.length || OVERLAYS.querySelector('.lightbox')) return;
+  const ed = E;
   let i = Math.max(0, Math.min(index, list.length - 1));
   const back = el('div', 'lightbox');
   back.setAttribute('role', 'dialog');
@@ -3757,28 +3835,154 @@ function openLightbox(list, index) {
   const cap = el('div', 'lb-caption');
   add(back, stage, prev, next, close, cap);
   OVERLAYS.append(back);
+  document.body.classList.add('lb-open');
   requestAnimationFrame(() => back.classList.add('in'));
 
+  let fixUi = null;      // the "Corectează data" popover, when open
+  let fixBtn = null;
+
   function show() {
+    closeFix(true);
     const id = list[i];
     const ph = E.photos.get(id) || { name: id };
-    img.classList.remove('ready');
-    low.classList.remove('hide');
-    low.src = thumbUrl(E.id, id);
-    img.src = fullUrl(E.id, id);
+    if (img.dataset.id !== id) {
+      img.dataset.id = id;
+      img.classList.remove('ready');
+      low.classList.remove('hide');
+      low.src = thumbUrl(E.id, id);
+      img.src = fullUrl(E.id, id);
+    }
     cap.textContent = '';
-    const d = parseTaken(ph.taken);
     const src = ph.date_source ? t('src.' + ph.date_source) : t('src.none');
     const where = E.placed.get(id);
-    add(cap,
-      el('div', 'lb-name', ph.name || ''),
-      el('div', 'lb-meta', [d ? fmtDate(d, true) : t('drawer.no_date'), src, photoFolderText(ph) || null].filter(Boolean).join(' · ')),
-      el('div', 'lb-meta', [where ? t('lb.where', { page: where.page + 1, slot: where.slot + 1 }) : (E.project.excluded || []).includes(id) ? t('lb.excluded') : t('lb.unplaced'),
-        ph.w ? ph.w + ' × ' + ph.h + ' px' : null, (i + 1) + ' / ' + list.length].filter(Boolean).join(' · ')));
+    // a date set by the user (or for the folder) has no real time of day: photoDateText leaves it out
+    const meta = el('div', 'lb-meta');
+    meta.append(el('span', '', [photoDateText(ph, true) || t('drawer.no_date'), src, photoFolderText(ph) || null].filter(Boolean).join(' · ')));
+    fixBtn = null;
+    if (E.photos.has(id) && datesAvailable()) {
+      fixBtn = btn(t('dates.fix_one'), { cls: 'btn-link lb-link', icon: 'pencil', iconSize: 13, onClick: () => openFix(id) });
+      meta.append(fixBtn);
+    }
+    add(cap, el('div', 'lb-name', ph.name || ''), meta);
+    if (FIXED_SOURCES.has(ph.date_source)) {
+      const was = el('div', 'lb-meta lb-was');
+      add(was, el('span', '', t('dates.was', { date: origDateText(ph) })),
+        btn(t('dates.revert_one'), { cls: 'btn-link lb-link', icon: 'restore', iconSize: 13, onClick: () => revertOne(id) }));
+      cap.append(was);
+    }
+    cap.append(el('div', 'lb-meta', [where ? t('lb.where', { page: where.page + 1, slot: where.slot + 1 }) : (E.project.excluded || []).includes(id) ? t('lb.excluded') : t('lb.unplaced'),
+      ph.w ? ph.w + ' × ' + ph.h + ' px' : null, (i + 1) + ' / ' + list.length].filter(Boolean).join(' · ')));
     prev.disabled = i === 0;
     next.disabled = i === list.length - 1;
     for (const j of [i - 1, i + 1]) if (j >= 0 && j < list.length) { const pre = new Image(); pre.src = fullUrl(E.id, list[j]); }
   }
+
+  /**
+   * The date correction for the photo on screen (spec 12.9): precision, date and an optional time, and the scope:
+   * this photo only (set_photos) or every photo of its camera in the folder by the same amount (shift_rule, with this
+   * photo as the anchor). mode 'revert' only offers going back to the original date (clear_photos).
+   */
+  function openFix(id, mode = 'fix') {
+    closeFix(true);
+    const ph = E.photos.get(id);
+    if (!ph) return;
+    const panel = el('div', 'lb-fix');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', t(mode === 'revert' ? 'dates.revert_one' : 'dates.fix_one'));
+    const head = el('div', 'lb-fix-head');
+    add(head, el('h3', 'lb-fix-title', t(mode === 'revert' ? 'dates.revert_one' : 'dates.fix_one')),
+      btn('', { icon: 'x', cls: 'icon-btn small', title: t('common.close'), onClick: () => closeFix() }));
+    panel.append(head);
+    const done = () => { closeFix(true); show(); if (fixBtn) fixBtn.focus(); };
+    let eff;
+    if (mode === 'revert') {
+      panel.append(el('p', 'lb-fix-text', t('dates.was', { date: origDateText(ph) })));
+      eff = effectBox(ed, { getBody: () => ({ action: 'clear_photos', photos: [id] }), onApplied: done, external: true, applyLabel: t('dates.revert_one') });
+    } else {
+      const st = { scope: 'one', touched: false };
+      const fields = dateFields({
+        prec: precOf(ph.taken, ph.date_source, ph.date_prec), initial: ph.taken || '', withTime: true,
+        time: realTimeOf(ph), onChange: () => { st.touched = true; eff.update(); },
+      });
+      const scope = el('div', 'dt-choices compact');
+      const name = 'lbscope-' + Math.random().toString(36).slice(2, 8);
+      const radios = [['one', t('dates.scope_one'), null]];
+      // a shift needs the camera's own clock reading of this photo
+      if (ph.taken_raw) {
+        const raw = clockParts(ph.taken_raw);
+        radios.push(['camera', t('dates.scope_camera'), t('dates.camera_says', raw)]);
+      }
+      if (radios.length > 1) {
+        for (const [v, label, sub] of radios) {
+          const lbl = el('label', 'radio');
+          const r = el('input');
+          r.type = 'radio';
+          r.name = name;
+          r.value = v;
+          r.checked = st.scope === v;
+          r.addEventListener('change', () => {
+            if (!r.checked) return;
+            st.scope = v;
+            // a shift is whole days from a known day: the precision switch is locked to "Zi"
+            fields.setPrec(v === 'camera' ? 'day' : null, v === 'camera');
+            eff.update();
+          });
+          const txt = el('span', 'radio-text');
+          add(txt, el('strong', '', label), sub ? el('span', '', sub) : null);
+          add(lbl, r, txt);
+          scope.append(lbl);
+        }
+      }
+      add(panel, fields.el, radios.length > 1 ? scope : null);
+      eff = effectBox(ed, {
+        external: true,
+        getBody: () => {
+          const date = st.touched ? fields.value() : null;
+          if (!date) return null;
+          if (st.scope === 'camera') {
+            return { action: 'shift_rule', lib: ph.lib || '', folder: ph.folder || '', camera: groupKey(ph), anchor: id, date, time: fields.time() };
+          }
+          return { action: 'set_photos', photos: [id], date, time: fields.time() };
+        },
+        onApplied: done,
+      });
+    }
+    const foot = el('div', 'lb-fix-foot');
+    add(foot, btn(t('common.cancel'), { cls: 'btn secondary', onClick: () => closeFix() }), eff.button);
+    add(panel, eff.el, foot);
+    back.append(panel);
+    const fixLayer = {
+      close: () => closeFix(),
+      onKey: (e) => { if (e.key === 'Tab') trapFocus(e, panel); },
+    };
+    pushLayer(fixLayer);
+    fixUi = { panel, layer: fixLayer };
+    eff.update();
+    requestAnimationFrame(() => {
+      // the first control on screen (the day select is hidden for a month or a year)
+      const first = [...panel.querySelectorAll('select, input, .lb-fix-foot .btn')].find((n) => !n.disabled && n.offsetParent !== null);
+      if (first) first.focus();
+    });
+  }
+
+  function closeFix(silent = false) {
+    if (!fixUi) return;
+    popLayer(fixUi.layer);
+    fixUi.panel.remove();
+    fixUi = null;
+    if (!silent && fixBtn && document.contains(fixBtn)) fixBtn.focus();
+  }
+
+  /** Back to the original date: one photo's own correction here; a folder rule is undone from its card. */
+  function revertOne(id) {
+    const ph = E.photos.get(id);
+    if (!ph) return;
+    const own = E.project.date_fixes && E.project.date_fixes.photos && E.project.date_fixes.photos[id];
+    if (own) { openFix(id, 'revert'); return; }
+    layer.close();
+    openDatesPanel({ lib: ph.lib || '', folder: ph.folder || '' });
+  }
+
   img.addEventListener('load', () => { img.classList.add('ready'); low.classList.add('hide'); });
   const step = (dlt) => { const j = i + dlt; if (j >= 0 && j < list.length) { i = j; show(); } };
   prev.addEventListener('click', () => step(-1));
@@ -3788,7 +3992,10 @@ function openLightbox(list, index) {
   const prevFocus = document.activeElement;
   const layer = {
     close() {
+      closeFix(true);
       popLayer(layer);
+      if (ed && ed.lightboxRefresh === refresh) ed.lightboxRefresh = null;
+      document.body.classList.remove('lb-open');
       back.classList.remove('in');
       setTimeout(() => back.remove(), 180);
       if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
@@ -3799,9 +4006,976 @@ function openLightbox(list, index) {
       else if (e.key === 'Tab') trapFocus(e, back);
     },
   };
+  // the photos were re-read (a date fix, its undo): the caption follows; an open popover stays as it is
+  const refresh = () => { if (!fixUi && document.contains(back)) show(); };
+  if (ed) ed.lightboxRefresh = refresh;
   pushLayer(layer);
   show();
   close.focus();
+  if (opts.fix && E.photos.has(list[i]) && datesAvailable()) openFix(list[i]);
+}
+
+// ---------------------------------------------------------------- dates (spec 12)
+//
+// The album's date corrections (project.date_fixes) are an overlay the server applies to every photo it sends; the UI
+// only says what to do. GET …/dates lists what looks wrong per folder, POST …/dates/preview says what an action would
+// change (nothing is written) and POST …/dates applies it as one undo step. A proposal is accepted by naming its folder
+// and group only: the server recomputes the dates (spec 12.1.5). Photo folders on disk are never touched.
+
+const DATE_PRECS = ['day', 'month', 'year'];
+const FIXED_SOURCES = new Set(['user', 'user_folder', 'user_shift']);
+const ACTIVE_STATUSES = ['wrong', 'undated', 'check', 'fixed'];
+const PREVIEW_DELAY_MS = 220;
+const FIRST_YEAR = 1990;   // dates are accepted from 1990 to next year (spec 12.2)
+
+/** The server's dates support: the project view carries the summary (spec 12.6). An older server has none. */
+function datesAvailable() { return !!(E && E.project && E.project.dates); }
+/** Folders that need the user (dates.wrong + dates.undated): the editor's amber count and the scan notice. */
+function datesCount(view) { const d = view && view.dates; return d ? (d.wrong || 0) + (d.undated || 0) : 0; }
+function datesNotice(view) {
+  const d = view.dates || {};
+  return t('dates.scan_notice', { n: d.flagged_photos || 0, folders: t('dates.folders_in', { n: datesCount(view) }) });
+}
+function fixesKeyOf(view) { return JSON.stringify((view && view.date_fixes) || null); }
+function datesUrl(ed, tail = '') { return '/api/projects/' + encodeURIComponent(ed.id) + '/dates' + tail; }
+
+/** 'day' | 'month' | 'year': the photo's date_prec when the server sends it, else the v0.3 placeholder rule (a date
+ *  from a folder name at 12:00:00 on the 15th stands for a month, on 1 July for a year). Same rule as slideshow.js. */
+function precOf(taken, source, prec) {
+  if (DATE_PRECS.includes(prec)) return prec;
+  const m = /^\d{4}-(\d{2})-(\d{2})T12:00:00/.exec(taken || '');
+  if (source === 'folder' && m) {
+    if (m[2] === '15') return 'month';
+    if (m[1] === '07' && m[2] === '01') return 'year';
+  }
+  return 'day';
+}
+
+/** A date at its precision: '14 iulie 2010', 'iulie 2010' or '2010'; withTime adds the clock to a day. */
+function fmtAt(d, prec, withTime = false) {
+  if (!d) return '';
+  if (prec === 'year') return String(d.getFullYear());
+  if (prec === 'month') return new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(d);
+  return fmtDate(d, withTime);
+}
+
+/** A photo's date as people should read it: never an invented day, and no time for a date nobody measured. */
+function photoDateText(ph, withTime = false) {
+  const d = parseTaken(ph && ph.taken);
+  if (!d) return '';
+  const prec = precOf(ph.taken, ph.date_source, ph.date_prec);
+  const measured = !['user', 'user_folder', 'folder'].includes(ph.date_source);
+  return fmtAt(d, prec, withTime && prec === 'day' && measured);
+}
+
+/** The date a corrected photo had before (taken_orig / source_orig / prec_orig). */
+function origDateText(ph) {
+  const d = parseTaken(ph && ph.taken_orig);
+  if (!d) return t('drawer.no_date');
+  return fmtAt(d, precOf(ph.taken_orig, ph.source_orig, ph.prec_orig), ph.source_orig === 'exif');
+}
+
+/** The time of day a photo really carries ('HH:MM'), or '' when its time is a placeholder. */
+function realTimeOf(ph) {
+  if (!ph || !ph.taken || ['user', 'user_folder', 'folder'].includes(ph.date_source)) return '';
+  const m = /T(\d{2}:\d{2})/.exec(ph.taken);
+  return m ? m[1] : '';
+}
+
+function specPrec(s) { return /^\d{4}$/.test(s) ? 'year' : /^\d{4}-\d{2}$/.test(s) ? 'month' : 'day'; }
+/** 'YYYY' / 'YYYY-MM' / 'YYYY-MM-DD' (a rule's or a proposal's date) at its own precision. */
+function fmtSpec(s) {
+  if (!s) return '';
+  const [y, m, d] = String(s).split('-').map(Number);
+  return fmtAt(new Date(y, (m || 1) - 1, d || 1), specPrec(s));
+}
+
+/** A {first, last} range: '1 – 4 ianuarie 2010', 'iulie 2010', '2011 – 2012'. */
+function fmtRange(r, prec = 'day') {
+  const a = parseTaken(r && r.first), b = parseTaken(r && r.last);
+  if (!a) return '';
+  const opts = prec === 'year' ? { year: 'numeric' } : prec === 'month' ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' };
+  const f = new Intl.DateTimeFormat(locale(), opts);
+  if (!b) return f.format(a);
+  try { return f.formatRange(a, b); } catch (e) { return f.format(a) === f.format(b) ? f.format(a) : f.format(a) + ' – ' + f.format(b); }
+}
+
+/** {date, time} of a camera clock reading, for "Aparatul spune: {date}, {time}". */
+function clockParts(iso) {
+  const d = parseTaken(iso);
+  if (!d) return { date: '', time: '' };
+  return { date: fmtDate(d), time: new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(d) };
+}
+
+/** The photo's group (spec 12.5): the server sends it as `group` on every photo. The fallback (an older /photos) is
+ *  datefix.group_key: the camera, else "~" + the letters and underscores the file name starts with, upper-cased, at
+ *  most 8 (DSCF0012.JPG → ~DSCF), else "~"; the stem is os.path.splitext's and "letters" are Python's [^\W\d]. */
+function groupKey(ph) {
+  if (typeof ph.group === 'string' && ph.group) return ph.group;
+  const camera = typeof ph.camera === 'string' ? ph.camera.trim() : '';
+  if (camera) return camera;
+  const name = String(ph.name || '');
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 && !/^\.+$/.test(name.slice(0, dot)) ? name.slice(0, dot) : name;
+  const m = /^[\p{L}\p{Nl}\p{No}_]+/u.exec(stem);
+  return '~' + (m ? Array.from(m[0].toUpperCase()).slice(0, 8).join('') : '');
+}
+
+/** The camera as a sentence names it: "FinePix S2980", or "un aparat necunoscut (fișierele DSCF…)". */
+function cameraText(g) {
+  const key = g && g.camera;
+  if (typeof key === 'string' && key.startsWith('~')) {
+    return key.length > 1 ? t('dates.group_files', { prefix: key.slice(1) }) : t('dates.group_unknown');
+  }
+  return (g && (g.label || key)) || t('dates.group_unknown');
+}
+
+function monthNames() {
+  const f = new Intl.DateTimeFormat(locale(), { month: 'long' });
+  return Array.from({ length: 12 }, (_, k) => cap1(f.format(new Date(2001, k, 1))));
+}
+
+function selectEl(label, options, value) {
+  const s = el('select', 'input dt-select');
+  s.setAttribute('aria-label', label);
+  for (const [v, text] of options) {
+    const o = el('option', '', text);
+    o.value = v;
+    s.append(o);
+  }
+  s.value = value || '';
+  return s;
+}
+
+/**
+ * Date fields at a chosen precision: a Zi / Lună / An switch (hidden when the precision is fixed), then day, month and
+ * year as selects, so nothing typed can be malformed; an impossible day (31 February) is marked and gives no value.
+ * value() -> 'YYYY' | 'YYYY-MM' | 'YYYY-MM-DD' | null; time() -> 'HH:MM' | null (day precision only).
+ */
+function dateFields({ prec = 'day', lockPrec = false, initial = '', withTime = false, time = '', onChange = () => {} } = {}) {
+  const st = { prec: DATE_PRECS.includes(prec) ? prec : 'day', locked: lockPrec };
+  const m0 = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(initial || '') || [];
+  const thisYear = new Date().getFullYear();
+  const wrap = el('div', 'dt-fields');
+  const seg = el('div', 'seg dt-prec');
+  seg.setAttribute('role', 'group');
+  seg.setAttribute('aria-label', t('dates.prec_label'));
+  const segBtns = {};
+  for (const p of DATE_PRECS) {
+    const b = el('button', 'seg-btn', t('dates.prec.' + p));
+    b.type = 'button';
+    b.addEventListener('click', () => { if (st.prec !== p) { st.prec = p; sync(); onChange(); } });
+    segBtns[p] = b;
+    seg.append(b);
+  }
+  const days = [['', t('dates.day')]];
+  for (let d = 1; d <= 31; d++) days.push([String(d).padStart(2, '0'), String(d)]);
+  const months = [['', t('dates.month')], ...monthNames().map((n, k) => [String(k + 1).padStart(2, '0'), n])];
+  const years = [['', t('dates.year')]];
+  for (let y = thisYear + 1; y >= FIRST_YEAR; y--) years.push([String(y), String(y)]);
+  const inRange = m0[1] && +m0[1] >= FIRST_YEAR && +m0[1] <= thisYear + 1;
+  const daySel = selectEl(t('dates.day'), days, inRange ? m0[3] : '');
+  const monSel = selectEl(t('dates.month'), months, inRange ? m0[2] : '');
+  const yearSel = selectEl(t('dates.year'), years, inRange ? m0[1] : '');
+  const row = el('div', 'dt-field-row');
+  add(row, daySel, monSel, yearSel);
+  const timeIn = el('input', 'input dt-time');
+  timeIn.type = 'time';
+  timeIn.step = '60';
+  timeIn.value = time || '';
+  timeIn.setAttribute('aria-label', t('dates.real_time'));
+  const timeWrap = el('label', 'dt-time-wrap');
+  add(timeWrap, el('span', 'dt-time-label', t('dates.real_time')), timeIn);
+  add(wrap, seg, row, withTime ? timeWrap : null);
+  for (const s of [daySel, monSel, yearSel, timeIn]) s.addEventListener('change', () => { mark(); onChange(); });
+  timeIn.addEventListener('input', () => onChange());
+
+  function dayValid() {
+    if (!daySel.value || !monSel.value || !yearSel.value) return true;
+    const d = new Date(+yearSel.value, +monSel.value - 1, +daySel.value);
+    return d.getMonth() === +monSel.value - 1;
+  }
+  function mark() { daySel.classList.toggle('invalid', st.prec === 'day' && !dayValid()); }
+  function sync() {
+    seg.hidden = st.locked;
+    for (const [p, b] of Object.entries(segBtns)) {
+      b.classList.toggle('on', p === st.prec);
+      b.setAttribute('aria-pressed', p === st.prec ? 'true' : 'false');
+    }
+    daySel.hidden = st.prec !== 'day';
+    monSel.hidden = st.prec === 'year';
+    timeWrap.hidden = !withTime || st.prec !== 'day';
+    mark();
+  }
+  sync();
+  return {
+    el: wrap,
+    prec: () => st.prec,
+    value() {
+      const y = yearSel.value, mo = monSel.value, d = daySel.value;
+      if (!y) return null;
+      if (st.prec === 'year') return y;
+      if (!mo) return null;
+      if (st.prec === 'month') return y + '-' + mo;
+      if (!d || !dayValid()) return null;
+      return y + '-' + mo + '-' + d;
+    },
+    time() { return withTime && st.prec === 'day' && /^\d{2}:\d{2}$/.test(timeIn.value) ? timeIn.value : null; },
+    /** p null keeps the precision; locked hides the switch (a shift is always from a known day). */
+    setPrec(p, locked = st.locked) {
+      if (p && DATE_PRECS.includes(p)) st.prec = p;
+      st.locked = locked;
+      sync();
+    },
+  };
+}
+
+/** What a preview says will happen, as one sentence (spec 12.9 "effect line"). */
+function effectText(r, body) {
+  const n = r.changed || 0;
+  if (!n) return t('dates.effect_none');
+  if (body.action === 'clear_folder' || body.action === 'clear_photos' || body.action === 'clear_rule') return t('dates.effect_revert', { n });
+  if (body.action === 'accept' && body.items.length > 1) return t('dates.effect_accept', { n });
+  const range = (x) => fmtRange(x, r.prec || 'day');
+  if (typeof r.shift_days === 'number') {
+    if (r.shift_days === 0) return t('dates.effect_time', { n, from: fmtRange(r.from), to: fmtRange(r.to) });
+    return t('dates.effect_shift', { n, days: t('dates.days', { n: Math.abs(r.shift_days) }), from: fmtRange(r.from), to: fmtRange(r.to) });
+  }
+  return t('dates.effect_set', { n, date: range(r.to) });
+}
+
+/**
+ * The effect line, the "move them" box and Apply, for any date action. getBody() returns the action body, or null
+ * while the choice is incomplete. Each change asks the server for a preview (debounced; a newer answer wins); Apply
+ * sends exactly the body the shown line describes. external: the Apply button is placed by the caller (a footer).
+ */
+function effectBox(ed, { getBody, onApplied = null, applyLabel = null, external = false }) {
+  const box = el('div', 'dt-effect');
+  const line = el('p', 'dt-effect-line');
+  line.setAttribute('aria-live', 'polite');
+  const err = el('p', 'field-error');
+  err.hidden = true;
+  const moveLbl = el('label', 'check dt-move');
+  const cb = el('input');
+  cb.type = 'checkbox';
+  cb.checked = true;
+  const moveText = el('strong', '');
+  const moveTxt = el('span', 'dt-move-text');
+  add(moveTxt, moveText, el('span', 'dt-move-hint', t('dates.move_hint')));
+  add(moveLbl, cb, moveTxt);
+  moveLbl.hidden = true;
+  const apply = btn(applyLabel || t('dates.apply'), { cls: 'btn primary', icon: 'check', disabled: true });
+  const texts = el('div', 'dt-effect-texts');
+  add(texts, line, err, moveLbl);
+  add(box, texts, external ? null : apply);
+  let seq = 0, timer = 0, lastKey = null, shown = null, result = null;
+
+  function update() {
+    const body = getBody();
+    const key = body ? JSON.stringify(body) : '';
+    if (key === lastKey) return;
+    lastKey = key;
+    clearTimeout(timer);
+    seq++;
+    shown = null;
+    result = null;
+    apply.disabled = true;
+    err.hidden = true;
+    box.classList.toggle('empty', !body);
+    if (!body) { line.textContent = ''; moveLbl.hidden = true; return; }
+    if (body.action === 'set_rule' && body.rule && body.rule.kind === 'keep') {
+      // keeping the camera's date changes no date: nothing to preview
+      line.textContent = t('dates.effect_keep');
+      moveLbl.hidden = true;
+      shown = body;
+      apply.disabled = false;
+      return;
+    }
+    line.textContent = t('dates.preview_wait');
+    line.classList.add('wait');
+    const my = seq;
+    timer = setTimeout(async () => {
+      try {
+        const r = await api('POST', datesUrl(ed, '/preview'), body);
+        if (my !== seq || !document.contains(box)) return;
+        shown = body;
+        result = r;
+        line.classList.remove('wait');
+        line.textContent = effectText(r, body);
+        moveLbl.hidden = !(r.placed_changed > 0);
+        moveText.textContent = t('dates.move', { n: r.placed_changed || 0 });
+        apply.disabled = !(r.changed > 0);
+      } catch (e) {
+        if (my !== seq || !document.contains(box)) return;
+        line.classList.remove('wait');
+        line.textContent = '';
+        moveLbl.hidden = true;
+        err.textContent = errText(e);
+        err.hidden = false;
+      }
+    }, PREVIEW_DELAY_MS);
+  }
+
+  apply.addEventListener('click', async () => {
+    if (!shown) return;
+    const body = shown;
+    setBusy(apply, true);
+    const move = !!(result && result.placed_changed > 0 && cb.checked);
+    const res = await datesWrite({ ...body, move }, { onError: (e) => { err.textContent = errText(e); err.hidden = false; } });
+    if (document.contains(apply)) setBusy(apply, false);
+    if (!res) { if (document.contains(apply)) apply.disabled = !shown; return; }
+    announceDates(res, body);
+    if (onApplied) onApplied(res);
+  });
+
+  return { el: box, button: apply, update, reset() { lastKey = null; update(); } };
+}
+
+/**
+ * POST …/dates (one undo step), serialised with the editor's other edits. The photos are re-read before the redraw, so
+ * slots, drawer groups and captions show the new dates at once. Resolves to dates_result, or null when refused
+ * (opts.onError gets the error; a stale version reloads the album and says so).
+ */
+function datesWrite(body, opts = {}) {
+  const ed = E;
+  const run = async () => {
+    if (E !== ed || !ed.project) return null;
+    ed.busy++;
+    if (ed.rootEl) ed.rootEl.classList.add('busy');
+    try {
+      const view = await api('POST', datesUrl(ed), { ...body, version: ed.project.version });
+      if (E !== ed) return null;
+      let ph = null;
+      try { ph = await api('GET', '/api/projects/' + encodeURIComponent(ed.id) + '/photos'); }
+      catch (err) { console.warn('[albumist] photos after a date fix', err); }
+      if (E !== ed) return null;
+      if (ph) {
+        setPhotos(ph.photos || []);
+        ed.drawerKey = '';   // the month groups follow the new dates
+      }
+      applyProject(view, { photosFresh: !!ph, refreshDates: true });
+      if (ph && ed.lightboxRefresh) ed.lightboxRefresh();
+      return view.dates_result || { changed: 0 };
+    } catch (err) {
+      if (E !== ed) return null;
+      if (isStale(err)) {
+        await reloadProject(true);
+        toast(t('ed.conflict'), 'info');
+      } else if (opts.onError) {
+        opts.onError(err);
+      } else if (err.key !== 'offline') {
+        toast(errText(err), 'error');
+      }
+      return null;
+    } finally {
+      ed.busy--;
+      if (!ed.busy && ed.rootEl) ed.rootEl.classList.remove('busy');
+    }
+  };
+  ed.chain = ed.chain.then(run, run);
+  return ed.chain;
+}
+
+/** The photo list again (after an undo / redo of a date fix): pages, drawer and an open lightbox follow. */
+async function reloadPhotos() {
+  const ed = E;
+  if (!ed) return;
+  try {
+    const ph = await api('GET', '/api/projects/' + encodeURIComponent(ed.id) + '/photos');
+    if (E !== ed) return;
+    setPhotos(ph.photos || []);
+    ed.drawerKey = '';
+    renderPages();
+    renderDrawer();
+    if (ed.lightboxRefresh) ed.lightboxRefresh();
+  } catch (err) {
+    if (E === ed && err.key !== 'offline') toast(errText(err), 'error');
+  }
+}
+
+/** The toast after a date fix: what changed with Undo, and the empty slots it left with "Strânge albumul". */
+function announceDates(res, body) {
+  const n = res.changed || 0;
+  const keep = body && body.action === 'set_rule' && body.rule && body.rule.kind === 'keep';
+  toast(keep ? t('dates.kept') : n ? t('dates.done', { n }) : t('dates.done_none'), 'ok', { label: t('ed.undo'), fn: doUndo });
+  if (res.holes > 0) toast(t('dates.holes', { n: res.holes }), 'info', { label: t('dates.compact'), fn: () => mutate('op', { op: 'compact' }) });
+}
+
+function statusChip(status) {
+  const c = el('span', 'dt-chip st-' + status, t('dates.st.' + status));
+  return c;
+}
+
+function thumbImg(id, cls = '') {
+  const img = el('img', cls);
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.draggable = false;
+  img.src = thumbUrl(E.id, id);
+  return img;
+}
+
+// photos per folder, built once per photo list (setPhotos makes a new Map): the panel asks for many folders per draw
+let folderIndex = { photos: null, map: new Map() };
+
+/** The photos of one folder (optionally of one group), duplicates left out, in the camera's shot order. The list is
+ *  shared: callers read it, never change it. */
+function folderPhotos(lib, folder, group = null) {
+  if (folderIndex.photos !== E.photos) {
+    const map = new Map();
+    for (const ph of E.photos.values()) {
+      if (ph.dup_of) continue;
+      const k = (ph.lib || '') + '\u0000' + (ph.folder || '');
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(ph);
+    }
+    const key = (ph) => ph.taken_raw || ph.taken_orig || ph.taken || '9999';
+    for (const list of map.values()) {
+      list.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : String(a.rel || a.name).localeCompare(String(b.rel || b.name))));
+    }
+    folderIndex = { photos: E.photos, map };
+  }
+  const list = folderIndex.map.get(lib + '\u0000' + folder) || [];
+  return group === null ? list : list.filter((ph) => groupKey(ph) === group);
+}
+
+/**
+ * The Dates panel (spec 12.9): one card per folder that needs attention, the "accept all" line, and the folders that
+ * are fine folded at the end. It reloads itself (GET …/dates) after every change to the album's corrections, and keeps
+ * each card's half-made choice across those reloads. focus {lib, folder} scrolls to (and opens) that folder's card.
+ */
+function openDatesPanel(focus = null) {
+  if (!E || !E.project) return;
+  if (E.datesPanel) { E.datesPanel.show(focus); return; }
+  const ed = E;
+  const st = { model: null, error: null, choices: new Map(), open: new Set(), reverting: new Set(), quietOpen: false, focus, last: null };
+  const body = el('div', 'dates');
+  const m = openModal({
+    title: t('dates.title'), body, wide: true, cls: 'dates-modal',
+    onClose: () => { if (ed.datesPanel === ctl) ed.datesPanel = null; },
+  });
+  m.setActions([{ label: t('common.close'), kind: 'secondary', fn: () => m.close() }]);
+  const main = el('div', 'dt-main');
+  add(body, el('p', 'modal-text dt-intro', t('dates.intro')), main);
+  main.append(loadingBlock(t('dates.loading')));
+  let seq = 0;
+
+  async function load() {
+    const my = ++seq;
+    try {
+      const r = await api('GET', datesUrl(ed));
+      if (my !== seq || !document.contains(body)) return;
+      st.model = r;
+      st.error = null;
+    } catch (err) {
+      if (my !== seq || !document.contains(body)) return;
+      st.error = err;
+    }
+    draw();
+  }
+
+  const fkey = (f) => f.lib + '|' + f.folder;
+  const gkey = (f, g) => fkey(f) + '|' + (g.camera === null ? '' : g.camera);
+
+  function draw() {
+    const scroll = m.body.scrollTop;
+    const hadFocus = body.contains(document.activeElement);
+    main.textContent = '';
+    if (st.error) {
+      main.append(stateBlock({ iconName: 'alert', tone: 'error', title: t('dates.load_error'), text: errText(st.error),
+        actions: [{ label: t('common.retry'), kind: 'primary', icon: 'refresh', fn: load }] }));
+      return;
+    }
+    const md = st.model;
+    if (md.needs_rescan) {
+      main.append(stateBlock({ iconName: 'refresh', title: t('dates.rescan_title'), text: t('dates.rescan_text'),
+        actions: [{ label: t('dates.rescan'), kind: 'primary', icon: 'refresh', fn: () => { m.close(); doRescan(false); } }] }));
+      return;
+    }
+    const folders = md.folders || [];
+    const active = folders.filter((f) => ACTIVE_STATUSES.includes(f.status));
+    const quiet = folders.filter((f) => !ACTIVE_STATUSES.includes(f.status));
+    const items = [];
+    for (const f of active) for (const g of flaggedGroups(f)) if (g.proposal) items.push({ lib: f.lib, folder: f.folder, camera: g.camera });
+    if (items.length) main.append(acceptAll(items));
+    if (!active.length) main.append(stateBlock({ iconName: 'check', title: t('dates.all_good_title'), text: t('dates.all_good') }));
+    for (const f of active) main.append(folderCard(f, false));
+    if (quiet.length) main.append(quietList(quiet));
+    m.body.scrollTop = scroll;
+    if (st.focus) applyFocus();
+    else if (st.last) {
+      // the card just changed was rebuilt: keep the keyboard there instead of losing it to the page
+      const card = main.querySelector('.dt-card[data-key="' + CSS.escape(st.last) + '"]');
+      st.last = null;
+      if (card && hadFocus) card.focus({ preventScroll: true });
+    }
+  }
+
+  function applyFocus() {
+    const key = st.focus.lib + '|' + st.focus.folder;
+    const f = st.model && (st.model.folders || []).find((x) => fkey(x) === key);
+    st.focus = null;
+    if (!f) return;
+    if (!ACTIVE_STATUSES.includes(f.status) && !st.open.has(key)) {
+      st.open.add(key);
+      st.quietOpen = true;
+      draw();
+    }
+    const card = main.querySelector('.dt-card[data-key="' + CSS.escape(key) + '"]');
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.focus({ preventScroll: true });
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+  }
+
+  /** Groups that still need a decision: flagged (confidence set; a fixed group keeps its raw signals but loses its
+   *  confidence) or holding undated photos nothing covers (ask without confidence). A folder of undated photos
+   *  without such a group gets one block for the whole folder. */
+  function flaggedGroups(f) {
+    if (f.rule) return [];
+    const gs = (f.groups || []).filter((g) => !g.rule && !g.trusted && (g.confidence || g.ask));
+    if (!gs.length && ['wrong', 'undated', 'check'].includes(f.status)) {
+      return [{ camera: null, photos: f.photos, clock_photos: 0, signals: ['undated'], ask: 'date', synthetic: true }];
+    }
+    return gs;
+  }
+
+  /** How exactly the folder's dates are known now: the finest precision among its photos (a folder set to "iulie
+   *  2010" prints as a month, never as the placeholder 15th). */
+  function folderPrec(f) {
+    const list = folderPhotos(f.lib, f.folder);
+    if (!list.length) return 'day';
+    let best = 'year';
+    for (const ph of list) {
+      const p = precOf(ph.taken, ph.date_source, ph.date_prec);
+      if (p === 'day') return 'day';
+      if (p === 'month') best = 'month';
+    }
+    return best;
+  }
+
+  /** The one group with camera times in a folder, for "Știu data unei poze" on a folder that has no flagged group. */
+  function soleClockGroup(f) {
+    const gs = (f.groups || []).filter((g) => g.clock_photos > 0 && !g.trusted);
+    return gs.length === 1 ? gs[0] : null;
+  }
+
+  function acceptAll(items) {
+    const box = el('div', 'dt-accept');
+    const head = el('div', 'dt-accept-text');
+    head.append(el('span', '', t('dates.accept_all_sub')));
+    const eff = effectBox(ed, { getBody: () => ({ action: 'accept', items }), applyLabel: t('dates.accept_all', { n: items.length }),
+      onApplied: () => { st.last = null; } });
+    add(box, head, eff.el);
+    eff.update();
+    return box;
+  }
+
+  function samplesOf(f) {
+    const ids = [];
+    const groups = [...flaggedGroups(f), ...(f.groups || [])];
+    for (const g of groups) for (const id of g.sample || []) if (!ids.includes(id) && E.photos.has(id)) ids.push(id);
+    if (ids.length < 3) for (const ph of folderPhotos(f.lib, f.folder)) { if (ids.length >= 3) break; if (!ids.includes(ph.id)) ids.push(ph.id); }
+    return ids.slice(0, 3);
+  }
+
+  function folderCard(f, quietCard) {
+    const key = fkey(f);
+    const card = el('section', 'dt-card st-' + f.status);
+    card.dataset.key = key;
+    card.tabIndex = -1;
+    const head = el('div', 'dt-head');
+    const thumbs = el('div', 'dt-thumbs');
+    const list = folderPhotos(f.lib, f.folder).map((ph) => ph.id);
+    for (const id of samplesOf(f)) {
+      const b = el('button', 'dt-thumb');
+      b.type = 'button';
+      b.title = (E.photos.get(id) || {}).name || '';
+      b.setAttribute('aria-label', b.title);
+      b.append(thumbImg(id));
+      b.addEventListener('click', () => { const i = list.indexOf(id); openLightbox(list.length ? list : [id], Math.max(0, i)); });
+      thumbs.append(b);
+    }
+    const info = el('div', 'dt-info');
+    const meta = [t('dates.photos_n', { n: f.photos || 0 }), f.now ? fmtRange(f.now, folderPrec(f)) : null].filter(Boolean).join(' · ');
+    add(info, el('h3', 'dt-name', f.name), el('p', 'dt-meta', meta));
+    add(head, thumbs, info, statusChip(f.status));
+    card.append(head);
+    const done = doneLines(f);
+    if (done.length) card.append(doneBlock(f, done));
+    const flagged = flaggedGroups(f);
+    for (const g of flagged) card.append(groupBlock(f, g));
+    if (quietCard && !flagged.length) {
+      // a folder that is fine (or only dated from its name) opened by hand: date it, or shift its camera
+      const sole = soleClockGroup(f);
+      card.append(groupBlock(f, { camera: null, photos: f.photos, clock_photos: sole ? sole.clock_photos : 0, signals: [], ask: null, whole: true, anchorGroup: sole }));
+    }
+    return card;
+  }
+
+  function doneLines(f) {
+    const say = (r) => r.kind === 'shift' ? t('dates.done_shift', { days: t('dates.days', { n: Math.abs(Math.round((r.seconds || 0) / 86400)) }) })
+      : r.kind === 'set' ? t('dates.done_set', { date: fmtSpec(r.date) }) : t('dates.done_keep');
+    const out = [];
+    if (f.rule) out.push(say(f.rule));
+    const many = (f.groups || []).length > 1;
+    for (const g of f.groups || []) if (g.rule) out.push((many ? cameraText(g) + ': ' : '') + say(g.rule));
+    if (f.overrides) out.push(t('dates.done_photos', { n: f.overrides }));
+    return out;
+  }
+
+  function doneBlock(f, lines) {
+    const key = fkey(f);
+    const box = el('div', 'dt-done');
+    const ul = el('ul', 'dt-done-list');
+    for (const text of lines) { const li = el('li'); add(li, icon('check', 15), el('span', '', text)); ul.append(li); }
+    box.append(ul);
+    if (!st.reverting.has(key)) {
+      const rev = btn(t('dates.revert'), { cls: 'btn ghost small', icon: 'restore', onClick: () => { st.reverting.add(key); draw(); } });
+      box.append(rev);
+      return box;
+    }
+    // going back is an apply like any other: the line says what returns, the box offers to move it back
+    const eff = effectBox(ed, { getBody: () => ({ action: 'clear_folder', lib: f.lib, folder: f.folder }), applyLabel: t('dates.revert'),
+      onApplied: () => { st.reverting.delete(key); st.last = key; } });
+    const cancel = btn(t('common.cancel'), { cls: 'btn-link', onClick: () => { st.reverting.delete(key); draw(); } });
+    add(box, eff.el, cancel);
+    eff.update();
+    return box;
+  }
+
+  function sentence(f, g) {
+    const sig = g.signals || [];
+    const camera = cameraText(g);
+    const n = g.clock_photos || g.photos || 0;
+    const from = fmtRange(g.raw);
+    // `undated` = the group's undated photos nothing covers (server); older answers: what has no camera time
+    const undated = typeof g.undated === 'number' ? g.undated : Math.max(0, (g.photos || 0) - (g.clock_photos || 0));
+    if (!g.clock_photos || sig.includes('undated')) return t('dates.say.undated', { n: undated || g.photos || 0 });
+    if (sig.includes('impossible')) return t('dates.say.impossible', { n, camera, from });
+    if (sig.includes('reset')) return t('dates.say.reset', { n, camera, from });
+    if (sig.includes('outlier')) {
+      return g.ref ? t('dates.say.outlier', { n, camera, from, ref: fmtRange(g.ref, 'month') }) : t('dates.say.outlier_noref', { n, camera, from });
+    }
+    const folder = (f.hint && f.hint.from) || f.name;
+    if (sig.includes('year')) return t('dates.say.year', { n, camera, from, folder });
+    if (sig.includes('month')) return t('dates.say.month', { n, camera, from, folder });
+    if (sig.includes('backwards')) return t('dates.say.backwards', { camera });
+    // a group of which only some photos have no date (the server asks for a date without a signal)
+    if (g.ask && undated > 0) return t('dates.say.undated', { n: undated });
+    return '';
+  }
+
+  function firstChoice(g) {
+    if (g.proposal) return 'use';
+    if (g.ask === 'month') return 'month';
+    if (!g.clock_photos || g.whole) return 'tag';
+    return null;
+  }
+
+  /** The proposal as its radio says it: "Folosește data din numele folderului: iulie 2015". */
+  function proposalLabel(p) {
+    const date = p.kind === 'set' ? fmtSpec(p.date) : p.to ? fmtRange(p.to) : t('dates.days', { n: Math.abs(Math.round(p.seconds / 86400)) });
+    return t(p.why === 'other_photos' ? 'dates.use_others' : 'dates.use_folder', { date });
+  }
+
+  /** The hint as a starting value for the date fields: its day, month or year. */
+  function hintSpec(f) {
+    const h = f.hint;
+    if (!h || !h.start) return null;
+    if (h.precision === 'day' || h.precision === 'days') return h.start.slice(0, 10);
+    if (h.precision === 'month') return h.start.slice(0, 7);
+    return h.start.slice(0, 4);
+  }
+
+  function groupBlock(f, g) {
+    const key = gkey(f, g);
+    // A folder that holds dated photos next to the undated ones: a date "for the whole folder" would also overwrite the
+    // good ones. The "only the photos without a date" box is then offered, and ticked when this block is about the
+    // undated photos (its sentence says "N poze nu au nicio dată").
+    const undatedOpen = (f.groups || []).reduce((n, x) => n + (x.undated || 0), 0);
+    const mixed = undatedOpen > 0 && undatedOpen < (f.photos || 0);
+    const aboutUndated = !g.clock_photos || (g.signals || []).includes('undated');
+    let ch = st.choices.get(key);
+    if (!ch) { ch = { kind: firstChoice(g), month: null, anchor: null, date: null, time: null, spec: null, only: mixed && aboutUndated && !g.whole }; st.choices.set(key, ch); }
+    const box = el('div', 'dt-group');
+    const say = sentence(f, g);
+    if (say) {
+      const p = el('p', 'dt-say');
+      add(p, icon(f.status === 'wrong' ? 'alert' : 'info', 17), el('span', '', say));
+      box.append(p);
+    }
+    const sig = g.signals || [];
+    const onlyBackwards = sig.length === 1 && sig[0] === 'backwards';
+    const anchorGroup = g.whole ? g.anchorGroup : g.camera !== null && g.clock_photos > 0 ? g : null;
+    const lib = f.lib, folder = f.folder;
+    const year = f.hint && f.hint.start ? f.hint.start.slice(0, 4) : '';
+    const options = [];
+    if (!onlyBackwards) {
+      if (g.proposal) options.push({ kind: 'use', label: proposalLabel(g.proposal) });
+      else if (g.ask === 'month' && year) options.push({ kind: 'month', label: t('dates.ask_month'), sub: t('dates.ask_month_sub', { year }), body: monthChips });
+      if (anchorGroup) options.push({ kind: 'anchor', label: t('dates.know_one'), sub: t('dates.know_one_sub'), body: anchorStep });
+      options.push({ kind: 'tag', label: t('dates.tag_folder'), sub: t('dates.tag_folder_sub'), body: tagFields });
+    }
+    if (g.camera !== null && g.clock_photos > 0 && !g.whole) options.push({ kind: 'keep', label: t('dates.keep'), sub: t('dates.keep_sub') });
+    if (!options.length) return box;
+
+    const eff = effectBox(ed, {
+      getBody: () => {
+        switch (ch.kind) {
+          case 'use': return { action: 'accept', items: [{ lib, folder, camera: g.camera }] };
+          case 'month': return ch.month === null ? null : { action: 'set_rule', rule: { lib, folder, camera: g.camera, kind: 'set', date: ch.month ? year + '-' + ch.month : year, only: 'all' } };
+          case 'anchor': return ch.anchor && ch.date ? { action: 'shift_rule', lib, folder, camera: anchorGroup.camera, anchor: ch.anchor, date: ch.date, time: ch.time || null } : null;
+          case 'tag': return ch.date ? { action: 'set_rule', rule: { lib, folder, camera: null, kind: 'set', date: ch.date, only: ch.only ? 'undated' : 'all' } } : null;
+          case 'keep': return { action: 'set_rule', rule: { lib, folder, camera: g.camera, kind: 'keep' } };
+          default: return null;
+        }
+      },
+      onApplied: () => { st.choices.delete(key); st.last = fkey(f); },
+    });
+
+    const fs = el('fieldset', 'dt-choices');
+    fs.append(el('legend', 'dt-legend', t('dates.choose')));
+    const name = 'dc-' + Math.random().toString(36).slice(2, 9);
+    const rows = [];
+    for (const o of options) {
+      const wrap = el('div', 'dt-opt');
+      const lbl = el('label', 'radio');
+      const r = el('input');
+      r.type = 'radio';
+      r.name = name;
+      r.value = o.kind;
+      r.checked = ch.kind === o.kind;
+      const txt = el('span', 'radio-text');
+      add(txt, el('strong', '', o.label), o.sub ? el('span', '', o.sub) : null);
+      add(lbl, r, txt);
+      const host = el('div', 'dt-opt-body');
+      add(wrap, lbl, host);
+      r.addEventListener('change', () => { if (r.checked) { ch.kind = o.kind; fill(); eff.update(); } });
+      rows.push({ o, wrap, host });
+      fs.append(wrap);
+    }
+    function fill() {
+      for (const { o, wrap, host } of rows) {
+        const on = ch.kind === o.kind;
+        wrap.classList.toggle('on', on);
+        if (on && o.body && !host.firstChild) host.append(o.body());
+        if (!on) host.textContent = '';
+      }
+    }
+    fill();
+    add(box, fs, eff.el);
+    eff.update();
+    return box;
+
+    // ---- option bodies (closures over f, g, ch and eff)
+
+    function monthChips() {
+      const wrap = el('div', 'dt-months');
+      const chips = el('div', 'chips');
+      const names = monthNames();
+      const all = [...names.map((n, k) => [String(k + 1).padStart(2, '0'), n]), ['', t('dates.month_unknown')]];
+      for (const [v, label] of all) {
+        const c = el('button', 'chip' + (v === '' ? ' dflt' : '') + (ch.month === v ? ' on' : ''), label);
+        c.type = 'button';
+        c.setAttribute('aria-pressed', ch.month === v ? 'true' : 'false');
+        c.addEventListener('click', () => {
+          ch.month = v;
+          for (const x of chips.children) { const on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+          eff.update();
+        });
+        chips.append(c);
+      }
+      wrap.append(chips);
+      return wrap;
+    }
+
+    function tagFields() {
+      const wrap = el('div', 'dt-tag');
+      // start from what the folder name says; with no hint start empty (the dates these photos have now are what is
+      // wrong, so offering them would only suggest the wrong answer), at year precision: what people know most often
+      const init = ch.spec || hintSpec(f) || '';
+      const fields = dateFields({ prec: init ? specPrec(init) : 'year', initial: init, onChange: () => {
+        ch.date = fields.value();
+        ch.spec = ch.date || ch.spec;
+        eff.update();
+      } });
+      ch.date = fields.value();
+      wrap.append(fields.el);
+      if (mixed || (f.groups || []).some((x) => x.trusted)) {
+        const lbl = el('label', 'check dt-only');
+        const cb = el('input');
+        cb.type = 'checkbox';
+        cb.checked = ch.only;
+        cb.addEventListener('change', () => { ch.only = cb.checked; eff.update(); });
+        const txt = el('span', 'dt-move-text');
+        add(txt, el('strong', '', t('dates.only_undated')), el('span', 'dt-move-hint', t('dates.only_undated_sub')));
+        add(lbl, cb, txt);
+        wrap.append(lbl);
+      }
+      return wrap;
+    }
+
+    function anchorStep() {
+      const wrap = el('div', 'dt-anchor');
+      const photos = folderPhotos(lib, folder, anchorGroup.camera).filter((ph) => ph.taken_raw);
+      wrap.append(el('p', 'dt-pick', t('dates.pick_photo')));
+      const strip = el('div', 'dt-strip');
+      strip.setAttribute('role', 'group');
+      strip.setAttribute('aria-label', t('dates.pick_photo'));
+      const detail = el('div', 'dt-anchor-detail');
+      for (const ph of photos) {
+        const b = el('button', 'dt-strip-item' + (ch.anchor === ph.id ? ' on' : ''));
+        b.type = 'button';
+        b.dataset.id = ph.id;
+        b.title = ph.name + ' · ' + clockParts(ph.taken_raw).date;
+        b.setAttribute('aria-label', b.title);
+        b.setAttribute('aria-pressed', ch.anchor === ph.id ? 'true' : 'false');
+        b.append(thumbImg(ph.id));
+        b.addEventListener('click', () => {
+          if (ch.anchor === ph.id) return;
+          ch.anchor = ph.id;
+          for (const x of strip.children) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+          drawDetail(true);
+        });
+        strip.append(b);
+      }
+      add(wrap, strip, detail);
+      drawDetail(false);
+      return wrap;
+
+      function drawDetail(focusIt) {
+        detail.textContent = '';
+        const ph = ch.anchor && E.photos.get(ch.anchor);
+        if (!ph) { ch.date = null; eff.update(); return; }
+        const big = el('div', 'dt-big');
+        const img = el('img', 'dt-big-img');
+        img.alt = ph.name || '';
+        img.decoding = 'async';
+        img.src = fullUrl(E.id, ph.id);
+        big.append(img);
+        const side = el('div', 'dt-big-side');
+        const raw = clockParts(ph.taken_raw);
+        const says = el('p', 'dt-says');
+        add(says, icon('calendar', 16), el('span', '', t('dates.camera_says', raw)));
+        // start from what the folder name says (its year, month or day); the user completes the rest
+        const fields = dateFields({ prec: 'day', lockPrec: true, initial: ch.date || hintSpec(f) || '', withTime: true, time: ch.time || '',
+          onChange: () => { ch.date = fields.value(); ch.time = fields.time(); eff.update(); } });
+        ch.date = fields.value();
+        ch.time = fields.time();
+        add(side, el('div', 'dt-big-name', ph.name || ''), says, el('div', 'field-label', t('dates.real_date')), fields.el);
+        add(detail, big, side);
+        eff.update();
+        if (focusIt) { const s = side.querySelector('select:not([hidden])'); if (s) s.focus(); }
+      }
+    }
+  }
+
+  function quietList(list) {
+    const det = el('details', 'dt-quiet');
+    det.open = st.quietOpen;
+    det.addEventListener('toggle', () => { st.quietOpen = det.open; });
+    const sum = el('summary', '');
+    add(sum, icon('check', 16), el('span', '', t('dates.ok_folders', { n: list.length })));
+    det.append(sum);
+    const ul = el('div', 'dt-quiet-list');
+    for (const f of list) {
+      const key = fkey(f);
+      if (st.open.has(key)) { ul.append(folderCard(f, true)); continue; }
+      const row = el('div', 'dt-quiet-row');
+      const meta = [t('dates.photos_n', { n: f.photos || 0 }), f.now ? fmtRange(f.now, folderPrec(f)) : null].filter(Boolean).join(' · ');
+      const txt = el('div', 'dt-quiet-text');
+      add(txt, el('span', 'dt-quiet-name', f.name), el('span', 'dt-meta', meta));
+      add(row, txt, statusChip(f.status),
+        btn(t('dates.change'), { cls: 'btn ghost small', icon: 'pencil', onClick: () => { st.open.add(key); st.focus = { lib: f.lib, folder: f.folder }; draw(); } }));
+      ul.append(row);
+    }
+    det.append(ul);
+    return det;
+  }
+
+  const ctl = {
+    refresh: load,
+    show(f) { if (f) { st.focus = f; if (st.model) draw(); } },
+    close: () => m.close(),
+  };
+  ed.datesPanel = ctl;
+  load();
+}
+
+/**
+ * "Schimbă data" for the photos selected in the drawer (spec 12.9): one date for all (set_photos, the shot order kept
+ * through the rank seconds) or one shift for all, from the real date of the first selected photo (shift_photos).
+ */
+function openSelectionDates(ids) {
+  if (!E || !ids.length) return;
+  const ed = E;
+  ids = ids.slice();
+  const first = ed.photos.get(ids[0]) || { name: ids[0] };
+  const st = { mode: 'same', touched: false };
+  const body = el('div', 'dt-sel');
+  const m = openModal({ title: t('dates.sel_title', { n: ids.length }), body, cls: 'dates-sel-modal' });
+  const fieldsSame = dateFields({ prec: precOf(first.taken, first.date_source, first.date_prec), initial: first.taken || '', withTime: true,
+    onChange: () => { st.touched = true; eff.update(); } });
+  const fieldsShift = dateFields({ prec: 'day', lockPrec: true, initial: first.taken || '', withTime: true, time: realTimeOf(first),
+    onChange: () => { st.touched = true; eff.update(); } });
+  const eff = effectBox(ed, {
+    external: true,
+    getBody: () => {
+      if (!st.touched) return null;
+      const f = st.mode === 'same' ? fieldsSame : fieldsShift;
+      const date = f.value();
+      if (!date) return null;
+      return st.mode === 'same'
+        ? { action: 'set_photos', photos: ids, date, time: f.time() }
+        : { action: 'shift_photos', photos: ids, anchor: ids[0], date, time: f.time() };
+    },
+    onApplied: () => {
+      m.close();
+      if (E !== ed) return;
+      for (const id of ids) ed.sel.delete(id);
+      renderDrawer();
+    },
+  });
+  const fs = el('fieldset', 'dt-choices');
+  const name = 'selmode-' + Math.random().toString(36).slice(2, 8);
+  const modes = [['same', t('dates.mode_same'), t('dates.mode_same_sub')]];
+  // one photo: "move them all by the same amount" is the same thing as giving it a date
+  if (ids.length > 1) modes.push(['shift', t('dates.mode_shift'), t('dates.mode_shift_sub')]);
+  const rows = [];
+  for (const [v, label, sub] of modes) {
+    const wrap = el('div', 'dt-opt');
+    const lbl = el('label', 'radio');
+    const r = el('input');
+    r.type = 'radio';
+    r.name = name;
+    r.value = v;
+    r.checked = st.mode === v;
+    const txt = el('span', 'radio-text');
+    add(txt, el('strong', '', label), el('span', '', sub));
+    add(lbl, r, txt);
+    const host = el('div', 'dt-opt-body');
+    if (v === 'same') host.append(fieldsSame.el);
+    else {
+      const anchor = el('div', 'dt-sel-anchor');
+      add(anchor, thumbImg(first.id || ids[0], 'dt-sel-thumb'),
+        el('span', '', t('dates.anchor_now', { name: first.name || '', date: photoDateText(first, true) || t('drawer.no_date') })));
+      add(host, anchor, el('div', 'field-label', t('dates.real_date')), fieldsShift.el);
+    }
+    add(wrap, lbl, host);
+    r.addEventListener('change', () => { if (r.checked) { st.mode = v; sync(); eff.update(); } });
+    rows.push({ v, wrap, host });
+    fs.append(wrap);
+  }
+  function sync() { for (const x of rows) { x.wrap.classList.toggle('on', x.v === st.mode); x.host.hidden = x.v !== st.mode; } }
+  sync();
+  add(body, fs, eff.el);
+  m.setActions([{ label: t('common.cancel'), kind: 'secondary', fn: () => m.close() }]);
+  m.foot.querySelector('.modal-foot-right').append(eff.button);
+  eff.update();
 }
 
 // ---------------------------------------------------------------- format dialog

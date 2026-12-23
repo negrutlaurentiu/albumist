@@ -290,6 +290,85 @@ class TouchedFilesTest(Case):
         self.assertEqual(view["unplaced"], [])
 
 
+def fuji_photo(path, seed, taken):
+    """A synthetic Fuji photo: distinct content, EXIF Make/Model/DateTimeOriginal (the camera clock)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im = Image.new("RGB", (120, 80), (seed * 37 % 256, 90, 200 - seed * 13 % 200))
+    draw = ImageDraw.Draw(im)
+    for k in range(5):
+        x, y = (seed * 11 + k * 17) % 120, (seed * 7 + k * 23) % 80
+        draw.rectangle([x, y, x + 9 + k * 4, y + 6 + seed % 7], fill=(255 - 40 * k, seed * 29 % 256, 50 * k))
+    exif = Image.Exif()
+    exif[0x010F], exif[0x0110] = "FUJIFILM", "FinePix S2980"
+    exif.get_ifd(0x8769)[0x9003] = taken
+    im.save(path, "JPEG", quality=85, exif=exif)
+
+
+class DateFixesAcrossRescansTest(Case):
+    """SPEC §12.7: a date fix follows a photo whose id changed, forgets a photo that is gone, and keeps dating the
+    photos a rescan finds in its folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.library = os.path.join(self.root, "Poze")
+        self.folder = os.path.join(self.library, "2010 Munte")
+        for i in range(5):
+            fuji_photo(os.path.join(self.folder, f"DSCF{i + 1:04d}.JPG"), i, f"2010:01:0{1 + i // 2} 1{i}:00:00")
+        self.app = server.create_app(os.path.join(self.root, "data"))
+        _, out = self.app.api_create({"name": "D", "library": self.library,
+                                      "format": formats.preset("pockets-10x15-2h", 50)})
+        self.pid = out["id"]
+        wait_job(self.app, self.pid)
+        self.ids = {p["name"]: i for i, p in self.app.photos(self.pid).items()}
+        view = self.app.view(self.pid)
+        _, view = self.app.api_dates_write({"version": view["version"], "action": "shift_rule", "lib": "",
+                                            "folder": "2010 Munte", "camera": "FUJIFILM FinePix S2980",
+                                            "anchor": self.ids["DSCF0001.JPG"], "date": "2010-07-14"}, self.pid)
+        _, self.view = self.app.api_dates_write({"version": view["version"], "action": "set_photos",
+                                                 "photos": [self.ids["DSCF0003.JPG"]], "date": "2011-03-01"},
+                                                self.pid)
+
+    def rescan(self, place=False):
+        self.app.api_rescan({"place": place}, self.pid)
+        return wait_job(self.app, self.pid).result, self.app.view(self.pid)
+
+    def edit_in_place(self, name):
+        path = os.path.join(self.folder, name)
+        with Image.open(path) as im:  # rotated in another app: new bytes, same EXIF, same path
+            im.load()
+            exif = im.info["exif"]
+            im.transpose(Image.Transpose.ROTATE_180).save(path, quality=60, exif=exif)
+
+    def test_edited_photos_keep_their_override_and_the_rule_anchor(self):
+        self.edit_in_place("DSCF0001.JPG")
+        self.edit_in_place("DSCF0003.JPG")
+        result, view = self.rescan()
+        self.assertEqual((result["new"], result["removed"], result["changed"]), (0, 0, 2), result)
+        new = {p["name"]: i for i, p in self.app.photos(self.pid).items()}
+        self.assertNotEqual(new["DSCF0003.JPG"], self.ids["DSCF0003.JPG"])
+        self.assertEqual(view["date_fixes"]["rules"][0]["anchor"]["photo"], new["DSCF0001.JPG"])
+        self.assertEqual(list(view["date_fixes"]["photos"]), [new["DSCF0003.JPG"]])
+        photos = self.app.photos(self.pid)
+        self.assertEqual(photos[new["DSCF0003.JPG"]]["taken"], "2011-03-01T12:00:00")
+        self.assertEqual(photos[new["DSCF0001.JPG"]]["taken"], "2010-07-14T10:00:00")
+        _, undone = self.app.api_undo({"version": view["version"]}, self.pid)  # undo history was renamed too
+        self.assertEqual(undone["date_fixes"]["rules"][0]["anchor"]["photo"], new["DSCF0001.JPG"])
+        self.assertNotIn("photos", undone["date_fixes"])
+
+    def test_vanished_override_dropped_and_rule_dates_new_photos(self):
+        os.remove(os.path.join(self.folder, "DSCF0003.JPG"))
+        fuji_photo(os.path.join(self.folder, "DSCF0006.JPG"), 6, "2010:01:03 18:00:00")
+        result, view = self.rescan(place=True)
+        self.assertEqual((result["new"], result["removed"]), (1, 1), result)
+        self.assertNotIn("photos", view["date_fixes"])  # the override of the photo that is gone
+        self.assertEqual(len(view["date_fixes"]["rules"]), 1)  # the folder's rule stays
+        photos = self.app.photos(self.pid)
+        (new,) = [i for i, p in photos.items() if p["name"] == "DSCF0006.JPG"]
+        self.assertEqual((photos[new]["taken"], photos[new]["date_source"]), ("2010-07-16T18:00:00", "user_shift"))
+        order = [photos[i]["name"] for i in self.app.placed_ids(view["pages"])]
+        self.assertEqual(order, ["DSCF0001.JPG", "DSCF0002.JPG", "DSCF0004.JPG", "DSCF0005.JPG", "DSCF0006.JPG"])
+
+
 class DamagedIndexTest(Case):
     def test_album_opens_and_a_rescan_rebuilds_the_index(self):
         lib_dir = os.path.join(self.root, "Poze")

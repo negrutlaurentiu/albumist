@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
-from . import __version__, paths
+from . import __version__, datefix, paths
 from .project import (
     MAX_FOLDERS,
     PHOTO_ID_RE,
@@ -71,9 +71,11 @@ STANDARD_FORMAT_FIELDS = {
     "gap": ((int, float, type(None)), False), "capacity": ((int, type(None)), False),
     "allow_two": ((bool,), False), "dpi": ((int,), False), "bleed": ((int, float), False),
 }
-# The Photo fields the client may see (library.py may keep more internally; never an absolute path).
+# The Photo fields the client may see (library.py may keep more internally; never an absolute path). taken,
+# date_source and date_prec are the EFFECTIVE date (the album's date fixes applied); a corrected photo also carries
+# its raw values in taken_orig / source_orig / prec_orig (SPEC §12.2).
 PHOTO_FIELDS = ("id", "lib", "rel", "name", "folder", "w", "h", "orient", "taken", "date_source", "size", "mtime",
-                "dup_of")
+                "dup_of", "camera", "date_prec", "taken_raw", "taken_orig", "source_orig", "prec_orig", "group")
 
 STATIC_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*\.(?:js|mjs|css|svg|png|ico|woff2?|json|webp)$")
 STATIC_MIME = {
@@ -251,6 +253,8 @@ class App:
         self._index_cache: dict[str, tuple[tuple[int, int], dict]] = {}
         self._project_cache: dict[str, tuple[tuple[int, int, int], dict]] = {}
         self._filtered: dict[str, tuple[dict, frozenset, dict]] = {}  # (index dict it came from, keys, result)
+        self._overlaid: dict[str, tuple[dict, str, dict]] = {}  # (raw album photos, fixes digest, effective photos)
+        self._dates: dict[str, tuple[dict, str, dict]] = {}     # (raw album photos, fixes digest, dates panel model)
         self._cache_lock = threading.Lock()
         self._gen_locks: dict[str, threading.Lock] = {}
         self._frame_images = ImageCache(FRAME_CACHE_PIXELS)
@@ -360,9 +364,9 @@ class App:
             self._index_cache[pid] = (key, photos)
         return photos
 
-    def photos(self, pid: str, project: dict | None = None) -> dict:
-        """The album's photos (id -> Photo): the index entries of the folders the album has now. Read-only for
-        callers. `project` (when the caller holds a fresher one) decides which folders count."""
+    def raw_photos(self, pid: str, project: dict | None = None) -> dict:
+        """The album's photos with their RAW dates (id -> Photo): the index entries of the folders the album has now.
+        Read-only for callers. `project` (when the caller holds a fresher one) decides which folders count."""
         raw = self.index_photos(pid)
         if not raw:
             return raw
@@ -377,6 +381,49 @@ class App:
         with self._cache_lock:
             self._filtered[pid] = (raw, keys, filtered)
         return filtered
+
+    def photos(self, pid: str, project: dict | None = None) -> dict:
+        """The album's photos (id -> Photo) with the album's date fixes applied (datefix.apply): what every page,
+        sort, export and video reads. Read-only for callers. Cached per raw photos and digest of the fixes, so a fix
+        shows at once and an unchanged album costs nothing."""
+        if project is None:
+            project = self.project_cached(pid)
+        raw = self.raw_photos(pid, project)
+        if not raw:
+            return raw
+        fixes = project.get("date_fixes")
+        digest = datefix.fixes_digest(fixes)
+        if not digest:
+            return raw
+        with self._cache_lock:
+            hit = self._overlaid.get(pid)
+            if hit and hit[0] is raw and hit[1] == digest:
+                return hit[2]
+        out = datefix.apply(raw, fixes)
+        with self._cache_lock:
+            self._overlaid[pid] = (raw, digest, out)
+        return out
+
+    def roots(self, project: dict) -> dict[str, str]:
+        """Folder key -> the display name of that photo folder (the outermost folder name a hint can come from)."""
+        name = getattr(self.library, "folder_display_name", None) or (lambda p: os.path.basename(os.path.normpath(p)))
+        return {lib["key"]: name(lib["path"]) for lib in libraries_of(project)}
+
+    def dates_model(self, pid: str, project: dict | None = None) -> dict:
+        """The dates panel (SPEC §12.6 GET …/dates), cached like the overlay."""
+        if project is None:
+            project = self.project_cached(pid)
+        raw = self.raw_photos(pid, project)
+        fixes = project.get("date_fixes")
+        digest = datefix.fixes_digest(fixes) + "|" + json.dumps(self.roots(project), sort_keys=True)
+        with self._cache_lock:
+            hit = self._dates.get(pid)
+            if hit and hit[0] is raw and hit[1] == digest:
+                return hit[2]
+        model = datefix.analyse(raw, fixes, self.roots(project))
+        with self._cache_lock:
+            self._dates[pid] = (raw, digest, model)
+        return model
 
     def filter_photos(self, photos: dict, keys) -> dict:
         """The index entries of the folders in `keys`. A copy whose kept twin (dup_of) is in a folder left out is no
@@ -400,6 +447,8 @@ class App:
             self._index_cache.pop(pid, None)
             self._project_cache.pop(pid, None)
             self._filtered.pop(pid, None)
+            self._overlaid.pop(pid, None)
+            self._dates.pop(pid, None)
         self._frame_images.drop(lambda key: key[0] == pid)
 
     @staticmethod
@@ -541,7 +590,8 @@ class App:
     def _undo_fixer(self, pid: str) -> Callable[[dict], dict]:
         """Adapts a restored snapshot to today's library: photos that vanished are dropped, and photos a rescan found
         after the snapshot was taken go to unplaced (otherwise they sit in the index where no edit can reach them).
-        The snapshot's own folder list decides which photos belong (undoing a folder removal brings them back)."""
+        The snapshot's own folder list decides which photos belong (undoing a folder removal brings them back), and its
+        own date fixes how they sort (a snapshot older than v0.4 has none recorded: the album's current ones apply)."""
         raw = self.index_photos(pid)
         current = self.project_cached(pid)
 
@@ -549,7 +599,8 @@ class App:
             if not raw:
                 return snap
             libs = libraries_of(snap if isinstance(snap.get("libraries"), list) else current)
-            photos = self.filter_photos(raw, {lib["key"] for lib in libs})
+            fixes = snap.get("date_fixes") if "date_fixes" in snap else current.get("date_fixes")
+            photos = datefix.apply(self.filter_photos(raw, {lib["key"] for lib in libs}), fixes)
             snap = self.prune(snap, photos)[0]
             assigned = set(self.placed_ids(snap.get("pages") or [])) | set(snap.get("unplaced") or []) \
                 | set(snap.get("excluded") or [])
@@ -581,6 +632,11 @@ class App:
         except Exception:
             log.exception("stats failed for project %s", pid)
             stats = None
+        try:
+            dates_summary = self.dates_model(pid, project)["summary"]
+        except Exception:
+            log.exception("date analysis failed for project %s", pid)
+            dates_summary = None
         undo, redo = self.store.history_counts(pid)
         libs = libraries_of(project)
         counts: dict[str, int] = {}
@@ -592,7 +648,7 @@ class App:
             if photo is not None:
                 in_album[photo.get("lib", "")] = in_album.get(photo.get("lib", ""), 0) + 1
         out = copy.deepcopy(project)
-        out.update(stats=stats, scan=self.scan_status(pid), can_undo=undo > 0, can_redo=redo > 0,
+        out.update(stats=stats, scan=self.scan_status(pid), can_undo=undo > 0, can_redo=redo > 0, dates=dates_summary,
                    export_default=self.export_default(project), video_default=self.video_default(project),
                    libraries=[{"key": lib["key"], "path": lib["path"], "name": self.library.folder_display_name(
                        lib["path"]), "photos": counts.get(lib["key"], 0), "in_album": in_album.get(lib["key"], 0)}
@@ -755,17 +811,21 @@ class App:
             if isinstance(show.get("durations"), dict):
                 show["durations"] = {one(k): v for k, v in show["durations"].items()}
             out["slideshow"] = show
+        if isinstance(state.get("date_fixes"), dict):  # so do its date override and a rule's anchor
+            out["date_fixes"] = datefix.rename(state["date_fixes"], renamed)
         return out
 
     def _merge_scan(self, pid: str, photos: dict, place: bool, known: dict | None = None,
                     history: bool = True) -> dict:
         """Bring the album in line with a fresh index: auto-arrange a fresh album, else add new / drop vanished (a
-        photo edited in place keeps its spot under its new id). `history=False` folds the merge into the undo step
-        that came before it (adding a folder is one step)."""
+        photo edited in place keeps its spot under its new id, its date override too). New photos sort and land by
+        their effective date (a folder with a date fix keeps it); the overrides of photos that vanished are dropped.
+        `history=False` folds the merge into the undo step that came before it (adding a folder is one step)."""
         with self.store.lock(pid):
             project = self.store.load(pid)
             # the folder list may have changed while the scan ran (an undo): only today's folders count
-            photos = self.filter_photos(photos, {lib["key"] for lib in libraries_of(project)})
+            raw = self.filter_photos(photos, {lib["key"] for lib in libraries_of(project)})
+            photos = datefix.apply(raw, project.get("date_fixes"))
             assigned = set(self.placed_ids(project["pages"])) | set(project["unplaced"]) | set(project["excluded"])
             if not assigned:  # first scan (or an album that never had photos): arrange everything
                 ids = self.eligible_ids(project, photos)
@@ -775,19 +835,32 @@ class App:
                 self.store.mutate(pid, None, arrange, history=False)
                 return {"new": len(ids), "removed": 0, "changed": 0, "arranged": True}
 
-            renamed = self.edited_in_place(known or {}, photos, assigned)
+            renamed = self.edited_in_place(known or {}, raw, assigned)
             if renamed:  # the same file under a new id keeps its spot, in the album and in every undo step
                 self.store.map_history(pid, lambda snap: self.rename_ids(snap, renamed))
                 project = self.store.mutate(pid, None, lambda p: p.update(self.rename_ids(p, renamed)), history=False)
                 assigned = (assigned - set(renamed)) | set(renamed.values())
+                photos = datefix.apply(raw, project.get("date_fixes"))
             state = {k: project[k] for k in ("pages", "unplaced", "excluded")}
             state, removed = self.prune(state, photos)
             new_ids = [i for i in self.eligible_ids(project, photos) if i not in assigned]
-            if not new_ids and not removed and not renamed:
+            fixes = project.get("date_fixes")
+            overrides = fixes.get("photos") if isinstance(fixes, dict) and isinstance(fixes.get("photos"), dict) else {}
+            stale = [i for i in overrides if i not in raw]  # rules stay: a folder that comes back keeps its fix
+            # a photo read again can get another date (an undated one now dated by its folder name): unplaced is kept
+            # in date order, placed photos stay where they are
+            unsorted = self.layout.sort_ids(photos, state["unplaced"]) != list(state["unplaced"])
+            if not new_ids and not removed and not renamed and not stale and not unsorted:
                 return {"new": 0, "removed": 0, "changed": 0, "arranged": False}
 
             def merge(p: dict) -> None:
                 nonlocal state
+                if stale:
+                    kept = datefix.drop(p.get("date_fixes"), photos=stale)
+                    if kept:
+                        p["date_fixes"] = kept
+                    else:
+                        p.pop("date_fixes", None)
                 fmt = p["format"]
                 state["unplaced"] = self.layout.sort_ids(photos, state["unplaced"] + new_ids)
                 if place and new_ids:
@@ -1135,7 +1208,12 @@ class App:
             raise ProjectNotFound(pid)
         photos = self.photos(pid)
         order = self.layout.sort_ids(photos, list(photos))
-        return 200, {"photos": [{k: photos[i].get(k) for k in PHOTO_FIELDS} for i in order]}
+        out = []
+        for i in order:
+            entry = {k: photos[i].get(k) for k in PHOTO_FIELDS}
+            entry["group"] = datefix.group_key(photos[i])  # the `camera` a date rule for this photo's group names
+            out.append(entry)
+        return 200, {"photos": out}
 
     def api_rescan(self, body, pid):
         if not self.store.exists(pid):
@@ -1189,6 +1267,12 @@ class App:
             if len(libs) == 1:
                 raise ApiError(400, "last_folder", "An album needs at least one photo folder.")
             gone = {i for i, ph in raw.items() if ph.get("lib", "") == remove}
+            # its date rules and the overrides of its photos leave with it (undo brings them back)
+            fixes = datefix.drop(p.get("date_fixes"), photos=gone, lib=remove)
+            if fixes:
+                p["date_fixes"] = fixes
+            else:
+                p.pop("date_fixes", None)
             assigned = set(self.placed_ids(p.get("pages") or [])) | set(p.get("unplaced") or []) \
                 | set(p.get("excluded") or [])
             # A photo of the folder that has a copy in another folder of the album: the copy takes its place.
@@ -1205,7 +1289,8 @@ class App:
             now = set(self.placed_ids(state["pages"])) | set(state["unplaced"]) | set(state["excluded"])
             orphans = [i for i, ph in remaining.items() if not ph.get("dup_of") and i not in now]
             if orphans:  # a copy that is no longer a duplicate and had no place to take: it waits in unplaced
-                state["unplaced"] = self.layout.sort_ids(remaining, state["unplaced"] + orphans)
+                effective = datefix.apply(remaining, p.get("date_fixes"))
+                state["unplaced"] = self.layout.sort_ids(effective, state["unplaced"] + orphans)
             p.update(libraries=[lib for lib in libs if lib["key"] != remove], pages=state["pages"],
                      unplaced=state["unplaced"], excluded=state["excluded"])
         project = self.store.mutate(pid, version, drop)
@@ -1267,6 +1352,89 @@ class App:
         def change(p: dict) -> None:
             p["name"] = name
         return 200, self.view(pid, self.store.mutate(pid, version, change))
+
+    # --- date fixes (SPEC §12): the photos are never written, every fix is an undoable edit of project.json ---
+
+    def api_dates(self, body, pid):
+        """The dates panel: per folder its status, folder-name hint, camera groups, signals and proposals."""
+        return 200, self.dates_model(pid, self.project_cached(pid))
+
+    @staticmethod
+    def _date_action(body: dict) -> dict:
+        try:
+            return datefix.parse_action(body)
+        except datefix.DateFixError as exc:
+            raise ApiError(exc.status, exc.key, exc.detail) from None
+
+    @staticmethod
+    def _shift_days(info: dict):
+        seconds = info.get("shift_seconds")
+        return None if seconds is None else round(seconds / 86400)
+
+    def api_dates_preview(self, body, pid):
+        """What a date action would change, computed exactly as the write does; nothing is stored."""
+        action = self._date_action(body)
+        project = self.store.load(pid)
+        raw = self.raw_photos(pid, project)
+        old = project.get("date_fixes")
+        try:
+            new, info = datefix.perform(action, raw, old, self.roots(project))
+        except datefix.DateFixError as exc:
+            raise ApiError(exc.status, exc.key, exc.detail) from None
+        eff = datefix.effect(raw, old, new, self.placed_ids(project.get("pages") or []))
+        return 200, {"changed": eff["changed"], "placed_changed": eff["placed_changed"], "prec": eff["prec"],
+                     "from": eff["from"], "to": eff["to"], "shift_days": self._shift_days(info)}
+
+    def api_dates_write(self, body, pid):
+        """Store a date action (one undo step). unplaced is re-sorted by the new dates; with "move": true the placed
+        photos whose date changed move to their new place (layout.move_by_date), the rest of the album stays."""
+        version = self.version_of(body)
+        action = self._date_action(body)
+        move = body.get("move", False)
+        if not self.store.exists(pid):
+            raise ProjectNotFound(pid)
+        result: dict = {}
+
+        def change(p: dict) -> None:
+            raw = self.raw_photos(pid, p)
+            old = p.get("date_fixes")
+            new, info = datefix.perform(action, raw, old, self.roots(p))
+            state = {k: p.get(k) or [] for k in ("pages", "unplaced", "excluded")}
+            placed = self.placed_ids(state["pages"])
+            eff = datefix.effect(raw, old, new, placed)
+            after = eff["photos"]
+            unplaced = list(state["unplaced"])
+            state["unplaced"] = self.layout.sort_ids(after, unplaced) + [i for i in unplaced if i not in after]
+            placed_set = set(placed)
+            moving = [i for i in eff["ids"] if i in placed_set]
+            moved = holes = 0
+            if move and moving:
+                old_flat = [c for pg in state["pages"] for c in pg.get("slots", [])]
+                emptied = {f for f, c in enumerate(old_flat)
+                           if c and c.get("photos") and all(i in set(moving) for i in c["photos"])}
+                try:
+                    state = self.layout.move_by_date(state, p["format"], after, moving)
+                except self.layout.OpError as exc:
+                    log.warning("moving re-dated photos failed in %s: %r", pid, exc)
+                    raise ApiError(400, "bad_state", "The album's pages could not be rearranged.") from None
+                new_flat = [c for pg in state["pages"] for c in pg.get("slots", [])]
+                holes = sum(1 for f in emptied if f < len(new_flat) and not new_flat[f])
+                moved = len(moving)
+            p.update(pages=state["pages"], unplaced=state["unplaced"], excluded=state["excluded"])
+            if new:
+                p["date_fixes"] = new
+            else:
+                p.pop("date_fixes", None)
+            result.update(changed=eff["changed"], placed_changed=eff["placed_changed"], moved=moved, holes=holes,
+                          skipped=info["skipped"])
+
+        try:
+            project = self.store.mutate(pid, version, change)
+        except datefix.DateFixError as exc:
+            raise ApiError(exc.status, exc.key, exc.detail) from None
+        out = self.view(pid, project)
+        out["dates_result"] = result
+        return 200, out
 
     def api_undo(self, body, pid):
         return self._history_step(body, pid, self.store.undo)
@@ -1443,6 +1611,9 @@ ROUTES: list[tuple[str, re.Pattern, str]] = [(m, re.compile(f"^{p}$"), h) for m,
     (_POST, f"/api/projects/{_PID}/rename", "api_rename"),
     (_POST, f"/api/projects/{_PID}/undo", "api_undo"),
     (_POST, f"/api/projects/{_PID}/redo", "api_redo"),
+    (_GET, f"/api/projects/{_PID}/dates", "api_dates"),
+    (_POST, f"/api/projects/{_PID}/dates", "api_dates_write"),
+    (_POST, f"/api/projects/{_PID}/dates/preview", "api_dates_preview"),
     (_POST, f"/api/projects/{_PID}/export", "api_export_start"),
     (_GET, f"/api/projects/{_PID}/export", "api_export_status"),
     (_POST, f"/api/projects/{_PID}/export-dir", "api_destinations"),

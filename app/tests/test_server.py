@@ -521,6 +521,184 @@ class ApiTest(ServerTestBase):
             shutil.move(moved, self.library_dir)
 
 
+def camera_jpeg(path, k, make, model, taken):
+    """A synthetic camera photo: distinct content, EXIF Make/Model/DateTimeOriginal."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img = Image.new("RGB", (90, 60), (25 * k % 255, 200 - 7 * k, 90))
+    draw = ImageDraw.Draw(img)
+    for j in range(4):
+        x, y = (9 * k + 13 * j) % 90, (7 * k + 5 * j) % 60
+        draw.rectangle([x, y, x + 90 // (j + 2), y + 60 // (j + 3)], fill=(255 - 50 * j, 17 * k % 255, 60 * j))
+    exif = Image.Exif()
+    exif[0x010F], exif[0x0110] = make, model
+    exif.get_ifd(0x8769)[0x9003] = taken
+    img.save(path, "JPEG", exif=exif)
+
+
+class DatesApiTest(ServerTestBase):
+    """SPEC §12.6: the dates panel, preview and the eight actions, through HTTP."""
+    FUJI, CANON = "FUJIFILM FinePix S2980", "Canon PowerShot A480"
+    RUCAR, NEPTUN = "2010 Munte Rucar", "2015 - 07 - Neptun"
+
+    def setUp(self):
+        super().setUp()
+        from datetime import datetime, timedelta
+        for k in range(6):  # a reset Fuji clock, and a Canon one year off
+            t = datetime(2010, 1, 1, 0, 3, 12) + timedelta(hours=9 * k)
+            camera_jpeg(os.path.join(self.library_dir, self.RUCAR, f"DSCF{k + 1:04d}.JPG"), k, "FUJIFILM",
+                        "FinePix S2980", t.strftime("%Y:%m:%d %H:%M:%S"))
+            t = datetime(2014, 7, 12, 10, 0, 0) + timedelta(hours=5 * k)
+            camera_jpeg(os.path.join(self.library_dir, self.NEPTUN, f"IMG_{k + 1:04d}.JPG"), k + 10, "Canon",
+                        "Canon PowerShot A480", t.strftime("%Y:%m:%d %H:%M:%S"))
+        self.before = listing(self.library_dir)
+        view = self.create_project()
+        self.pid, self.v = view["id"], view["version"]
+        self.assertEqual(len(self.placed(view)), len(SPECS) + 12)
+
+    def post(self, body, version=None, preview=False):
+        if preview:
+            return self.api("POST", f"/api/projects/{self.pid}/dates/preview", body)
+        return self.api("POST", f"/api/projects/{self.pid}/dates", dict(body, version=version or self.v))
+
+    def by_name(self):
+        return {p["name"]: p for p in self.api("GET", f"/api/projects/{self.pid}/photos")[1]["photos"]}
+
+    def ids(self, folder):
+        return [p["id"] for p in self.by_name().values() if p["folder"] == folder]
+
+    def order(self, view):
+        return [i for pg in view["pages"] for c in pg["slots"] if c for i in c["photos"]]
+
+    def test_panel_model_and_view_summary(self):
+        status, model = self.api("GET", f"/api/projects/{self.pid}/dates")
+        self.assertEqual(status, 200, model)
+        self.assertFalse(model["needs_rescan"])
+        self.assertEqual(model["summary"], {"wrong": 2, "undated": 1, "check": 0, "fixed": 0, "flagged_photos": 13})
+        rucar = next(f for f in model["folders"] if f["folder"] == self.RUCAR)
+        self.assertEqual((rucar["name"], rucar["status"], rucar["hint"]["precision"]),
+                         (f"Photos › {self.RUCAR}", "wrong", "year"))
+        g = rucar["groups"][0]
+        self.assertEqual((g["camera"], g["signals"], g["proposal"], g["ask"]), (self.FUJI, ["reset"], None, "month"))
+        view = self.api("GET", f"/api/projects/{self.pid}")[1]
+        self.assertEqual(view["dates"], model["summary"])
+        self.assertEqual(self.api("GET", "/api/projects/0123456789ab/dates")[0], 404)
+
+    def test_accept_preview_matches_write_and_photos_follow(self):
+        items = [{"lib": "", "folder": self.NEPTUN, "camera": self.CANON},
+                 {"lib": "", "folder": self.RUCAR, "camera": self.FUJI}]
+        status, preview = self.post({"action": "accept", "items": items, "move": True}, preview=True)
+        self.assertEqual(status, 200, preview)
+        self.assertEqual(preview, {"changed": 6, "placed_changed": 6, "prec": "day", "shift_days": 365,
+                                   "from": {"first": "2014-07-12T10:00:00", "last": "2014-07-13T11:00:00"},
+                                   "to": {"first": "2015-07-12T10:00:00", "last": "2015-07-13T11:00:00"}})
+        view = self.api("GET", f"/api/projects/{self.pid}")[1]
+        self.assertEqual((view["version"], "date_fixes" in view), (self.v, False))  # the preview wrote nothing
+        status, out = self.post({"action": "accept", "items": items, "move": False})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out["dates_result"], {"changed": 6, "placed_changed": 6, "moved": 0, "holes": 0,
+                                               "skipped": 1})
+        self.assertEqual(out["date_fixes"]["rules"], [{"lib": "", "folder": self.NEPTUN, "camera": self.CANON,
+                                                       "kind": "shift", "seconds": 365 * 86400, "anchor": None}])
+        self.assertEqual((out["can_undo"], out["dates"]["wrong"], out["dates"]["fixed"]), (True, 1, 1))
+        self.assertEqual({(p["name"][:4], p["group"]) for p in self.by_name().values() if p["folder"] == self.NEPTUN},
+                         {("IMG_", self.CANON)})
+        self.assertEqual(self.by_name()["tree.png"]["group"], "~TREE")  # no camera: the file name's letters
+        img = self.by_name()["IMG_0001.JPG"]  # the overlay shows at once
+        self.assertEqual((img["taken"], img["date_source"], img["date_prec"], img["taken_orig"], img["source_orig"],
+                          img["taken_raw"], img["camera"]),
+                         ("2015-07-12T10:00:00", "user_shift", "day", "2014-07-12T10:00:00", "exif",
+                          "2014-07-12T10:00:00", self.CANON))
+        status, again = self.post({"action": "accept", "items": items, "move": False}, out["version"])
+        self.assertEqual(again["dates_result"]["skipped"], 2)  # nothing stacks
+        self.assertEqual(self.by_name()["IMG_0001.JPG"]["taken"], "2015-07-12T10:00:00")
+
+    def test_rule_replaces_rule_and_clears_covered_overrides(self):
+        fuji = sorted(self.ids(self.RUCAR))
+        names = self.by_name()
+        first = next(p["id"] for p in names.values() if p["name"] == "DSCF0001.JPG")
+        status, out = self.post({"action": "set_photos", "photos": fuji[:2], "date": "2010-07-20", "time": None})
+        self.assertEqual((status, out["dates_result"]["changed"]), (200, 2), out)
+        self.assertEqual(sorted(out["date_fixes"]["photos"]), fuji[:2])
+        rule = {"lib": "", "folder": self.RUCAR, "camera": self.FUJI, "kind": "set", "date": "2010-07", "only": "all"}
+        status, out = self.post({"action": "set_rule", "rule": rule}, out["version"])
+        self.assertEqual((status, out["dates_result"]["changed"]), (200, 6), out)
+        self.assertEqual((out["date_fixes"]["rules"], "photos" in out["date_fixes"]), ([rule], False))
+        p = self.by_name()["DSCF0002.JPG"]
+        self.assertEqual((p["taken"], p["date_prec"], p["date_source"]), ("2010-07-15T12:00:01", "month",
+                                                                          "user_folder"))
+        status, out = self.post({"action": "shift_rule", "lib": "", "folder": self.RUCAR, "camera": self.FUJI,
+                                 "anchor": first, "date": "2010-07-14", "time": None}, out["version"])
+        self.assertEqual(status, 200, out)
+        self.assertEqual([(r["kind"], r["seconds"], r["anchor"]["photo"]) for r in out["date_fixes"]["rules"]],
+                         [("shift", 194 * 86400, first)])
+        self.assertEqual(self.by_name()["DSCF0001.JPG"]["taken"], "2010-07-14T00:03:12")
+        status, out = self.post({"action": "clear_folder", "lib": "", "folder": self.RUCAR}, out["version"])
+        self.assertEqual((status, "date_fixes" in out, out["dates_result"]["changed"]), (200, False, 6))
+        self.assertEqual(self.by_name()["DSCF0001.JPG"]["taken"], "2010-01-01T00:03:12")
+
+    def test_move_false_keeps_pages_and_unplaced_is_resorted(self):
+        view = self.api("GET", f"/api/projects/{self.pid}")[1]
+        rule = {"lib": "", "folder": self.RUCAR, "camera": self.FUJI, "kind": "set", "date": "2024-01", "only": "all"}
+        status, out = self.post({"action": "set_rule", "rule": rule, "move": False})
+        self.assertEqual(out["dates_result"], {"changed": 6, "placed_changed": 6, "moved": 0, "holes": 0,
+                                               "skipped": 0})
+        self.assertEqual(out["pages"], view["pages"])
+
+    def test_move_true_moves_only_the_corrected_photos(self):
+        before = self.order(self.api("GET", f"/api/projects/{self.pid}")[1])
+        fuji = set(self.ids(self.RUCAR))
+        self.assertEqual(set(before[:6]), fuji)  # 2010: the first photos of the album
+        rule = {"lib": "", "folder": self.RUCAR, "camera": None, "kind": "set", "date": "2024-01", "only": "all"}
+        status, preview = self.post({"action": "set_rule", "rule": rule}, preview=True)
+        self.assertEqual((preview["changed"], preview["prec"], preview["shift_days"]), (6, "month", None))
+        status, out = self.post({"action": "set_rule", "rule": rule, "move": True})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out["dates_result"], {"changed": 6, "placed_changed": 6, "moved": 6, "holes": 6,
+                                               "skipped": 0})
+        flat = [c for pg in out["pages"] for c in pg["slots"]]
+        self.assertEqual(flat[:6], [None] * 6)  # the slots they left stay empty: nothing else re-flowed
+        after = self.order(out)
+        names = {p["id"]: p for p in self.by_name().values()}
+        self.assertEqual([i for i in after if i not in fuji], [i for i in before if i not in fuji])
+        snow = after.index(next(i for i in after if names[i]["name"] == "snow.jpg"))
+        self.assertEqual(set(after[snow + 1:snow + 7]), fuji)  # after 24 Dec 2023, before March 2024
+        status, undone = self.api("POST", f"/api/projects/{self.pid}/undo", {"version": out["version"]})
+        self.assertEqual((self.order(undone), "date_fixes" in undone), (before, False))  # one step back
+
+    def test_validation_errors_write_nothing(self):
+        fuji = self.ids(self.RUCAR)
+        tree = self.by_name()["tree.png"]["id"]
+        rule = {"lib": "", "folder": self.RUCAR, "camera": self.FUJI, "kind": "set", "date": "2010-07", "only": "all"}
+        cases = [
+            ({"action": "set_rule", "rule": dict(rule, date="2015-02-30")}, 400, "bad_date"),
+            ({"action": "set_rule", "rule": dict(rule, date="1985")}, 400, "date_out_of_range"),
+            ({"action": "set_rule", "rule": dict(rule, camera="Nikon D3")}, 400, "bad_args"),
+            ({"action": "set_rule", "rule": dict(rule, folder="Elsewhere")}, 404, "folder_not_found"),
+            ({"action": "set_rule", "rule": dict(rule, extra=1)}, 400, "bad_args"),
+            ({"action": "set_rule", "rule": rule, "surprise": True}, 400, "bad_args"),
+            ({"action": "set_rule", "rule": rule, "move": "yes"}, 400, "bad_args"),
+            ({"action": "set_photos", "photos": ["p" + "f" * 11], "date": "2012"}, 404, "photo_not_found"),
+            ({"action": "set_photos", "photos": ["p" + "0" * 11] * 20001, "date": "2012"}, 400, "too_many"),
+            ({"action": "shift_rule", "lib": "", "folder": "Winter", "camera": None, "anchor": tree,
+              "date": "2012-01-01"}, 400, "no_camera_time"),
+            ({"action": "shift_photos", "photos": fuji, "anchor": fuji[-1], "date": "1990-01-01"}, 400,
+             "date_out_of_range"),  # the latest photo to 1 Jan 1990 puts the earlier ones in 1989
+            ({"action": "explode"}, 400, "bad_args"),
+        ]
+        for body, status_expected, key in cases:
+            with self.subTest(body=str(body)[:90]):
+                status, out = self.post(body)
+                self.assertEqual((status, out["error"]), (status_expected, key), out)
+                status, out = self.post(body, preview=True)
+                self.assertEqual((status, out["error"]), (status_expected, key), out)
+        status, out = self.api("POST", f"/api/projects/{self.pid}/dates", {"action": "set_rule", "rule": rule})
+        self.assertEqual((status, out["error"]), (400, "version_required"))
+        status, out = self.post({"action": "set_rule", "rule": rule}, version=self.v + 5)
+        self.assertEqual((status, out["error"], out["version"]), (409, "stale_version", self.v))
+        view = self.api("GET", f"/api/projects/{self.pid}")[1]
+        self.assertEqual((view["version"], "date_fixes" in view, view["can_undo"]), (self.v, False, False))
+
+
 class ScanProgressTest(ServerTestBase):
     """scan.done/total restart with each phase (index, thumbs, arrange): the UI shows "done of total" per phase."""
 

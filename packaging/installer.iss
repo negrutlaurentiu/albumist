@@ -1,13 +1,13 @@
 ﻿; Inno Setup 6 script for Albumist: per-user install (no admin rights), Start menu shortcut, optional desktop
 ; shortcut, uninstaller. Built by packaging\build_windows.ps1 after PyInstaller has produced dist\Albumist\:
 ;
-;   iscc /DAppVersion=0.3.0 packaging\installer.iss      ->  dist\Albumist-0.3.0-setup.exe
+;   iscc /DAppVersion=0.4.0 packaging\installer.iss      ->  dist\Albumist-0.4.0-setup.exe
 ;
 ; Uninstalling removes the program only. The albums' working data in %APPDATA%\Albumist stays unless the user
 ; answers Yes when asked (default No); photos and exported print files are never touched.
 
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 
 [Setup]

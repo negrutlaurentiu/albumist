@@ -29,6 +29,28 @@ def photo(n, w=4000, h=3000, taken="2024-07-14T10:22:31", source="exif", folder=
             "name": f"IMG_{n}.jpg", "rel": f"{folder}/IMG_{n}.jpg".lstrip("/")}
 
 
+# taken, date_source, date_prec, lang, the caption's date. Shared with the preview parity test (web/slideshow.js).
+DATE_CASES = [
+    ("2010-07-14T00:03:12", "user_shift", "day", "ro", "14 iulie 2010"),
+    ("2010-07-15T12:00:01", "user_folder", "month", "ro", "iulie 2010"),
+    ("2010-07-15T12:00:01", "user_folder", "month", "en", "July 2010"),
+    ("2010-07-01T12:00:00", "user_folder", "year", "en", "2010"),
+    ("2010-07-01T12:00:03", "user_folder", "year", "ro", "2010"),
+    ("2012-08-03T12:00:04", "user", "day", "en", "3 August 2012"),
+    ("2012-08-15T12:00:00", "user", "month", "ro", "august 2012"),
+    ("2019-07-15T12:00:00", "folder", None, "ro", "iulie 2019"),     # an index from v0.3: the placeholder rule
+    ("2019-07-01T12:00:00", "folder", None, "en", "2019"),
+    ("2019-07-15T12:00:00", "folder", "day", "ro", "15 iulie 2019"),  # v0.4: the photo's own precision wins
+    ("2018-12-28T12:00:00", "folder", "month", "en", "December 2018"),
+    ("2019-07-15T12:00:00", "exif", "bogus", "ro", "15 iulie 2019"),
+    ("2019-07-15T12:00:00", "file", None, "xx", "15 iulie 2019"),
+    ("2024-07-14", "exif", None, "en", "14 July 2024"),
+    ("2024-02-30T10:00:00", "exif", "day", "ro", None),
+    ("not a date", "exif", "day", "ro", None),
+    (None, None, None, "ro", None),
+]
+
+
 def project_with(pages, name="Vara 2024", libraries=None):
     return {"name": name, "pages": pages,
             "libraries": libraries if libraries is not None else [{"key": "", "path": "/albums/Poze Familie"}]}
@@ -354,6 +376,18 @@ class TimelineTest(unittest.TestCase):
             with self.subTest(taken=taken, folder=folder, mode=mode):
                 p = photo(1, taken=taken, source=source, folder=folder, lib=lib)
                 self.assertEqual(video.caption_for(p, mode, lang, libs), expected)
+
+    def test_format_date_with_precision(self):
+        for taken, source, prec, lang, expected in DATE_CASES:
+            with self.subTest(taken=taken, source=source, prec=prec, lang=lang):
+                self.assertEqual(video.format_date(taken, source, lang, prec), expected)
+        self.assertEqual(video.format_date("2019-07-15T12:00:00", "folder", "ro"), "iulie 2019")  # prec optional
+
+    def test_captions_of_corrected_dates(self):
+        for taken, source, prec, lang, expected in DATE_CASES[:7]:
+            with self.subTest(source=source, prec=prec):
+                p = dict(photo(1, taken=taken, source=source, folder="2010 Munte"), date_prec=prec)
+                self.assertEqual(video.caption_for(p, "date_folder", lang, {}), f"{expected} · 2010 Munte")
 
     def test_v01_library_and_project_language(self):
         project = {"name": "A", "library": "/x/Vechi/", "lang_names": "en",
@@ -732,6 +766,29 @@ class PreviewParityTest(unittest.TestCase):
         self.assertEqual(js["labels"], [[], []])  # every size has a RO and an EN label
         self.assertEqual(js["fps25"], ["25 (TV în România)", "25 (TV in Romania)"])
         self.assertEqual((js["saved"], js["fresh"]), ("tablet", "frame-1280x800"))
+
+    def test_caption_dates_match_video_py(self):
+        """The dev preview's caption date (slideshow.js formatDate / datePrecision) is video.format_date's."""
+        import subprocess
+        web = os.path.join(os.path.dirname(video.__file__), "web")
+        script = (
+            "const T = (await import(process.argv[1])).__test;"
+            "const cases = JSON.parse(process.argv[2]);"
+            "console.log(JSON.stringify(cases.map(([t, s, p, l]) => [T.formatDate(t, s, l, p),"
+            " T.datePrecision(t, s, p)])));")
+        cases = [list(c[:4]) for c in DATE_CASES]
+        out = subprocess.run(["node", "--input-type=module", "-e", script, "--",
+                              pathlib.Path(web, "slideshow.js").as_uri(), json.dumps(cases)],
+                             capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        js = json.loads(out.stdout)
+        for (taken, source, prec, lang, expected), (js_date, js_prec) in zip(DATE_CASES, js):
+            with self.subTest(taken=taken, source=source, prec=prec, lang=lang):
+                self.assertEqual(js_date, video.format_date(taken, source, lang, prec))
+                self.assertEqual(js_date, expected)
+                dt = video._parse_taken(taken)
+                if dt is not None:
+                    self.assertEqual(js_prec, video._precision(dt, source, prec))
 
 
 if __name__ == "__main__":

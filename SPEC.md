@@ -34,7 +34,8 @@ albumist/
       __init__.py                 # __version__ = "0.1.0"
       __main__.py                 # entry point: python -m albumist  [--browser] [--port N] [--data DIR]
       paths.py                    # app data dir per OS, default export dir
-      dates.py                    # taken-date extraction (pure functions + EXIF reading)
+      dates.py                    # taken-date extraction (pure functions + EXIF reading), folder-name hints
+      datefix.py                  # v0.4 date fixes: detection, proposals, the overlay, the date actions (pure)
       library.py                  # folder scan -> photo index, thumbnails/previews, duplicates
       formats.py                  # album format model, presets, validation, capacity math
       layout.py                   # auto-arrange + edit operations on pages (pure, no I/O)
@@ -75,11 +76,22 @@ The venv is `albumist/.venv` (Python 3.12, already has Pillow, pillow-heif, pywe
   "orient": "portrait",              // "portrait" (h > w*1.05), "landscape" (w > h*1.05), else "square"
   "taken": "2024-07-14T10:22:31",    // local naive ISO, or null
   "date_source": "exif",             // "exif" | "sidecar" | "filename" | "folder" | "file" | null
+  "date_prec": "day",                // v0.4: "day" | "month" | "year" (a folder-name placeholder), null without a date
+  "taken_raw": "2024-07-14T10:22:31",// v0.4: the camera clock's EXIF date even when implausible (1980...), or null
+  "camera": "Apple iPhone 6",        // v0.4: EXIF Make + Model, cleaned (§12.2), "" when absent
+  "camera_make": "Apple",            // v0.4: the maker words `camera` starts with ("" when none): the panel's label drops them
+  "phone": true,                     // v0.4: GPS / OffsetTimeOriginal / phone maker (§12.2)
   "size": 2345678, "mtime": 1720950000.0,
   "dup_of": null                     // id of the photo this one duplicates (same taken second AND same w,h; or
                                      //   identical size+dhash); duplicates are hidden from layout by default
 }
 ```
+
+`index.json` is `{"v": 2, "photos": {id: Photo}, "scanned": iso}` since v0.4; an entry without `camera` (v0.3) is read
+again once by the next scan, under the same id. What every consumer of `App.photos()` sees is the EFFECTIVE photo:
+the album's date fixes applied (§12.3): `taken`, `date_source` (+ `user`, `user_folder`, `user_shift`) and `date_prec`
+are the corrected ones, and a corrected photo also carries `taken_orig`, `source_orig`, `prec_orig`. The index itself
+always holds the raw dates (duplicates are decided on them).
 
 Supported extensions (case-insensitive): `.jpg .jpeg .png .heic .heif .webp .tif .tiff`. Skip hidden files/folders
 (`.` prefix), `__MACOSX`, `@eaDir`, `Thumbs.db`. Follow no symlinks out of the library root.
@@ -95,13 +107,20 @@ First that yields a plausible date (year 1990..current year+1) wins, and `date_s
 3. File name patterns (local time): `IMG_20241215_184807`, `IMG-20241215-WA0001` (date only), `PXL_20241215_184807123`,
    `20241215_184807`, `Screenshot 2024-12-15 at 18.48.07`, `Screenshot_20241215-184807`, `2024-12-15 18.48.07`,
    `VID_...`, `signal-2024-12-15-184807`, `photo_2024-12-15_18-48-07` (Telegram), `DSC_...` excluded (no date). `filename`
-4. Folder name with a year and optionally a month (`2019 - 07 - Neptun`, `2019-07`, `Iulie 2019`, `July 2019`,
-   `2019`): mid-month/mid-year placeholder `YYYY-MM-15T12:00:00` / `YYYY-07-01T12:00:00`. `folder`
+4. Folder name hint (§12.4, v0.4): the deepest folder name with a year, the name of the folder the user picked
+   included (`root_name`): a day (`24 mai 2019`, `12.07.2015`), a range of days (`12-18 iulie 2015`, holidays such as
+   `Craciun`, `Revelion`, Orthodox `Paste`, `Rusalii`), a month (`2019 - 07 - Neptun`, `Iulie 2019`), a season
+   (`Vară 2012`), a year (`2019`) or years (`2018-2019`); a folder without a year hands its month, day, season or
+   holiday up to its parent. Placeholder (`folder_placeholder`): the day at 12:00 (`day`); the 15th for a month and
+   the middle day of a range of days (`month`); the middle of a season, 1 July of a year (`year`). `folder`
 5. File modification time. `file`  (marked uncertain in the UI)
 
 `dates.py` exposes: `taken_from_exif(img) -> datetime|None`, `taken_from_sidecar(path) -> datetime|None`,
-`taken_from_name(name) -> (datetime|None, has_time: bool)`, `taken_from_folder(rel_folder) -> datetime|None`,
-`resolve(path, rel, img) -> (datetime|None, source)`. Pure where possible; unit-tested with synthetic strings.
+`taken_from_name(name) -> (datetime|None, has_time: bool)`,
+`taken_from_folder(rel_folder, root_name="") -> datetime|None`, `resolve(path, rel, img, root_name="") ->
+(datetime|None, source)`, `resolve_full(...) -> (datetime|None, source, date_prec)`, and (v0.4) `FolderHint`,
+`folder_hint(parts, today=None)`, `folder_placeholder(hint)`, `orthodox_easter(y)`, `exif_info(img)`,
+`camera_name(make, model)`. Pure where possible; unit-tested with synthetic strings.
 
 ### 3.3 Album format (formats.py)
 
@@ -270,6 +289,8 @@ def sort_ids(photos: dict, ids) -> list[str]                        # the date o
 def apply_op(op: str, state: dict, fmt: dict, photos: dict, args: dict) -> tuple[dict, dict]
     # state = {"pages","unplaced","excluded"} (not mutated); returns (new_state, new_fmt) — fmt changes only for
     # insert_side/remove_side (sides +-1). Raises OpError for invalid args/indices.
+def move_by_date(state: dict, fmt: dict, photos: dict, ids) -> dict   # v0.4 (§12.8): re-dated placed photos move;
+    # their old slots stay empty, only the pages they go into re-flow; not mutated
 def stats(state: dict, photos: dict, fmt: dict) -> dict
 
 # render.py
@@ -321,9 +342,12 @@ message keys to i18n strings. Mutations are POST. Responses that change a projec
 | POST `/api/formats/preview` | `{"preset":"id","capacity":100}` or `{"custom":{…}}` | `{"format":{…}}` (validated) or 400 |
 | POST `/api/pick-folder` | | `{"path":"/abs"}` or `{"cancelled":true}` (native dialog via pywebview; in `--browser` mode a tkinter dialog if available, else `{"unsupported":true}` and the UI shows a text field) |
 | POST `/api/projects` | `{"name","library","format":{…}}` | `{"id"}`; starts the scan job |
-| GET `/api/projects/<id>` | | project view: project.json fields minus nothing sensitive + `"stats"` + `"scan":{"state":"idle\|running\|done\|error","done","total"}` + `"can_undo","can_redo"` |
+| GET `/api/projects/<id>` | | project view: project.json fields minus nothing sensitive + `"stats"` + `"scan":{"state":"idle\|running\|done\|error","done","total"}` + `"can_undo","can_redo"` + (v0.4) `"dates":{"wrong","undated","check","fixed","flagged_photos"}` (§12.6) |
 | DELETE `/api/projects/<id>` | | `{"deleted":true}` (app data only; never the photos) |
-| GET `/api/projects/<id>/photos` | | `{"photos":[Photo without abs paths]}` sorted by taken |
+| GET `/api/projects/<id>/photos` | | `{"photos":[Photo without abs paths]}` sorted by (effective) taken; fields `PHOTO_FIELDS` incl. `camera`, `date_prec`, `taken_raw`, `taken_orig`, `source_orig`, `prec_orig` (§12.2) and `group` (the photo's group key, §12.5: what a rule's `camera` names) |
+| GET `/api/projects/<id>/dates` | | the dates panel model (§12.6) |
+| POST `/api/projects/<id>/dates` | `{"version","action":"accept\|set_rule\|shift_rule\|clear_rule\|clear_folder\|set_photos\|shift_photos\|clear_photos","move":true\|false, …}` | project view + `"dates_result"` (§12.6); one undo step |
+| POST `/api/projects/<id>/dates/preview` | the same body (no version needed) | `{"changed","placed_changed","prec","from","to","shift_days"}`; writes nothing |
 | POST `/api/projects/<id>/rescan` | | starts a scan; new photos are added to `unplaced` (or placed by date if `{"place":true}`) |
 | POST `/api/projects/<id>/arrange` | `{"version"}` | re-runs `auto_arrange` on all non-excluded, non-duplicate photos |
 | POST `/api/projects/<id>/op` | `{"version","op":"swap\|place\|place_by_date\|unplace\|exclude\|include\|compact\|set_cell\|insert_side\|remove_side", …args}` | project view |
@@ -559,3 +583,511 @@ after validation). New dependency: PyAV (`av` 19.x, already in `.venv`; add `av>
   t, getLang, thumbUrl(photoId), fullUrl(photoId), toast(message, kind), pickSaveFile(suggestedName) ->
   Promise<path|null>, pickFolder() -> Promise<path|null>, onClose() }`. The slideshow view is full-window inside
   `root` and must not touch the editor's DOM.
+
+## 12. Fixing dates (v0.4)
+
+Everything in §1 still holds: photo folders are read-only, every correction lives in the album's `project.json`.
+Goal: a family member fixes a whole folder of wrongly dated photos in one or two clicks; an expert can shift a
+camera's clock from one known photo or date any selection.
+
+Vocabulary used below: **raw date** = what the scan found (`index.json`); **effective date** = raw date after the
+album's corrections; **hint** = date or date range read from folder names; **group** = the photos of one camera in
+one folder; **rule** = a correction for a folder or a group; **override** = a correction for one photo.
+
+### 12.1 Decisions
+
+1. Corrections are an overlay applied in `App.photos()`. `index.json` always holds raw dates; duplicates are decided
+   on raw dates only (`mark_duplicates`, `filter_photos` unchanged).
+2. Two plainly named batch modes everywhere: **set one date** and **shift all by the same amount** (anchor photo).
+3. Coarse dates are first class: a correction carries a precision `day | month | year`, and captions print only that.
+4. Last action wins, nothing stacks: one rule per (folder, group); a new rule replaces the old one and removes the
+   overrides of the photos it covers. A shift is stored as one absolute number of seconds from the raw camera time.
+5. The server computes proposals; "accept" sends only which folder/group, never the dates.
+6. Undated photos get the folder hint automatically at scan time (source `folder`, as today), now including the
+   name of the folder the user picked and the day in the name. Photos whose camera date exists but looks wrong are
+   never changed automatically: they are flagged and need one click.
+7. Layout: a correction re-sorts `unplaced` always; placed photos move only when the user leaves the "move them"
+   box ticked, and moving never re-flows pages the photos do not touch.
+
+### 12.2 Data model
+
+**index.json** gains `"v": 2` at top level. Photo gains:
+
+| Field | Value |
+|---|---|
+| `camera` | EXIF Make + Model as one cleaned string (control chars stripped, spaces collapsed, Make dropped when Model starts with it or with one of its words longer than 2 letters: `NIKON CORPORATION` + `NIKON D3200` → `NIKON D3200`; max 60 chars), `""` when absent |
+| `taken_raw` | the EXIF datetime (DateTimeOriginal → Digitized → DateTime) as local naive ISO even when NOT plausible (years 1900..2100 accepted), else `null`. It is the camera clock's value, the base of every shift |
+| `camera_make` | the maker words `camera` starts with, as they appear in it (`FUJIFILM`, `OLYMPUS IMAGING CORP.`, `NIKON` for `NIKON D3200`), `""` when the name has no maker part; the group `label` drops them |
+| `phone` | `true` when the EXIF has a GPS IFD (0x8825) with any tag, or OffsetTimeOriginal (0x9011), or Make (folded) is in `PHONE_MAKES = {apple, samsung, xiaomi, huawei, google, oneplus, oppo, motorola, honor, realme, nokia, lge, htc, sony ericsson, zte, vivo}` and Model does not look like a camera; else `false` |
+| `date_prec` | `"day"`, `"month"` or `"year"`: precision of `taken` (non-folder sources are always `day`); `null` when `taken` is null |
+
+`scan_libraries` reuses a known entry only when it has the `camera` key; otherwise the file is re-read once. Ids do
+not change (id = rel, size, mtime). `taken`/`date_source` of existing albums may change for photos that had no date
+(see 12.4); placed photos stay where they are, `unplaced` is re-sorted by the merge (`_merge_scan` writes whenever
+`unplaced` is no longer in date order, even when nothing was added or removed).
+
+**project.json** gains `date_fixes` (absent when empty):
+
+```json
+"date_fixes": {
+  "rules": [
+    {"lib": "", "folder": "2010 Munte Rucar", "camera": "FUJIFILM FinePix S2980",
+     "kind": "shift", "seconds": 16761600,
+     "anchor": {"photo": "p0123456789a", "date": "2010-07-14", "time": null}},
+    {"lib": "f1a2b3c", "folder": "", "camera": null, "kind": "set", "date": "2015-07", "only": "all"},
+    {"lib": "", "folder": "2016 Diverse alina", "camera": "Canon PowerShot A480", "kind": "keep"}
+  ],
+  "photos": {
+    "p0aa11bb22cc": {"taken": "2012-08-03T12:00:04", "prec": "day", "how": "set"},
+    "p0dd33ee44ff": {"taken": "2011-05-01T09:12:40", "prec": "day", "how": "shift"}
+  }
+}
+```
+
+- `lib` = folder key (`FOLDER_KEY_RE`), `folder` = `Photo.folder` exactly (`""` = the picked folder itself), not
+  recursive. `camera`: `null` = every photo of the folder; a string = one group key (12.5).
+- `kind: "shift"`: `seconds` integer, `1 <= |seconds| <= 60*366*86400`. `anchor` is informative (`null` when the
+  shift came from a proposal).
+- `kind: "set"`: `date` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (real calendar date, year 1990..current+1);
+  `only`: `"all"` or `"undated"` (photos whose raw `date_source` is `file` or null).
+- `kind: "keep"`: the user said the camera date is right; it only silences detection.
+- Limits: 400 rules, 20000 overrides. Unique on `(lib, folder, camera)`.
+- `SNAPSHOT_KEYS` and `NULLABLE_SNAPSHOT_KEYS` both gain `"date_fixes"`.
+
+**Photo as seen by every consumer of `App.photos()`** (and `PHOTO_FIELDS`): adds `camera`, `date_prec`,
+`taken_raw`, and, only on corrected photos, `taken_orig`, `source_orig`, `prec_orig`. `date_source` gains three
+values: `user` (override, set), `user_folder` (rule, set), `user_shift` (rule or override, shift). None of them is
+"uncertain" (`UNCERTAIN` in app.js and render's uncertain mark stay `folder`/`file`). `GET …/photos` also gives each
+photo its `group` (the key of 12.5), so the UI can name a photo's group in a rule.
+
+### 12.3 Precedence and the overlay (`datefix.apply`)
+
+`datefix.apply(photos, fixes) -> dict`: returns `photos` itself when nothing applies; otherwise a new dict in which
+only corrected entries are copies (shared index entries are never mutated). Per photo, first that applies:
+
+1. override in `date_fixes.photos[id]` → `taken`, `date_prec = prec`, source `user` (`how: set`) or `user_shift`;
+2. rule with `camera ==` the photo's group key in its `(lib, folder)`;
+3. rule with `camera == null` for its `(lib, folder)`;
+4. raw.
+
+A rule "applies" to a photo when: `keep` always (it stops the folder rule); `shift` when the photo has `taken_raw`
+(a photo without one falls through to the folder rule); `set` when `only` names the photo (an `"undated"` rule
+falls through for a dated photo). Malformed stored rules/overrides (a hand-edited project.json) are ignored.
+
+Rule effects:
+- `shift`: applies to photos in scope with `taken_raw != null`: `taken = taken_raw + seconds`, `date_prec = day`,
+  source `user_shift`. A result that is not `plausible()` leaves that photo raw. Photos without `taken_raw` are
+  untouched.
+- `set`: applies to photos in scope (filtered by `only`). Placeholder day = the day itself, the 15th for a month,
+  1 July for a year. `taken = placeholder 12:00:00 + min(rank, 43199) seconds`, where rank is the photo's position
+  among the photos the rule dates (after overrides and group rules took theirs) in raw order (`layout.sort_ids` on
+  raw entries), so the shot order survives a single date.
+  `date_prec` = the precision of `date`, source `user_folder`.
+- `keep`: no effect on dates.
+
+`App.photos()`: after `filter_photos`, call `datefix.apply(filtered, project.get("date_fixes"))`. The `_filtered`
+cache key gains a digest of `date_fixes` (`hashlib.sha1(json.dumps(fixes, sort_keys=True))`, `""` when absent).
+`_undo_fixer`, `_history_step`, `_merge_scan` and the folder-removal path sort with the overlay built from the
+fixes of the state they are writing (the restored snapshot's own `date_fixes`), not with raw index photos.
+
+### 12.4 Folder-name parsing (`dates.py`)
+
+New pure functions; `taken_from_folder` becomes a thin wrapper.
+
+```python
+@dataclass(frozen=True)
+class FolderHint: start: date; end: date; precision: str; label: str; source_part: str
+# precision: "day" | "days" | "month" | "season" | "year" | "years"; start..end inclusive
+def orthodox_easter(y: int) -> date
+def folder_hint(parts: list[str], today: date | None = None) -> FolderHint | None   # parts: outermost first
+def folder_placeholder(hint) -> tuple[datetime, str]                                 # (taken, date_prec)
+def taken_from_folder(rel_folder: str, root_name: str = "") -> datetime | None
+def resolve(path, rel, img=None, root_name: str = "") -> tuple[datetime | None, str | None]
+def exif_info(img) -> dict   # {"raw": datetime|None, "camera": str, "phone": bool}
+```
+
+`parts` = `[display name of the picked folder] + rel folder components`. `library._index_one` passes
+`folder_display_name(lib path)` as `root_name`, so picking `2010 Munte Rucar` itself now yields a hint.
+
+Per component, deepest first:
+1. Normalise: NFKD, drop combining marks, lower-case, `_` → space.
+2. Numeric dates (separators `-._/` with optional spaces; each validated as a real date, year 1990..current+1), first
+   match wins: `YYYY sep MM sep DD` (day); `DD sep MM sep YYYY`, day first always (day); 8 digits `YYYYMMDD` not
+   next to digits (day); `YYYY sep YYYY` or `YYYY sep YY` with second = first+1..3 (years; `2018-19` only when the
+   two-digit part is > 12, so `2018-12` stays a month); `YYYY sep MM` (month); `MM sep YYYY` (month); 6 digits
+   `YYYYMM` (month); lone `YYYY` (year).
+3. Month words, whole word only. With a number 1..31 right before it (`24 mai 2019`, `24-mai-2019`) or right after
+   it before the year (`May 24, 2019`) → day; `12-18 iulie 2015` or `iulie-august 2015` → days; else month.
+
+   | | Romanian | English |
+   |---|---|---|
+   | 1 | ianuarie, ian | january, jan |
+   | 2 | februarie, feb, febr | february |
+   | 3 | martie, mart, mar | march |
+   | 4 | aprilie, apr | april |
+   | 5 | mai | may |
+   | 6 | iunie, iun | june, jun |
+   | 7 | iulie, iul | july, jul |
+   | 8 | august, aug | august |
+   | 9 | septembrie, sept, sep | september |
+   | 10 | octombrie, oct | october |
+   | 11 | noiembrie, noi, nov | november |
+   | 12 | decembrie, dec | december |
+
+   Guards: `mai`, `may`, `mar`, `march` and `noi` count as a month only when the neighbouring token is a year or a
+   day number (`Mai multe poze 2016` → year 2016, not May; `Noi la mare 2015` → 2015). A number followed by `an`,
+   `ani`, `luni` is never a day or a month (`Matei 1 an 2018` → year). Numeric patterns are matched before `_` turns
+   into a space (`2019_7` is July 2019). A guarded word followed by one of `_NOT_A_MONTH_BEFORE` (`multe`, `bune`,
+   `la`, `doi`, …) is never a month, also right after the year (`2018 mai multe poze`, `2015 Noi la mare` → year).
+   Two years more than 3 apart (`Poze 2010-2020`) are an archive: that component gives no year at all. A lone year
+   with one letter glued to it is a model number, not a year (`Canon 2000D`).
+4. Seasons (whole word; refine a year): `primavara|spring` 1 Mar–31 May; `vara|summer` 1 Jun–31 Aug;
+   `toamna|autumn|fall` 1 Sep–30 Nov; `iarna|winter` 1 Dec Y–last day of Feb Y+1 (with `Y-Y+1`, Y is the first).
+5. Holidays (whole word or phrase; refine a year; an explicit day from 2/3 always wins):
+
+   | Words (folded) | Range in year Y |
+   |---|---|
+   | craciun, christmas, xmas | 24–26 Dec |
+   | revelion, anul nou, new year, nye | 31 Dec–1 Jan, year rule below |
+   | paste, pasti, pastele, easter, inviere | Orthodox Easter −1 … +1 |
+   | florii | Easter − 7 |
+   | rusalii | Easter + 49 … + 50 |
+   | 1 mai | 1 May |
+   | 1 iunie, ziua copilului | 1 Jun |
+   | 1 decembrie, ziua nationala | 1 Dec |
+   | 8 martie, ziua femeii | 8 Mar |
+   | martisor, 1 martie | 1 Mar |
+   | sf nicolae, sfantul nicolae, mos nicolae | 6 Dec |
+   | boboteaza | 6 Jan |
+   | sf maria, sfanta maria | 15 Aug |
+   | halloween | 31 Oct |
+   | valentine, valentines | 14 Feb |
+   | dragobete | 24 Feb |
+
+   `paste` is skipped when the name has an explicit month other than April or May; any other holiday applies with an
+   explicit month only when its range touches that month (`2018 - 12 Craciun`). Two holidays in one name → union
+   (`Craciun Revelion` → 24 Dec Y–1 Jan Y+1). Revelion year: the word followed by a single year (`Revelion 2019`) →
+   31 Dec Y−1–1 Jan Y, unless `Craciun` is in the name too; every other case (`2018 Revelion`,
+   `2018 - 12 Craciun Revelion`, parent year) → 31 Dec Y–1 Jan Y+1; `Revelion 2018-2019` → 31 Dec 2018–1 Jan 2019.
+   With a range of years only holidays and `iarna` refine it (on the first year).
+6. Parent rule: a component without a year carries its partial result (month, day+month, season, holiday) up to the
+   nearest ancestor with a year (`2015/Iulie/Neptun` → July 2015; `2016/Paste` → 30 Apr–2 May 2016); the deepest
+   such component wins, and it replaces the ancestor's own refinement only when it is at least as precise. A deeper
+   component with a year replaces the ancestor's year. No year anywhere → no hint.
+7. `label` = the component's remaining words (original spelling, cleaned, max 60 chars); when the component with the
+   year has none, the label of a deeper component. `source_part` = the component with the year (the API's `from`).
+
+Orthodox Easter (Meeus, Julian, +13 days; valid 1900–2099):
+
+```python
+def orthodox_easter(y):
+    a, b, c = y % 4, y % 7, y % 19
+    d = (19 * c + 15) % 30
+    e = (2 * a + 4 * b - d + 34) % 7
+    month, day = divmod(d + e + 114, 31)
+    return date(y, month, day + 1) + timedelta(days=13)
+```
+
+Check values: 2010 → 4 Apr, 2013 → 5 May, 2016 → 1 May, 2019 → 28 Apr, 2024 → 5 May, 2025 → 20 Apr.
+
+`folder_placeholder` (what an undated photo gets at scan time, source `folder`):
+
+| Hint precision | `taken` | `date_prec` |
+|---|---|---|
+| day | that day 12:00:00 | day |
+| days | middle day (start + n//2, n = days in the range) 12:00:00 | month |
+| month | the 15th 12:00:00 (unchanged from v0.3) | month |
+| season | middle day 12:00:00; a winter: 16 December of its first year (`Iarna 2018` prints 2018) | year |
+| year | 1 July 12:00:00 (unchanged) | year |
+| years | 1 July of the first year 12:00:00 | year |
+
+Required results: `2010 Munte Rucar` → year 2010; `2015 - 07 - Neptun` → July 2015, label `Neptun`;
+`2016 Diverse alina` → 2016; `2018 - 12 Craciun Revelion Bacau` → 2018-12-24..2019-01-01 (days);
+`Poze telefon 24 mai 2019` → 2019-05-24 (day); `12.07.2015`, `20150712` → day; `201507`, `07.2015` → month;
+`12-18 iulie 2015 Mamaia` → days; `Vară 2012 mare` → season; `Paste 2016` → 2016-04-30..05-02; `Rusalii 2019` →
+2019-06-16..17; `Revelion 2019` → 2018-12-31..2019-01-01; `2018-2019 Gradinita` → years; `Nunta Ioana 2014` → year;
+`Mai multe poze 2016` → year; `Poze mare`, `DCIM`, `100FUJI`, `New folder (2)` → none.
+
+### 12.5 Detection (`datefix.py`, pure, no I/O)
+
+Runs on the album's raw photos (duplicates skipped), per `(lib, folder)` that directly holds photos.
+
+**Group key**: `camera` when non-empty; else `"~" + PREFIX` where PREFIX is the leading letters/underscores of the
+file stem upper-cased, max 8 (`~DSCF`, `~IMG_`); else `"~"`. Phone groups (`phone` true for ≥ 80 % of the group) and
+photos whose raw source is `sidecar` or `filename` are **trusted**: never flagged, used as reference.
+**Clock photos** of a group = its photos with `taken_raw`, trusted photos left out. Every percentage is compared in
+whole numbers (79 % is not 80 %).
+
+Signals, each per group, on its clock photos (n = their count):
+
+| Signal | Rule |
+|---|---|
+| `impossible` | ≥ 50 % have `taken_raw` year < 1990, or later than the file's `mtime` + 2 days, or later than now + 1 day |
+| `reset` | the earliest `taken_raw` is on 1–3 January, the group spans ≤ 60 days, and it is not a New Year party: span ≥ 18 h, and the hint (if any) has no range touching 15 Dec–15 Jan unless the hint is year or years precision |
+| `year` | a hint exists and ≥ 80 % have a year outside `hint.start.year..hint.end.year` |
+| `month` | the hint precision is day, days, month or season and ≥ 80 % are more than 31 days outside `hint.start..hint.end` |
+| `outlier` | the folder has ≥ 5 trusted photos; R = their 10th..90th percentile date range; ≥ 80 % of the group is more than 31 days outside R |
+| `backwards` | in natural file-name order the time drops by more than 24 h at least once (clock reset in mid-folder) |
+
+Confidence: `certain` = `impossible` (at any n), or `reset` with one of `year|month|outlier`; `likely` (needs n ≥ 5)
+= `year`, `month`, `outlier` or `reset` alone; `possible` = any other signal with n < 5, or `backwards` alone. A group
+with a rule (any kind; a folder rule too, except a `set` with `only: "undated"`), or whose clock photos all have
+overrides, is `fixed`: its `signals` stay (raw facts), its `confidence`, `proposal` and `ask` are `null`. A group is
+**flagged** exactly when its `confidence` is not `null`.
+
+Guards against flagging photos that are right (each has a test in `test_datefix.SignalTest`):
+- `year`/`month` compare with `_hint_windows(hint)`: a winter also fits January–February of its first year
+  (`Iarna 2019`), a New Year hint fits the night before and after its own (`Revelion 2018` is 31 Dec 2017 or 2018).
+- `year`/`month` are not raised when the middle 80 % of the group spans more than the hint + 62 days: the folder
+  name is then not the date of those photos (`Canon backup 2021` with five years of photos).
+- `reset` is not raised when the folder has a trusted reference and the group is not an `outlier` against it (a real
+  trip on 1–3 January, the phone agrees). Its 18 h minimum is waived when `year` is raised (no New Year party of 2005
+  belongs in `2008 Vacanta`).
+- a file `mtime` before 1990 is ignored by `impossible`.
+
+Folder status, first that holds: `wrong` (a group certain/likely) → `undated` (≥ 1 photo with raw source `file` or
+none and not covered: no override, not corrected by a rule, no `keep` on its group or folder) → `check` (a group
+possible) → `fixed` (has rules/overrides, nothing flagged) → `approx` (every date comes from the folder name) → `ok`.
+`summary.flagged_photos` = photos of certain/likely groups + undated photos not covered.
+
+**Proposal** for a flagged group whose signals are not only `backwards` (first that applies and gives a valid
+rule: a shift must keep the group's first and last photo in 1990..next year; all shifts are whole days unless
+stated):
+1. `outlier`: shift = median(trusted) − median(group), rounded to days. `why: "other_photos"`.
+2. hint precision day or days: shift so the group's earliest clock photo lands on `hint.start`, keeping its time of
+   day. `why: "folder_day"`.
+3. only the year is wrong (`year` without `reset` or `impossible`, and the hint is year/years precision, or the
+   earliest photo with a year of the hint lands within the hint ± 31 days): shift = (earliest photo with its year
+   replaced by the hint year: the first one, or the first that lands in the hint; 29 Feb → 28 Feb) − earliest photo.
+   `why: "folder_year"`. Only when that year is at most 3 away (`YEAR_SLIP_MAX`); further (scans saved in 2020 in
+   `1995 Nunta`) the day and month mean nothing: with a year/years hint the proposal is `set` the hint's year,
+   `why: "folder_year_only"`, with a month hint rule 4.
+4. hint precision month: `set` `YYYY-MM`, `only: "all"`. `why: "folder_month"`.
+5. hint precision season or years with `reset`/`impossible`: `set` the placeholder year. `why: "folder_year_only"`.
+6. otherwise no proposal; `ask` tells the UI what to request: `"month"` (hint is year precision and the signals
+   include `reset` or `impossible`: the owner's Fuji case, "which month?") or `"date"`.
+Undated photos with no hint: no proposal, `ask: "date"`.
+
+### 12.6 HTTP API
+
+Same conventions as §4 (token, error shape). Added to `ROUTES`:
+
+| Method + path | Body | Returns |
+|---|---|---|
+| GET `/api/projects/<id>/dates` | | the panel model below |
+| POST `/api/projects/<id>/dates/preview` | an action body without `version` | effect summary, changes nothing |
+| POST `/api/projects/<id>/dates` | `{"version", "action", "move": true\|false, …}` | project view + `"dates_result"` |
+
+**GET …/dates**
+
+```json
+{
+  "needs_rescan": false,
+  "summary": {"wrong": 2, "undated": 1, "check": 0, "fixed": 1, "flagged_photos": 171},
+  "folders": [{
+    "lib": "", "folder": "", "name": "2010 Munte Rucar", "photos": 128, "status": "wrong",
+    "now": {"first": "2010-01-01T00:03:12", "last": "2010-01-04T18:20:01"},
+    "hint": {"start": "2010-01-01", "end": "2010-12-31", "precision": "year",
+             "label": "Munte Rucar", "from": "2010 Munte Rucar"},
+    "rule": null,
+    "overrides": 0,
+    "groups": [{
+      "camera": "FUJIFILM FinePix S2980", "label": "FinePix S2980", "photos": 128, "clock_photos": 128,
+      "trusted": false,
+      "raw": {"first": "2010-01-01T00:03:12", "last": "2010-01-04T18:20:01"},
+      "signals": ["reset"], "confidence": "likely",
+      "proposal": null, "ask": "month",
+      "rule": null,
+      "sample": ["p0123456789a", "p0123456789b", "p0123456789c"],
+      "ref": null, "undated": 0
+    }]
+  }]
+}
+```
+
+`needs_rescan` is true while any album photo lacks `camera` (index older than v2); the panel then shows only
+"Recitește pozele" (starts the normal rescan). `groups` lists every group of the folder (duplicates left out),
+flagged or not; `raw` is the range of its clock photos (of all its `taken_raw` when it has none); `ref` is the
+folder's trusted 10th..90th percentile range (`{"first","last"}`, the `outlier` reference and `{ref}` of
+`dates.say.outlier`), null with fewer than 5 trusted photos; `undated` counts the group's photos with raw source
+`file`/none that nothing covers (a group of undated scans has `clock_photos: 0`, `signals: []`, `confidence: null`,
+`ask: "date"` when the folder has no hint); a folder's `photos` counts its non-duplicate photos. `name` = display name of the folder (the picked folder's name when
+`folder` is `""`, else `<picked name> › <folder>`). `hint` is `null` when none. A `proposal` is exactly a rule body
+plus the effect: `{"kind":"shift","seconds":16761600,"why":"folder_day","to":{"first":"…","last":"…"}}` or
+`{"kind":"set","date":"2015-07","only":"all","why":"folder_month"}`. `label` = `camera` without its photos'
+`camera_make` (`OLYMPUS IMAGING CORP. FE-20` → `FE-20`; an entry scanned without `camera_make` drops the first word), or
+`"Poze <PREFIX>"`/`""` for `~` keys (the UI prints `dates.group_unknown` for `""`). Folders sorted by status
+(`wrong, undated, check, approx, fixed, ok`), then natural name.
+
+**POST …/dates** actions (all re-validated server-side; one undo step each):
+
+| `action` | Other fields | Effect |
+|---|---|---|
+| `accept` | `items: [{"lib","folder","camera"}]` (1..200) | the server recomputes each item's proposal and stores it as a rule; items without a proposal are counted in `dates_result.skipped` |
+| `set_rule` | `rule: {"lib","folder","camera", "kind":"set","date","only"}` or `{…,"kind":"keep"}` | stores the rule |
+| `shift_rule` | `lib, folder, camera, anchor: "<photo id>", date: "YYYY-MM-DD", time: "HH:MM"\|null` | seconds = (date + time) − anchor's `taken_raw`; with `time: null` the anchor keeps its clock time of day (a whole-day shift). Stores a shift rule with `anchor` (`{"photo","date","time"}`); the anchor must be a photo of that folder and group (`bad_args`); seconds = 0 stores `keep` |
+| `clear_rule` | `lib, folder, camera` | removes that rule |
+| `clear_folder` | `lib, folder` | removes the folder's rules and the overrides of its photos |
+| `set_photos` | `photos: [ids]` (1..20000), `date: "YYYY"\|"YYYY-MM"\|"YYYY-MM-DD"`, `time: "HH:MM"\|null` (day only, else `bad_args`) | overrides: placeholder day at `time` (default 12:00:00) + rank seconds (never past 23:59:59) in the photos' current effective order; `how: "set"` |
+| `shift_photos` | `photos: [ids]`, `anchor: "<id in photos>"`, `date`, `time\|null` | delta = (date + time) − anchor's current effective `taken` (time null → whole days); every photo with an effective date gets `taken + delta`; `how: "shift"`, `prec: "day"` |
+| `clear_photos` | `photos: [ids]` | removes those overrides |
+
+Rules of every write:
+- Storing a rule for `(lib, folder, camera)` replaces the rule with the same triple; a rule with `camera: null`
+  also removes the folder's per-group rules; any stored rule removes the overrides of the photos it covers.
+- `camera` must be `null` or a group key that exists in that folder; `(lib, folder)` must hold album photos
+  (`clear_rule`/`clear_folder` also accept a folder that only has a rule left); ids must match `PHOTO_ID_RE` and be
+  album photos; unknown keys in the body (and in `rule`/`items`) are refused (`bad_args`). `time` may be left out
+  (null), `move` (false), `rule.only` ("all"); `move` must be a boolean.
+- After the change: `unplaced` is re-sorted with the new overlay. When `move` is true, the placed photos whose
+  effective `taken` changed are moved with `layout.move_by_date` (12.8). `date_fixes` that became empty is removed.
+- `dates_result`: `{"changed": 128, "placed_changed": 96, "moved": 96, "holes": 96, "skipped": 0}` (`changed` =
+  photos whose effective date changed; `moved`/`holes` are 0 when `move` is false).
+
+Error keys (400 unless noted): `bad_args`, `bad_date` (not a real date / wrong shape), `date_out_of_range` (a result
+would fall outside 1990..next year; nothing is stored), `no_camera_time` (shift anchor has no `taken_raw`, or
+`shift_photos` anchor has no date), `folder_not_found` (404), `photo_not_found` (404), `too_many` (limits of 12.2),
+plus the existing version conflict.
+
+**POST …/dates/preview** takes the same body (no `version`, `move` ignored) and returns, without writing:
+
+```json
+{"changed": 128, "placed_changed": 96, "prec": "day",
+ "from": {"first": "2010-01-01T00:03:12", "last": "2010-01-04T18:20:01"},
+ "to":   {"first": "2010-07-14T00:03:12", "last": "2010-07-17T18:20:01"},
+ "shift_days": 194}
+```
+
+`shift_days` is `null` for set and clear actions (for `accept`, the days of the one shift stored, else `null`;
+rounded to whole days). `prec` is the new precision shared by every changed photo, `null` when they differ or nothing
+changes. Same validation and error keys as the write; `version` and `move` may be sent and are ignored.
+
+Project view gains `"dates": {"wrong": n, "undated": n, "check": n, "fixed": n, "flagged_photos": n}` (the GET
+summary, cached with the overlay) so the editor can show the entry badge without a second request.
+
+### 12.7 Rescans, folders, ids
+
+- `rename_ids` (photo edited in place) maps `date_fixes.photos` keys and every rule's `anchor.photo`, in the project
+  and through `map_history`.
+- `_merge_scan`: overrides of photos that vanished are dropped in the same mutate; rules stay (a folder that comes
+  back keeps its fix). New photos of a folder with a rule are sorted and placed by their effective date.
+- Removing a folder (`api_folders` remove) drops the rules with that `lib` and the overrides of its photos, in the
+  same undoable mutate.
+- Undo/redo restore `date_fixes` with the layout, so "fix + move" is one step back.
+
+### 12.8 Layout, sorting, video, export
+
+- `layout.move_by_date(state, fmt, photos, ids) -> state` (pure, unit-tested): each id that is placed is taken out
+  of its cell (a two-photo cell keeps the other photo; an emptied slot stays empty, no page is re-flowed), then all
+  are inserted with the `place_by_date` rule. Overflow goes to `unplaced` as `_insert_at` already does. Returns the
+  state; the caller counts `holes` (slots left empty by the removal and still empty).
+- `layout.sort_ids` is unchanged; it sorts whatever `taken` the overlay gives. `set` rules keep the shot order
+  through the rank seconds.
+- Video (`video.py`) and its preview (`slideshow.js`): `_precision(dt, source, prec=None)` and
+  `format_date(taken, source, lang, prec=None)` use the photo's `date_prec` when it is `day|month|year` and fall back
+  to the v0.3 placeholder rule otherwise; `caption_for` passes `photo.get("date_prec")`. The client copy is
+  `datePrecision(taken, source, prec)` / `formatDate(taken, source, lang, prec)`, exported in `slideshow.js`'s
+  `__test`; `test_video.PreviewParityTest.test_caption_dates_match_video_py` runs both on `DATE_CASES` (`user`,
+  `user_folder` month and year, `user_shift`, v0.3 folder placeholders, bogus precisions).
+- `render._album_txt`: effective date; the existing uncertain mark only for `folder`/`file`; photos with a `user*`
+  source get the new word `w["corrected"]` (`(corectată)` / `(corrected)`), and month/year precision (`date_prec`) is
+  printed as `2010-07` / `2010` for any source.
+- Duplicates, thumbnails, print/screen export files: unchanged.
+
+### 12.9 UI
+
+Wording keys are listed with the Romanian text; `en` mirrors them in `i18n.js`.
+
+**Entry points**
+- Editor top bar: button `dates.open` "Date" (calendar icon) with an amber count dot = `dates.wrong + dates.undated`.
+- After a scan (wizard step c and the rescan toast), when that count > 0: `dates.scan_notice` "La {n} poze din {f}
+  foldere data lipsește sau pare greșită." + button `dates.review` "Verifică datele".
+- Lightbox caption: link `dates.fix_one` "Corectează data". The grey "dată incertă" badge on a slot opens the same.
+- Drawer selection bar (next to "Pune după dată"): `dates.fix_selection` "Schimbă data".
+
+**Dates panel** (modal, one per album; data from GET …/dates, refreshed after every action)
+- Header: `dates.title` "Datele pozelor"; `dates.intro` "Unele aparate foto n-au avut data setată. Aici o corectezi
+  doar în album: pozele de pe disc nu se modifică."
+- Top action when ≥ 1 proposal exists: `dates.accept_all` "Acceptă toate propunerile ({n})" (action `accept` with
+  every flagged group that has a proposal; confirmation line shows the total from preview).
+- One card per folder with status `wrong`, `undated`, `check`, `fixed`; `approx` and `ok` folders fold under
+  `dates.ok_folders` "{n} foldere în regulă". Card: folder name, photo count, three sample thumbs, status chip
+  (`dates.st.wrong` "dată greșită", `dates.st.undated` "fără dată", `dates.st.check` "de verificat",
+  `dates.st.fixed` "corectată", `dates.st.approx` "dată aproximativă", `dates.st.ok` "în regulă"), and per flagged
+  group one sentence built from the signal:
+  - `dates.say.reset` "{n} poze făcute cu {camera} spun {from}. Pare că aparatul nu avea data setată."
+  - `dates.say.year` / `dates.say.month` "{n} poze făcute cu {camera} spun {from}, dar folderul se numește „{folder}”."
+  - `dates.say.outlier` "{n} poze făcute cu {camera} spun {from}; celelalte poze din folder sunt din {ref}."
+  - `dates.say.impossible` "{n} poze făcute cu {camera} au o dată imposibilă ({from})."
+  - `dates.say.backwards` "Ceasul aparatului {camera} pare să se fi resetat pe parcurs. Selectează pozele și corectează-le pe bucăți."
+  - `dates.say.undated` "{n} poze nu au nicio dată."
+- Choices on a card (radio list, the proposal preselected):
+  1. `dates.use_folder` "Folosește data din numele folderului: {date}" (only with a proposal; `{date}` printed at
+     its precision). With `ask: "month"`: `dates.ask_month` "În ce lună au fost făcute?" + 12 month chips +
+     `dates.month_unknown` "Nu știu luna" (→ `set_rule` `YYYY-MM` or `YYYY`).
+  2. `dates.know_one` "Știu data unei poze" → anchor step below.
+  3. `dates.tag_folder` "Pun eu o dată pentru tot folderul" → precision switch `dates.prec.day` "Zi" /
+     `dates.prec.month` "Lună" / `dates.prec.year` "An" + date fields; with phone photos in the folder, or when
+     the folder holds dated photos next to its undated ones, a tick `dates.only_undated` "Doar pozele fără dată"
+     (→ `only`), ticked from the start on a block about undated photos in such a mixed folder.
+  4. `dates.keep` "Lasă data aparatului" (→ `keep`).
+- Before every apply, one line from preview: `dates.effect_shift` "{n} poze se mută cu {days} zile: {from} → {to}."
+  / `dates.effect_set` "{n} poze primesc data {date}." and, when `placed_changed > 0`, a ticked box `dates.move`
+  "Mută-le la locul lor în album ({m} sunt deja puse)" with hint `dates.move_hint` "Restul albumului rămâne cum
+  l-ai aranjat." Button `dates.apply` "Aplică".
+- On a `fixed` card: what was done (`dates.done_shift` "Mutate cu {days} zile", `dates.done_set` "Data pusă: {date}",
+  `dates.done_keep` "Ai păstrat data aparatului") + `dates.revert` "Revino la datele inițiale" (`clear_folder`).
+
+**Anchor step** ("Știu data unei poze"): thumbnails of the group in shot order; a click shows the photo large with
+`dates.camera_says` "Aparatul spune: {date}, {time}", a required date field `dates.real_date` "Când a fost făcută
+de fapt?", an optional time (`dates.real_time` "Ora (opțional)"), the preview line, "Aplică" (`shift_rule`).
+
+**Lightbox** "Corectează data": popover with the precision switch, date, optional time; scope radio
+`dates.scope_one` "Doar poza asta" (`set_photos`) / `dates.scope_camera` "Toate pozele din folder făcute cu același
+aparat, cu același decalaj" (`shift_rule` with this photo as anchor; hidden when the photo has no `taken_raw`).
+A corrected photo's caption shows `src.user` "dată pusă de tine", `src.user_folder` "dată pusă pentru folder",
+`src.user_shift` "data aparatului, corectată", then `dates.was` "Inițial: {date}" and `dates.revert_one`
+"Revino la data inițială" (`clear_photos`; for a rule-covered photo it opens the folder's card instead).
+
+**Selection** "Schimbă data" (drawer, ≥ 1 selected): two named modes, `dates.mode_same` "Aceeași dată pentru toate"
+(`set_photos`) and `dates.mode_shift` "Mută-le pe toate cu același decalaj" (`shift_photos`; the first selected
+photo is the anchor, shown with its current date; the user types its real date). Same preview line and move box.
+
+**Feedback**: toast `dates.done` "Am corectat data la {n} poze." with action "Anulează" (undo); when `holes > 0`:
+`dates.holes` "Au rămas {n} locuri goale." with action `dates.compact` "Strânge albumul" (existing `compact` op).
+Drawer and pages redraw from the new project view and a fresh `/photos`; month groups follow effective dates; a
+corrected photo shows a small pencil mark with title `dates.was`. Captions of coarse dates print only the month or
+the year, never an invented day; the lightbox hides the time for `user` and `user_folder`.
+
+Error texts: `err.bad_date` "Data nu e validă.", `err.date_out_of_range` "Data iese din intervalul 1990 – anul
+viitor.", `err.no_camera_time` "Poza aleasă nu are o oră a aparatului; alege alta sau pune o dată fixă.",
+`err.too_many` "Sunt prea multe poze pentru o singură corectare."
+
+### 12.10 Tests to write
+
+| File | Cases |
+|---|---|
+| `test_dates.py` | `orthodox_easter` table (2000–2030 check values above + Rusalii); `folder_hint` table-driven with every row of "Required results", the `mai`/`mar`/`an` guards, parent rule, invalid dates (`31.02.2015`), Revelion year rule; `folder_placeholder` table; `FolderTest.test_patterns` extended (root name, `24 mai 2019` → 24 May); `resolve` with `root_name`; `exif_info` (camera string cleaning, implausible raw date kept, phone flags) |
+| `test_datefix.py` (new) | grouping keys; each signal at its threshold (79 % vs 80 %, n = 4 vs 5, 17 h vs 18 h span, New Year folder not flagged, phone group never flagged); proposals 1–6; `apply`: precedence override > group rule > folder rule > raw, shift from `taken_raw` incl. a 1980 raw date, set keeps shot order via rank, implausible result left raw, identity returned when nothing applies, shared entries not mutated; re-applying a rule does not stack |
+| `test_layout.py` | `move_by_date`: moved photos land in date order, untouched pages are identical, two-photo cell keeps its partner, overflow goes to unplaced, ids not placed are ignored |
+| `test_library.py` | a `set` rule giving many same-size photos one date creates no duplicates and removes none; entries without `camera` are re-read, ids unchanged |
+| `test_project.py`, `test_folders.py` | undo of the first fix removes `date_fixes`; redo restores it; removing a folder drops its rules/overrides and undo brings them back |
+| `test_robustness.py` | photo edited in place keeps its override and a rule's anchor under the new id; vanished photo's override is dropped; rule survives a rescan and new photos land at the corrected date |
+| `test_server.py` | each action happy path; `accept` recomputes server-side and reports `skipped`; rule replaces rule and clears covered overrides; validation errors (bad date, unknown camera, foreign photo id, unknown body key, limits, version conflict); preview writes nothing and matches the write; `move` true/false; cache: a fix shows in `/photos` at once; view `dates` summary |
+| `test_render.py` | album.txt marks corrected dates and prints coarse precision |
+| `test_video.py`, `test_video_api.py` | `format_date` with `prec`; captions for the three new sources; server/preview parity for them |
+
+Test data is synthetic (generated JPEGs with crafted EXIF Make/Model/dates), never the owner's photos.
+
+### 12.11 Non-goals (v0.4)
+
+- Writing EXIF, renaming or touching any file in a photo folder; exporting corrected dates into copies.
+- A camera-model database (release years, factory defaults per brand).
+- Automatic splitting of one camera's photos into sessions; a mid-folder reset is reported (`backwards`) and fixed
+  by the user with a selection shift.
+- Reusing one camera's offset in another folder automatically.
+- Time zones, DST and hour-level clock errors.
+- Season or holiday names in captions ("vara 2012", "Crăciun 2018"); such dates print the month or the year.
+- A separate "unknown month" group in the drawer; year-only photos sit in July as in v0.3.
+- Recursive rules (a rule covers one folder, not its subfolders).
+- Age words (`1 an`, `majorat`) as dates; seasonal keyword conflicts (`mare` in January) as a signal.

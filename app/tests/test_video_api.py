@@ -105,6 +105,29 @@ class SlideshowApiTest(ServerTestBase):
                             ["timeline"]["clips"])
         self.assertIn("March", captions)
 
+    def test_timeline_captions_follow_date_fixes(self):
+        view = self.album()
+        pid = view["id"]
+        _, saved = self.api("POST", f"/api/projects/{pid}/slideshow",
+                            {"version": view["version"], "settings": {"captions": "date_folder"}})
+        ids = {p["name"]: p["id"] for p in self.api("GET", f"/api/projects/{pid}/photos")[1]["photos"]}
+        v = saved["version"]
+        for body in ({"action": "set_photos", "photos": [ids["snow.jpg"]], "date": "2019-05"},
+                     {"action": "set_rule", "rule": {"lib": "", "folder": "2024 Trip", "camera": "~DUNES",
+                                                     "kind": "set", "date": "2010", "only": "all"}},
+                     {"action": "shift_photos", "photos": [ids["beach.jpg"]], "anchor": ids["beach.jpg"],
+                      "date": "2021-02-03", "time": None}):
+            status, out = self.api("POST", f"/api/projects/{pid}/dates", dict(body, version=v))
+            self.assertEqual(status, 200, out)
+            v = out["version"]
+        clips = {c["photo"]: c["caption"] for c in self.api("GET", f"/api/projects/{pid}/slideshow")[1]
+                 ["timeline"]["clips"]}
+        self.assertEqual(clips[ids["snow.jpg"]], "mai 2019 · Winter")          # user, month
+        self.assertEqual(clips[ids["dunes.jpg"]], "2010 · 2024 Trip")          # user_folder, year
+        self.assertEqual(clips[ids["beach.jpg"]], "3 februarie 2021 · 2024 Trip")  # user_shift
+        order = [c["photo"] for c in self.api("GET", f"/api/projects/{pid}/slideshow")[1]["timeline"]["clips"]]
+        self.assertEqual(order, self.app.placed_ids(self.api("GET", f"/api/projects/{pid}")[1]["pages"]))
+
     def test_screen_album_preselects_its_screen_until_settings_are_saved(self):
         status, out = self.api("POST", "/api/formats/preview", {"standard": {
             "kind": "screen", "size_id": "screen-frame-10", "template": "1", "orientation": "landscape"}})
@@ -428,6 +451,17 @@ class LoaderTest(ServerTestBase):
         out = self.app.rename_ids(state, {"p00000000001": "p00000000009"})
         self.assertEqual(out["slideshow"], {"skip": ["p00000000009"],
                                             "durations": {"p00000000009": 3.0, "p00000000002": 2.0}})
+
+    def test_rename_ids_follows_date_fixes(self):
+        fixes = {"rules": [{"lib": "", "folder": "a", "camera": "X", "kind": "shift", "seconds": 60,
+                            "anchor": {"photo": "p00000000001", "date": "2010-07-14", "time": None}}],
+                 "photos": {"p00000000001": {"taken": "2011-01-01T12:00:00", "prec": "day", "how": "set"}}}
+        state = {"pages": [], "unplaced": [], "excluded": [], "date_fixes": fixes}
+        out = self.app.rename_ids(state, {"p00000000001": "p00000000009"})
+        self.assertEqual(out["date_fixes"]["rules"][0]["anchor"]["photo"], "p00000000009")
+        self.assertEqual(list(out["date_fixes"]["photos"]), ["p00000000009"])
+        self.assertEqual(state["date_fixes"], fixes)  # the input is not changed
+        self.assertNotIn("date_fixes", self.app.rename_ids({"pages": []}, {"p00000000001": "p00000000009"}))
 
 
 if __name__ == "__main__":

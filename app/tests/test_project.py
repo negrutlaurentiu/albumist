@@ -125,6 +125,7 @@ class CreateLoadDeleteTest(StoreTestBase):
         photos = {"p0123456789a": {"id": "p0123456789a", "rel": "2024 Trip/a.jpg"}}
         self.store.save_index(p["id"], photos)
         self.assertEqual(self.store.load_index(p["id"])["photos"], photos)
+        self.assertEqual(self.store.load_index(p["id"])["v"], 2)
 
     def test_settings_roundtrip_and_validation(self):
         self.assertEqual(self.store.get_settings(), {"lang": "ro"})
@@ -174,6 +175,20 @@ class VersionAndHistoryTest(StoreTestBase):
         self.assertEqual(self.store.history_counts(pid)[1], 0)
         with self.assertRaises(NothingToUndo):
             self.store.redo(pid, None)
+
+    def test_undo_of_the_first_date_fix_removes_it_and_redo_restores_it(self):
+        pid = self.new()["id"]
+        fixes = {"rules": [{"lib": "", "folder": "2024 Trip", "camera": None, "kind": "set", "date": "2024-07",
+                            "only": "all"}]}
+        self.store.mutate(pid, None, lambda d: d.update(date_fixes=fixes))
+        self.assertEqual(self.store.history_counts(pid), (1, 0))  # a date fix is an undoable edit
+        u = self.store.undo(pid, None)
+        self.assertNotIn("date_fixes", u)
+        self.assertNotIn("date_fixes", self.store.load(pid))
+        r = self.store.redo(pid, None)
+        self.assertEqual(r["date_fixes"], fixes)
+        self.store.mutate(pid, None, lambda d: d.pop("date_fixes") and None)  # emptied: the field goes, one more step
+        self.assertEqual(self.store.undo(pid, None)["date_fixes"], fixes)
 
     def test_undo_restores_format_sides(self):
         pid = self.new()["id"]

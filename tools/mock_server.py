@@ -20,6 +20,12 @@ built from the spec's formulas), the MP4 job (POST/GET /api/projects/<id>/video,
 POST /api/pick-save-file and GET /img/frame/<project>/<t_ms>. Shapes follow the spec; where the spec leaves a
 detail open the mock picks one and says so in a comment.
 
+v0.4 (SPEC.md section 12): photos carry camera / taken_raw / date_prec (and phone, kept internal), GET/POST
+/api/projects/<id>/dates and POST .../dates/preview with the eight actions, date_fixes as an undoable overlay on every
+photo the mock serves, and a seeded album "Poze vechi de familie" whose folders mimic the real cases (a Fuji with its
+clock never set, a folder one year off, phone photos, a New Year party that must not be flagged, scans with and
+without a date in the folder name). The folder picker hands out "Poze vechi" first, so the wizard shows them too.
+
 The format data (presets and their picker groups, capacities, standard sizes, templates, from_standard) is the app's
 own app/albumist/formats.py, imported at start-up: it is stdlib only, and the mock cannot drift from the real list.
 """
@@ -36,7 +42,7 @@ import sys
 import threading
 import time
 import webbrowser
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -58,7 +64,7 @@ STATIC_MIME = {
     ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff",
     ".json": "application/json; charset=utf-8",
 }
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 TOKEN = secrets.token_hex(32)
 LOCK = threading.RLock()
 LOOKAHEAD = 4
@@ -177,6 +183,8 @@ def validate(fmt):
 def lib_count(path):
     if "empty" in path.lower():
         return 0
+    if "poze vechi" in path.lower():
+        return sum(row[1] for row in FAMILY)
     return 180 + int(hashlib.sha1(path.encode()).hexdigest(), 16) % 520
 
 
@@ -237,10 +245,17 @@ def make_photo(rnd, root, i, when, folder_names, key=""):
         folder = f"{when:%Y} - {when:%m} - Excursie"
         taken = datetime(when.year, when.month, 15, 12, 0, 0)
     pid = "p" + hashlib.sha1(f"{root}|{i}".encode()).hexdigest()[:11]
+    camera, phone = "", False
+    if src == "exif" and name.startswith("PXL"):
+        camera, phone = "Google Pixel 7", True
+    elif src == "exif":
+        camera, phone = "Apple iPhone 13", True
     return {
         "id": pid, "rel": f"{folder}/{name}" if folder else name, "name": name, "folder": folder, "w": w, "h": h,
         "orient": "", "taken": taken.strftime("%Y-%m-%dT%H:%M:%S"), "date_source": src,
         "size": rnd.randint(900_000, 6_000_000), "mtime": when.timestamp(), "dup_of": None, "lib": key,
+        "camera": camera, "phone": phone, "taken_raw": taken.strftime("%Y-%m-%dT%H:%M:%S") if src == "exif" else None,
+        "date_prec": "month" if src == "folder" else "day",
     }
 
 
@@ -342,8 +357,9 @@ def placed_ids(pages):
     return {i for pg in pages for c in pg["slots"] if c for i in c["photos"]}
 
 
-def apply_op(prj, op, args):
-    photos, fmt = prj["photos"], prj["format"]
+def apply_op(prj, op, args, photos=None):
+    # every order the album keeps follows the effective dates (spec 12.3: the date_fixes overlay)
+    photos, fmt = (photos if photos is not None else eff(prj)), prj["format"]
     pages = copy.deepcopy(prj["pages"])
     unplaced, excluded = list(prj["unplaced"]), list(prj["excluded"])
 
@@ -537,6 +553,534 @@ def stats(prj):
             "unplaced": len(prj["unplaced"]), "cropped_heavy": heavy, "low_res": low, "sides_used": used}
 
 
+# ------------------------------------------------------------------------------------------------ dates (spec 12)
+#
+# A compact stand-in for datefix.py. Folder hints come from a small table plus the "YYYY - MM" and lone "YYYY" patterns
+# (no full parser); detection covers the signals the demo album needs (impossible, reset, year, month, outlier,
+# undated); the proposals, the overlay and the eight actions follow the spec's rules closely enough to click through.
+
+# folder, count, camera, phone, first and last camera time (None = no EXIF date), file name pattern, raw date source
+FAMILY = [
+    ("2010 Munte Rucar", 128, "FUJIFILM FinePix S2980", False, datetime(2010, 1, 1, 0, 3, 12), datetime(2010, 1, 4, 18, 20, 1), "DSCF{:04d}.JPG", "exif"),
+    ("2015 - 07 - Neptun", 46, "Canon PowerShot A480", False, datetime(2014, 7, 12, 9, 14, 3), datetime(2014, 7, 18, 19, 2, 40), "IMG_{:04d}.JPG", "exif"),
+    ("Telefon 2015", 40, "Apple iPhone 6", True, datetime(2015, 3, 8, 11, 0), datetime(2015, 11, 20, 17, 0), "IMG_{:04d}.JPG", "exif"),
+    ("Revelion 2013", 22, "Nikon COOLPIX L22", False, datetime(2012, 12, 31, 20, 10), datetime(2013, 1, 1, 2, 40), "DSCN{:04d}.JPG", "exif"),
+    ("Craciun 2005", 18, "", False, None, None, "Scan_{:03d}.jpg", "folder"),
+    ("Scanate bunici", 14, "", False, None, None, "img{:03d}.jpg", "file"),
+    ("2016 Diverse", 30, "samsung SM-G930F", True, datetime(2016, 4, 2, 10, 0), datetime(2016, 9, 28, 18, 0), "2016_{:04d}.jpg", "exif"),
+    ("2016 Diverse", 12, "Sony DSC-W310", False, datetime(2011, 3, 5, 10, 20), datetime(2011, 3, 6, 16, 0), "DSC{:05d}.JPG", "exif"),
+    ("Ziua Ioanei 24 mai 2012", 9, "Kodak EasyShare C140", False, datetime(1980, 1, 1, 0, 0, 8), datetime(1980, 1, 1, 3, 12), "100_{:04d}.JPG", "exif"),
+    ("Botez Matei 2014", 4, "OLYMPUS FE-20", False, datetime(2014, 1, 2, 8, 0), datetime(2014, 1, 3, 4, 30), "P{:07d}.JPG", "exif"),
+]
+HINT_TABLE = {   # folder name (lower case) -> start, end, precision, label: what dates.folder_hint gives these names
+    "revelion 2013": ("2012-12-31", "2013-01-01", "days", "Revelion"),
+    "craciun 2005": ("2005-12-24", "2005-12-26", "days", "Craciun"),
+    "ziua ioanei 24 mai 2012": ("2012-05-24", "2012-05-24", "day", "Ziua Ioanei"),
+}
+DAY = 86400
+
+
+def _iso(d):
+    return d.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _dt(s):
+    return datetime.fromisoformat(s) if s else None
+
+
+def _rng(dates):
+    dates = sorted(d for d in dates if d)
+    return {"first": _iso(dates[0]), "last": _iso(dates[-1])} if dates else None
+
+
+def plausible(d):
+    return 1990 <= d.year <= datetime.now().year + 1
+
+
+def mock_hint(lib_name, folder):
+    """The deepest folder name that says a date (the picked folder's own name counts, spec 12.4)."""
+    parts = [lib_name] + [p for p in folder.split("/") if p]
+    for part in reversed(parts):
+        low = part.lower()
+        if low in HINT_TABLE:
+            s, e, prec, label = HINT_TABLE[low]
+            return {"start": s, "end": e, "precision": prec, "label": label, "from": part}
+        m = re.match(r"^(\d{4})\s*-\s*(\d{2})\b\s*-?\s*(.*)$", part)
+        if m and 1 <= int(m.group(2)) <= 12:
+            y, mo = int(m.group(1)), int(m.group(2))
+            last = (date(y + mo // 12, mo % 12 + 1, 1) - timedelta(days=1)).day
+            return {"start": f"{y}-{mo:02d}-01", "end": f"{y}-{mo:02d}-{last:02d}", "precision": "month",
+                    "label": m.group(3).strip(), "from": part}
+        m = re.search(r"\b(199\d|20\d\d)\b", part)
+        if m:
+            y = int(m.group(1))
+            return {"start": f"{y}-01-01", "end": f"{y}-12-31", "precision": "year",
+                    "label": part.replace(m.group(1), "").strip(" -"), "from": part}
+    return None
+
+
+def gen_family(root, key=""):
+    """The owner's real cases, synthetic: see FAMILY."""
+    out = []
+    k = 0
+    for folder, n, camera, phone, first, last, pattern, src in FAMILY:
+        hint = mock_hint("Poze vechi", folder)
+        for j in range(n):
+            k += 1
+            name = pattern.format(j + 1)
+            when = first + (last - first) * (j / max(1, n - 1)) if first else None
+            raw = _iso(when) if when else None
+            source, prec = src, "day"
+            if src == "folder":   # no EXIF date: the folder's date at scan time (days -> middle day, month precision)
+                hs, he = date.fromisoformat(hint["start"]), date.fromisoformat(hint["end"])
+                taken = _iso(datetime.combine(hs + (he - hs) // 2, datetime.min.time()).replace(hour=12))
+                prec = "month"
+            elif src == "file":   # no date anywhere: the file's own date (when it was scanned)
+                taken = _iso(datetime(2019, 3, 2, 18, 0) + timedelta(minutes=3 * j))
+            elif when and not plausible(when) and hint:   # an impossible camera date: the folder's day instead
+                taken = _iso(datetime.combine(date.fromisoformat(hint["start"]), datetime.min.time()).replace(hour=12))
+                source = "folder"
+            else:
+                taken = raw
+            pid = "p" + hashlib.sha1(f"{root}|fam|{k}".encode()).hexdigest()[:11]
+            w, h = (3000, 4000) if (k % 5 == 0) else (4000, 3000)
+            out.append({
+                "id": pid, "rel": f"{folder}/{name}", "name": name, "folder": folder, "w": w, "h": h, "orient": "",
+                "taken": taken, "date_source": source,
+                "size": 1_200_000 + 7919 * k, "mtime": datetime(2019, 3, 2).timestamp() + k, "dup_of": None, "lib": key,
+                "camera": camera, "phone": phone, "taken_raw": raw, "date_prec": prec,
+            })
+    for p in out:
+        p["orient"] = photo_orient(p)
+    return out
+
+
+def library_photos(path, key):
+    if "poze vechi" in path.lower():
+        return gen_family(path, key)
+    return gen_library(path, lib_count(path), key=key)
+
+
+def group_key(p):
+    """Spec 12.5: the camera, else "~" + the leading letters of the file name (DSCF0012 -> ~DSCF), else "~"."""
+    if p.get("camera"):
+        return p["camera"]
+    stem = p["name"].rsplit(".", 1)[0] if "." in p["name"] else p["name"]
+    m = re.match(r"[A-Za-z_]+", stem)
+    return "~" + (m.group(0).upper()[:8] if m else "")
+
+
+def group_label(key):
+    if key.startswith("~"):
+        return f"Poze {key[1:]}" if len(key) > 1 else ""
+    return key.split(" ", 1)[1] if " " in key else key
+
+
+def _placeholder(spec):
+    if re.fullmatch(r"\d{4}", spec):
+        return datetime(int(spec), 7, 1, 12), "year"
+    if re.fullmatch(r"\d{4}-\d{2}", spec):
+        return datetime(int(spec[:4]), int(spec[5:]), 15, 12), "month"
+    return datetime.fromisoformat(spec + "T12:00:00"), "day"
+
+
+def _corrected(p, taken, prec, source):
+    q = dict(p)
+    q.update(taken=taken, date_prec=prec, date_source=source, taken_orig=p.get("taken"),
+             source_orig=p.get("date_source"), prec_orig=p.get("date_prec") or "day")
+    return q
+
+
+def apply_fixes(photos, fixes):
+    """datefix.apply: override > group rule > folder rule > raw; corrected entries are copies."""
+    if not fixes:
+        return photos
+    rules = {(r["lib"], r["folder"], r.get("camera")): r for r in fixes.get("rules") or []}
+    over = fixes.get("photos") or {}
+    out = dict(photos)
+    sets = {}
+    for pid, p in photos.items():
+        o = over.get(pid)
+        if o:
+            out[pid] = _corrected(p, o["taken"], o["prec"], "user" if o["how"] == "set" else "user_shift")
+            continue
+        lib, folder = p.get("lib", ""), p.get("folder", "")
+        r = rules.get((lib, folder, group_key(p))) or rules.get((lib, folder, None))
+        if not r or r["kind"] == "keep":
+            continue
+        if r["kind"] == "shift":
+            if p.get("taken_raw"):
+                d = _dt(p["taken_raw"]) + timedelta(seconds=r["seconds"])
+                if plausible(d):
+                    out[pid] = _corrected(p, _iso(d), "day", "user_shift")
+        elif r.get("only") != "undated" or p.get("date_source") in ("file", None):
+            sets.setdefault(id(r), (r, []))[1].append(p)
+    for r, ps in sets.values():
+        base, prec = _placeholder(r["date"])
+        for rank, p in enumerate(sorted(ps, key=lambda q: (q.get("taken") or "9999", q["rel"]))):
+            out[p["id"]] = _corrected(p, _iso(base + timedelta(seconds=min(rank, 43199))), prec, "user_folder")
+    return out
+
+
+def eff(prj):
+    return apply_fixes(prj["photos"], prj.get("date_fixes"))
+
+
+def _outside_days(d, lo, hi):
+    dd = d.date()
+    return (lo - dd).days if dd < lo else (dd - hi).days if dd > hi else 0
+
+
+def _near_new_year(hint):
+    lo, hi = date.fromisoformat(hint["start"]), date.fromisoformat(hint["end"])
+    d = lo
+    while d <= hi and (d - lo).days < 400:
+        if (d.month == 12 and d.day >= 15) or (d.month == 1 and d.day <= 15):
+            return True
+        d += timedelta(days=1)
+    return False
+
+
+def _propose(signals, clock, hint, trusted):
+    def shift(seconds, why):
+        seconds = int(seconds)
+        if not seconds:
+            return None
+        return {"kind": "shift", "seconds": seconds, "why": why,
+                "to": {"first": _iso(clock[0] + timedelta(seconds=seconds)), "last": _iso(clock[-1] + timedelta(seconds=seconds))}}
+    if not clock:
+        return None, "date"
+    if "outlier" in signals and trusted:
+        days = round((trusted[len(trusted) // 2] - clock[len(clock) // 2]).total_seconds() / DAY)
+        return shift(days * DAY, "other_photos"), None
+    if hint and hint["precision"] in ("day", "days"):
+        target = datetime.combine(date.fromisoformat(hint["start"]), clock[0].time())
+        return shift((target - clock[0]).total_seconds(), "folder_day"), None
+    if hint and "year" in signals and "reset" not in signals:
+        hs, he = date.fromisoformat(hint["start"]), date.fromisoformat(hint["end"])
+        if hint["precision"] == "year" or hs.month <= clock[0].month <= he.month:
+            d0 = clock[0]
+            target = d0.replace(year=hs.year, day=28 if (d0.month, d0.day) == (2, 29) else d0.day)
+            return shift((target - d0).total_seconds(), "folder_year"), None
+    if hint and hint["precision"] == "month":
+        return {"kind": "set", "date": hint["start"][:7], "only": "all", "why": "folder_month"}, None
+    if hint and hint["precision"] in ("season", "years") and {"reset", "impossible"} & set(signals):
+        return {"kind": "set", "date": hint["start"][:4], "only": "all", "why": "folder_year_only"}, None
+    return None, ("month" if hint and hint["precision"] == "year" and "reset" in signals else "date")
+
+
+def detect_folder(lib, folder, ps, lib_name, rules, over, effective):
+    hint = mock_hint(lib_name, folder)
+    groups = {}
+    for p in ps:
+        groups.setdefault(group_key(p), []).append(p)
+    gtrusted = {k: sum(1 for p in g if p.get("phone")) >= 0.8 * len(g) for k, g in groups.items()}
+    trusted = sorted(_dt(p.get("taken_raw") or p["taken"]) for p in ps
+                     if gtrusted[group_key(p)] or p["date_source"] in ("sidecar", "filename"))
+    ref = (trusted[int(0.1 * (len(trusted) - 1))], trusted[round(0.9 * (len(trusted) - 1))]) if len(trusted) >= 5 else None
+    folder_rule = rules.get((lib, folder, None))
+    now = datetime.now()
+    out = []
+    for key in sorted(groups, key=lambda k: (-len(groups[k]), k)):
+        gp = groups[key]
+        clock = sorted(_dt(p["taken_raw"]) for p in gp if p.get("taken_raw"))
+        n = len(clock)
+        signals = []
+        if not gtrusted[key] and n:
+            if sum(1 for d in clock if d.year < 1990 or d > now + timedelta(days=1)) >= 0.5 * n:
+                signals.append("impossible")
+            span = clock[-1] - clock[0]
+            party = hint is not None and hint["precision"] != "year" and _near_new_year(hint)
+            if clock[0].month == 1 and clock[0].day <= 3 and timedelta(hours=18) <= span <= timedelta(days=60) and not party:
+                signals.append("reset")
+            if hint:
+                hs, he = date.fromisoformat(hint["start"]), date.fromisoformat(hint["end"])
+                if sum(1 for d in clock if not hs.year <= d.year <= he.year) >= 0.8 * n:
+                    signals.append("year")
+                if hint["precision"] in ("day", "days", "month", "season") and \
+                        sum(1 for d in clock if _outside_days(d, hs, he) > 31) >= 0.8 * n:
+                    signals.append("month")
+            if ref and sum(1 for d in clock if _outside_days(d, ref[0].date(), ref[1].date()) > 31) >= 0.8 * n:
+                signals.append("outlier")
+        rule = rules.get((lib, folder, key))
+        covered = bool(rule or folder_rule)
+        conf = proposal = ask = None
+        if signals and not covered:
+            strong = {"year", "month", "outlier"} & set(signals)
+            conf = "certain" if "impossible" in signals or ("reset" in signals and strong) else "likely" if n >= 5 else "possible"
+            proposal, ask = _propose(signals, clock, hint, trusted)
+        # like datefix: undated photos nothing covers ask for a date; a fixed group keeps its raw signals but has no
+        # confidence, proposal or ask
+        undated = [p for p in gp if p["date_source"] in ("file", None)] if not covered else []
+        if undated and ask is None and proposal is None:
+            ask = "date"
+        out.append({
+            "camera": key, "label": group_label(key), "photos": len(gp), "clock_photos": n, "trusted": gtrusted[key],
+            "raw": _rng(clock), "signals": signals, "confidence": conf, "proposal": proposal, "ask": ask,
+            "rule": copy.deepcopy(rule), "undated": len(undated),
+            "sample": [p["id"] for p in sorted(gp, key=lambda q: (q.get("taken_raw") or q["taken"], q["rel"]))[:3]],
+            "ref": _rng(ref) if ref else None,
+        })
+    confs = [g["confidence"] for g in out if g["confidence"]]
+    undated = [p for p in ps if p["date_source"] in ("file", None) and not (folder_rule or rules.get((lib, folder, group_key(p))))]
+    n_over = sum(1 for p in ps if p["id"] in over)
+    has_rules = any(r[0] == lib and r[1] == folder for r in rules)
+    if any(c in ("certain", "likely") for c in confs):
+        status = "wrong"
+    elif undated:
+        status = "undated"
+    elif "possible" in confs:
+        status = "check"
+    elif has_rules or n_over:
+        status = "fixed"
+    elif all(p["date_source"] == "folder" for p in ps):
+        status = "approx"
+    else:
+        status = "ok"
+    return {
+        "lib": lib, "folder": folder, "name": lib_name if not folder else f"{lib_name} › {folder}", "photos": len(ps),
+        "status": status, "now": _rng(_dt(effective[p["id"]]["taken"]) for p in ps), "hint": hint,
+        "rule": copy.deepcopy(folder_rule), "overrides": n_over, "groups": out,
+    }
+
+
+def dates_model(prj):
+    """GET /api/projects/<id>/dates (spec 12.6)."""
+    raw = {i: p for i, p in current_photos(prj).items() if not p["dup_of"]}
+    fixes = prj.get("date_fixes") or {}
+    rules = {(r["lib"], r["folder"], r.get("camera")): r for r in fixes.get("rules") or []}
+    over = fixes.get("photos") or {}
+    effective = apply_fixes(raw, fixes)
+    names = {lb["key"]: lb["path"].rstrip("/").split("/")[-1] for lb in prj["libraries"]}
+    by = {}
+    for p in raw.values():
+        by.setdefault((p.get("lib", ""), p.get("folder", "")), []).append(p)
+    folders = [detect_folder(lib, folder, ps, names.get(lib, ""), rules, over, effective) for (lib, folder), ps in by.items()]
+    order = {s: k for k, s in enumerate(("wrong", "undated", "check", "approx", "fixed", "ok"))}
+    folders.sort(key=lambda f: (order[f["status"]], f["name"].lower()))
+    flagged = 0   # like datefix: photos of certain/likely groups + undated photos nothing covers
+    for f in folders:
+        flagged += sum(g["photos"] if g["confidence"] in ("certain", "likely") else g["undated"] for g in f["groups"])
+    summary = {s: sum(1 for f in folders if f["status"] == s) for s in ("wrong", "undated", "check", "fixed")}
+    summary["flagged_photos"] = flagged
+    return {"needs_rescan": any("camera" not in p for p in raw.values()), "summary": summary, "folders": folders}
+
+
+DATE_ACTIONS = {
+    "accept": ({"items"}, set()), "set_rule": ({"rule"}, set()),
+    "shift_rule": ({"lib", "folder", "camera", "anchor", "date"}, {"time"}),
+    "clear_rule": ({"lib", "folder", "camera"}, set()), "clear_folder": ({"lib", "folder"}, set()),
+    "set_photos": ({"photos", "date"}, {"time"}), "shift_photos": ({"photos", "anchor", "date"}, {"time"}),
+    "clear_photos": ({"photos"}, set()),
+}
+
+
+def _date_spec(v, day_only=False):
+    if not isinstance(v, str) or not re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", v) or (day_only and len(v) != 10):
+        raise ApiErr(400, "bad_date", "date: YYYY, YYYY-MM or YYYY-MM-DD")
+    try:
+        date.fromisoformat(v if len(v) == 10 else (v + "-01" if len(v) == 7 else v + "-01-01"))
+    except ValueError:
+        raise ApiErr(400, "bad_date", "date: not a real date") from None
+    if not 1990 <= int(v[:4]) <= datetime.now().year + 1:
+        raise ApiErr(400, "date_out_of_range", "date: outside 1990..next year")
+    return v
+
+
+def _time(v):
+    if v is None:
+        return None
+    if not isinstance(v, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+        raise ApiErr(400, "bad_date", "time: HH:MM")
+    return v
+
+
+def move_by_date(prj, pages, unplaced, photos, ids):
+    """layout.move_by_date: the moved photos leave their cells (an emptied slot stays empty), then go in by date."""
+    ids = set(ids)
+    emptied = []
+    for pi, pg in enumerate(pages):
+        for s, c in enumerate(pg["slots"]):
+            if c and ids & set(c["photos"]):
+                c["photos"] = [i for i in c["photos"] if i not in ids]
+                if not c["photos"]:
+                    pg["slots"][s] = None
+                    emptied.append((pi, s))
+    tmp = {"format": prj["format"], "pages": pages, "unplaced": list(unplaced) + sorted(ids), "excluded": prj["excluded"]}
+    pages, unplaced, _, _ = apply_op(tmp, "place_by_date", {"photos": sort_ids(photos, ids)}, photos=photos)
+    on_pages = placed_ids(pages)
+    return pages, unplaced, sum(1 for i in ids if i in on_pages), sum(1 for p, s in emptied if pages[p]["slots"][s] is None)
+
+
+def dates_change(prj, body, write):
+    """POST /api/projects/<id>/dates (write) and .../dates/preview (spec 12.6)."""
+    action = body.get("action")
+    if action not in DATE_ACTIONS:
+        raise ApiErr(400, "bad_args", "action: unknown")
+    need, optional = DATE_ACTIONS[action]
+    allowed = need | optional | {"action", "move"} | ({"version"} if write else set())
+    if set(body) - allowed or need - set(body):
+        raise ApiErr(400, "bad_args", f"{action}: fields {sorted(need)}")
+    raw = {i: p for i, p in current_photos(prj).items() if not p["dup_of"]}
+    fixes = copy.deepcopy(prj.get("date_fixes") or {})
+    fixes.setdefault("rules", [])
+    fixes.setdefault("photos", {})
+    before = apply_fixes(raw, prj.get("date_fixes"))
+    folders = {(p.get("lib", ""), p.get("folder", "")) for p in raw.values()}
+
+    def where(d):
+        lib, folder = d.get("lib"), d.get("folder")
+        if not isinstance(lib, str) or not isinstance(folder, str):
+            raise ApiErr(400, "bad_args", "lib/folder: strings")
+        if (lib, folder) not in folders:
+            raise ApiErr(404, "folder_not_found", "folder: no album photos there")
+        return lib, folder
+
+    def camera_of(lib, folder, cam):
+        if cam is not None and (not isinstance(cam, str) or cam not in {group_key(p) for p in raw.values()
+                                                                        if (p.get("lib", ""), p.get("folder", "")) == (lib, folder)}):
+            raise ApiErr(400, "bad_args", "camera: not a group of that folder")
+        return cam
+
+    def ids_of(v):
+        if not isinstance(v, list) or not 1 <= len(v) <= 20000:
+            raise ApiErr(400, "too_many" if isinstance(v, list) and v else "bad_args", "photos: 1..20000 ids")
+        for i in v:
+            if not isinstance(i, str) or not re.fullmatch(r"p[0-9a-f]{11}", i):
+                raise ApiErr(400, "bad_args", "photos: bad id")
+            if i not in raw:
+                raise ApiErr(404, "photo_not_found", "photos: not in the album")
+        return list(dict.fromkeys(v))
+
+    def store(rule):
+        key = (rule["lib"], rule["folder"], rule["camera"])
+        fixes["rules"] = [r for r in fixes["rules"] if (r["lib"], r["folder"], r.get("camera")) != key
+                          and not (rule["camera"] is None and (r["lib"], r["folder"]) == key[:2])] + [rule]
+        for pid, p in raw.items():
+            if (p.get("lib", ""), p.get("folder", "")) == key[:2] and (rule["camera"] is None or group_key(p) == rule["camera"]):
+                fixes["photos"].pop(pid, None)
+
+    shift_days, skipped = None, 0
+    if action == "accept":
+        items = body.get("items")
+        if not isinstance(items, list) or not 1 <= len(items) <= 200:
+            raise ApiErr(400, "bad_args", "items: 1..200")
+        groups = {(f["lib"], f["folder"], g["camera"]): g for f in dates_model(prj)["folders"] for g in f["groups"]}
+        days = []
+        for it in items:
+            if not isinstance(it, dict) or set(it) != {"lib", "folder", "camera"}:
+                raise ApiErr(400, "bad_args", "items: {lib, folder, camera}")
+            lib, folder = where(it)
+            g = groups.get((lib, folder, camera_of(lib, folder, it["camera"])))
+            if not g or not g["proposal"]:
+                skipped += 1
+                continue
+            rule = {"lib": lib, "folder": folder, "camera": it["camera"],
+                    **{k: v for k, v in g["proposal"].items() if k not in ("why", "to")}}
+            if rule["kind"] == "shift":
+                rule["anchor"] = None
+                days.append(round(rule["seconds"] / DAY))
+            store(rule)
+        shift_days = days[0] if len(days) == 1 and len(items) == 1 else None
+    elif action == "set_rule":
+        r = body.get("rule")
+        if not isinstance(r, dict) or r.get("kind") not in ("set", "keep") or \
+                set(r) != ({"lib", "folder", "camera", "kind", "date", "only"} if r.get("kind") == "set" else {"lib", "folder", "camera", "kind"}):
+            raise ApiErr(400, "bad_args", "rule: set {date, only} or keep")
+        lib, folder = where(r)
+        rule = {"lib": lib, "folder": folder, "camera": camera_of(lib, folder, r["camera"]), "kind": r["kind"]}
+        if r["kind"] == "set":
+            if r["only"] not in ("all", "undated"):
+                raise ApiErr(400, "bad_args", "only: all or undated")
+            rule.update(date=_date_spec(r["date"]), only=r["only"])
+        store(rule)
+    elif action == "shift_rule":
+        lib, folder = where(body)
+        cam = camera_of(lib, folder, body["camera"])
+        a = raw.get(body["anchor"]) if isinstance(body["anchor"], str) else None
+        if not a or (a.get("lib", ""), a.get("folder", "")) != (lib, folder) or (cam is not None and group_key(a) != cam):
+            raise ApiErr(404, "photo_not_found", "anchor: not a photo of that group")
+        if not a.get("taken_raw"):
+            raise ApiErr(400, "no_camera_time", "anchor: no camera time")
+        spec, tm = _date_spec(body["date"], day_only=True), _time(body.get("time"))
+        rawd = _dt(a["taken_raw"])
+        target = datetime.fromisoformat(f"{spec}T{tm}:00") if tm else datetime.combine(date.fromisoformat(spec), rawd.time())
+        seconds = int((target - rawd).total_seconds())
+        if not plausible(target) or abs(seconds) > 60 * 366 * DAY:
+            raise ApiErr(400, "date_out_of_range", "shift: result outside 1990..next year")
+        if seconds:   # the same date as the camera's: the preview says "nothing changes", a write is refused
+            store({"lib": lib, "folder": folder, "camera": cam, "kind": "shift", "seconds": seconds,
+                   "anchor": {"photo": a["id"], "date": spec, "time": tm}})
+        elif write:
+            raise ApiErr(400, "bad_args", "shift: zero")
+        shift_days = round(seconds / DAY)
+    elif action == "clear_rule":
+        lib, folder = where(body)
+        key = (lib, folder, body["camera"])
+        fixes["rules"] = [r for r in fixes["rules"] if (r["lib"], r["folder"], r.get("camera")) != key]
+    elif action == "clear_folder":
+        lib, folder = where(body)
+        fixes["rules"] = [r for r in fixes["rules"] if (r["lib"], r["folder"]) != (lib, folder)]
+        for pid, p in raw.items():
+            if (p.get("lib", ""), p.get("folder", "")) == (lib, folder):
+                fixes["photos"].pop(pid, None)
+    elif action == "set_photos":
+        ids = ids_of(body["photos"])
+        spec, tm = _date_spec(body["date"]), _time(body.get("time"))
+        if tm and len(spec) != 10:
+            raise ApiErr(400, "bad_args", "time: only with a day")
+        base, prec = _placeholder(spec)
+        if tm:
+            base = base.replace(hour=int(tm[:2]), minute=int(tm[3:]))
+        for rank, pid in enumerate(sort_ids(before, ids)):
+            fixes["photos"][pid] = {"taken": _iso(base + timedelta(seconds=min(rank, 43199))), "prec": prec, "how": "set"}
+    elif action == "shift_photos":
+        ids = ids_of(body["photos"])
+        if body["anchor"] not in ids:
+            raise ApiErr(400, "bad_args", "anchor: one of the photos")
+        a = before[body["anchor"]]
+        if not a.get("taken"):
+            raise ApiErr(400, "no_camera_time", "anchor: no date")
+        spec, tm = _date_spec(body["date"], day_only=True), _time(body.get("time"))
+        ad = _dt(a["taken"])
+        target = datetime.fromisoformat(f"{spec}T{tm}:00") if tm else datetime.combine(date.fromisoformat(spec), ad.time())
+        delta = target - ad
+        for pid in ids:
+            if before[pid].get("taken"):
+                d = _dt(before[pid]["taken"]) + delta
+                if not plausible(d):
+                    raise ApiErr(400, "date_out_of_range", "shift: a result falls outside 1990..next year")
+                fixes["photos"][pid] = {"taken": _iso(d), "prec": "day", "how": "shift"}
+        shift_days = round(delta.total_seconds() / DAY)
+    elif action == "clear_photos":
+        for pid in ids_of(body["photos"]):
+            fixes["photos"].pop(pid, None)
+    if len(fixes["rules"]) > 400 or len(fixes["photos"]) > 20000:
+        raise ApiErr(400, "too_many", "date_fixes: limits")
+
+    after = apply_fixes(raw, fixes)
+    changed = [i for i in raw if before[i].get("taken") != after[i].get("taken")]
+    placed = placed_ids(prj["pages"])
+    placed_changed = [i for i in changed if i in placed]
+    precs = {after[i].get("date_prec") or "day" for i in changed}
+    summary = {"changed": len(changed), "placed_changed": len(placed_changed),
+               "prec": precs.pop() if len(precs) == 1 else "day",
+               "from": _rng(_dt(before[i]["taken"]) for i in changed), "to": _rng(_dt(after[i]["taken"]) for i in changed),
+               "shift_days": shift_days}
+    if not write:
+        return 200, summary
+    out = {k: v for k, v in fixes.items() if v} or None
+    pages, unplaced = copy.deepcopy(prj["pages"]), list(prj["unplaced"])
+    moved = holes = 0
+    if body.get("move") is True and placed_changed:
+        pages, unplaced, moved, holes = move_by_date(prj, pages, unplaced, after, placed_changed)
+    commit(prj, pages, sort_ids(after, set(unplaced)), list(prj["excluded"]), prj["format"], date_fixes=out)
+    view = project_view(prj)
+    view["dates_result"] = {"changed": len(changed), "placed_changed": len(placed_changed), "moved": moved,
+                            "holes": holes, "skipped": skipped}
+    return 200, view
+
+
 # ------------------------------------------------------------------------------------------------ store
 
 STATE = {"lang": "ro", "picker": "native", "projects": {}, "pick_n": 0}
@@ -548,12 +1092,13 @@ def now_iso():
 
 def snapshot(prj):
     return copy.deepcopy({"pages": prj["pages"], "unplaced": prj["unplaced"], "excluded": prj["excluded"],
-                          "format": prj["format"], "libraries": prj["libraries"], "slideshow": prj["slideshow"]})
+                          "format": prj["format"], "libraries": prj["libraries"], "slideshow": prj["slideshow"],
+                          "date_fixes": prj.get("date_fixes")})
 
 
 def restore(prj, snap):
-    for k in ("pages", "unplaced", "excluded", "format", "libraries", "slideshow"):
-        prj[k] = snap[k]
+    for k in ("pages", "unplaced", "excluded", "format", "libraries", "slideshow", "date_fixes"):
+        prj[k] = snap.get(k)
 
 
 def commit(prj, pages, unplaced, excluded, fmt, **more):
@@ -593,6 +1138,11 @@ def project_view(prj):
     out["can_undo"] = bool(prj["history"])
     out["can_redo"] = bool(prj["redo"])
     out["export_default"] = prj["export_dir"] or f"{DEMO_HOME}/Albumist/{prj['name']}"
+    # spec 12.6: the Dates panel's summary for the editor's badge; the view is a copy of project.json, so the
+    # corrections themselves ride along (the UI notices an undo of a fix by them)
+    out["dates"] = dates_model(prj)["summary"]
+    if prj.get("date_fixes"):
+        out["date_fixes"] = copy.deepcopy(prj["date_fixes"])
     return out
 
 
@@ -615,9 +1165,9 @@ def new_project(name, libraries, fmt, instant=False, legacy=False):
     prj["pages"] = [{"slots": [None] * len(fmt["slots"])} for _ in range(fmt["sides"])]
     STATE["projects"][pid] = prj
     if instant:
-        lib = [p for lb in libs for p in gen_library(lb["path"], lib_count(lb["path"]), key=lb["key"])]
+        lib = [p for lb in libs for p in library_photos(lb["path"], lb["key"])]
         prj["photos"] = {p["id"]: p for p in lib}
-        prj["pages"], prj["unplaced"] = auto_arrange(prj["photos"], fmt, visible_ids(prj))
+        prj["pages"], prj["unplaced"] = auto_arrange(eff(prj), fmt, visible_ids(prj))
         prj["scan"] = {"state": "done", "done": len(lib), "total": len(lib)}
         prj["scans"] = 1
     else:
@@ -632,12 +1182,12 @@ def start_scan(prj, first=False, place=False, only=None):
         raise ApiErr(409, "job_running", "scan: already running")
     libs = prj["libraries"]
     if first:
-        lib = [p for lb in libs for p in gen_library(lb["path"], lib_count(lb["path"]), key=lb["key"])]
+        lib = [p for lb in libs for p in library_photos(lb["path"], lb["key"])]
     elif only is not None:
         lb = next(x for x in libs if x["key"] == only)
         known = [p for p in prj["photos"].values() if p.get("lib", "") == only]
-        fresh = known or gen_library(lb["path"], lib_count(lb["path"]) // 3, key=only,
-                                     base=datetime(2023, 9, 1, 10, 0))
+        fresh = known or (library_photos(lb["path"], only) if "poze vechi" in lb["path"].lower() else
+                          gen_library(lb["path"], lib_count(lb["path"]) // 3, key=only, base=datetime(2023, 9, 1, 10, 0)))
         lib = list(prj["photos"].values()) + ([] if known else fresh)
     else:
         extra = 5
@@ -668,9 +1218,9 @@ def start_scan(prj, first=False, place=False, only=None):
             assigned = placed_ids(prj["pages"]) | set(prj["unplaced"]) | set(prj["excluded"])
             new = [i for i, p in current_photos(prj).items() if i not in assigned and not p["dup_of"]]
             if first:
-                prj["pages"], prj["unplaced"] = auto_arrange(prj["photos"], prj["format"], visible_ids(prj))
+                prj["pages"], prj["unplaced"] = auto_arrange(eff(prj), prj["format"], visible_ids(prj))
             elif new:
-                prj["unplaced"] = sort_ids(prj["photos"], set(prj["unplaced"]) | set(new))
+                prj["unplaced"] = sort_ids(eff(prj), set(prj["unplaced"]) | set(new))
                 if place:
                     pages, unplaced, excluded, fmt = apply_op(prj, "place_by_date", {"photos": new})
                     prj["pages"], prj["unplaced"] = pages, unplaced
@@ -951,6 +1501,8 @@ def seed():
     p2["updated"] = (datetime.now().astimezone() - timedelta(hours=5)).isoformat(timespec="seconds")
     p3 = new_project("Rama din sufragerie", [f"{DEMO_HOME}/Craciun"], preset("screen-frame-1280x800-1", 100), instant=True)
     p3["updated"] = (datetime.now().astimezone() - timedelta(days=9)).isoformat(timespec="seconds")
+    p4 = new_project("Poze vechi de familie", [f"{DEMO_HOME}/Poze vechi"], preset("pockets-10x15-2v3h", 200), instant=True)
+    p4["updated"] = (datetime.now().astimezone() - timedelta(minutes=20)).isoformat(timespec="seconds")
 
 
 # ------------------------------------------------------------------------------------------------ images
@@ -1159,7 +1711,7 @@ class Handler(BaseHTTPRequestHandler):
                 # like server.album_folder_in: a folder that holds files gets an <album> folder inside it
                 desktop = DEMO_HOME.rsplit("/", 1)[0] + "/Desktop"
                 return 200, {"path": f"{desktop}/{prj['name']}" if prj else desktop}
-            names = ["Vacanta la munte 2024", "Botez Maria", "Telefon 2023-2024", "Gol (empty)"]
+            names = ["Poze vechi", "Vacanta la munte 2024", "Botez Maria", "Telefon 2023-2024", "Gol (empty)"]
             name = names[STATE["pick_n"] % len(names)]
             STATE["pick_n"] += 1
             lib = f"{DEMO_HOME}/{name}"
@@ -1204,8 +1756,11 @@ class Handler(BaseHTTPRequestHandler):
             del STATE["projects"][prj["id"]]
             return 200, {"deleted": True}
         if action == "photos" and method == "GET":
-            photos = current_photos(prj)
-            return 200, {"photos": [copy.deepcopy(photos[i]) for i in sort_ids(photos, photos)]}
+            photos = apply_fixes(current_photos(prj), prj.get("date_fixes"))
+            return 200, {"photos": [{**{k: copy.deepcopy(v) for k, v in photos[i].items() if k != "phone"},
+                                     "group": group_key(photos[i])} for i in sort_ids(photos, photos)]}
+        if action == "dates" and method == "GET":
+            return 200, dates_model(prj)
         if action == "export" and method == "GET":
             return 200, copy.deepcopy(prj["export"])
         if action == "slideshow" and method == "GET":
@@ -1215,6 +1770,8 @@ class Handler(BaseHTTPRequestHandler):
         if method != "POST":
             raise ApiErr(404, "not_found", "path: unknown")
         body = self._body()
+        if action == "dates/preview":
+            return dates_change(prj, body, write=False)
         if action == "export":
             start_export(prj, body.get("dest"))
             return 200, {"started": True}
@@ -1241,16 +1798,18 @@ class Handler(BaseHTTPRequestHandler):
             settings = validate_settings(body.get("settings"), current_photos(prj))
             commit(prj, prj["pages"], prj["unplaced"], prj["excluded"], prj["format"], slideshow=settings)
             return 200, slideshow_payload(prj)
+        elif action == "dates":
+            return dates_change(prj, body, write=True)
         elif action == "op":
             pages, unplaced, excluded, fmt = apply_op(prj, body.get("op"), body)
             commit(prj, pages, unplaced, excluded, fmt)
         elif action == "arrange":
-            pages, unplaced = auto_arrange(prj["photos"], prj["format"], visible_ids(prj))
+            pages, unplaced = auto_arrange(eff(prj), prj["format"], visible_ids(prj))
             commit(prj, pages, unplaced, list(prj["excluded"]), prj["format"])
         elif action == "format":
             fmt = validate(body.get("format"))
             if body.get("rearrange"):
-                pages, unplaced = auto_arrange(prj["photos"], fmt, visible_ids(prj))
+                pages, unplaced = auto_arrange(eff(prj), fmt, visible_ids(prj))
             else:
                 n = len(fmt["slots"])
                 cells = [c for pg in prj["pages"] for c in pg["slots"] if c] if n != len(prj["format"]["slots"]) else None
@@ -1265,7 +1824,7 @@ class Handler(BaseHTTPRequestHandler):
                     overflow = [i for c in flat for i in c["photos"]]
                 while len(pages) < fmt["sides"]:
                     pages.append({"slots": [None] * n})
-                unplaced = sort_ids(prj["photos"], set(prj["unplaced"]) | set(overflow))
+                unplaced = sort_ids(eff(prj), set(prj["unplaced"]) | set(overflow))
             commit(prj, pages, unplaced, list(prj["excluded"]), fmt)
         elif action == "rename":
             name = str(body.get("name") or "").strip()[:120]

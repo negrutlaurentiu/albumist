@@ -413,6 +413,35 @@ class FoldersApiTest(ServerTestBase):
                          (view["pages"], view["unplaced"], view["excluded"]))
         self.assertEqual(undone["libraries"][1]["photos"], 2)
 
+    def test_removing_a_folder_drops_its_date_fixes_and_undo_brings_them_back(self):
+        view = self.create_two()
+        pid, key2 = view["id"], view["libraries"][1]["key"]
+        photos = self.api("GET", f"/api/projects/{pid}/photos")[1]["photos"]
+        second = sorted(p["id"] for p in photos if p["lib"] == key2 and not p["dup_of"])
+        rules = [{"lib": key2, "folder": "", "camera": None, "kind": "set", "date": "2019-05", "only": "all"},
+                 {"lib": "", "folder": "2024 Trip", "camera": None, "kind": "keep"}]
+        v = view["version"]
+        for rule in rules:
+            status, out = self.api("POST", f"/api/projects/{pid}/dates",
+                                   {"version": v, "action": "set_rule", "rule": rule})
+            self.assertEqual(status, 200, out)
+            v = out["version"]
+        beach2 = next(p["id"] for p in photos if p["lib"] == key2 and p["name"] == "beach.jpg")
+        status, out = self.api("POST", f"/api/projects/{pid}/dates",
+                               {"version": v, "action": "set_photos", "photos": [beach2], "date": "2018"})
+        self.assertEqual(status, 200, out)
+        fixes = out["date_fixes"]
+        self.assertEqual((len(fixes["rules"]), list(fixes["photos"])), (2, [beach2]))
+        status, removed = self.api("POST", f"/api/projects/{pid}/folders", {"version": out["version"],
+                                                                             "remove": key2})
+        self.assertEqual(status, 200, removed)
+        self.assertEqual(removed["date_fixes"], {"rules": [rules[1]]})
+        status, undone = self.api("POST", f"/api/projects/{pid}/undo", {"version": removed["version"]})
+        self.assertEqual(undone["date_fixes"], fixes)
+        taken = {p["id"]: p for p in self.api("GET", f"/api/projects/{pid}/photos")[1]["photos"]}
+        self.assertEqual((taken[beach2]["taken"], taken[beach2]["date_source"]), ("2018-07-01T12:00:00", "user"))
+        self.assertTrue(second)
+
     def backup_with_copy(self):
         """A backup folder holding a byte-identical copy of the album's beach.jpg, under a folder name that sorts first
         (so the date order alone would keep the backup's copy and call the album's own one the duplicate)."""
@@ -623,6 +652,59 @@ class MigratedAlbumTest(ServerTestBase):
         _, undone = self.api("POST", f"/api/projects/{pid}/undo", {"version": after["version"]})
         self.assertNotEqual(undone["pages"], view["pages"])  # the v0.1 swap is undone
         self.assertEqual(len(undone["libraries"]), 1)
+
+
+class V03AlbumTest(ServerTestBase):
+    """An album scanned by v0.3 (index entries without camera/taken_raw/date_prec, no "v"): it opens with its layout,
+    the dates panel asks for a rescan, and the first rescan reads every photo again under the same id."""
+
+    def test_v03_index_is_read_again_once_with_the_same_ids_and_layout(self):
+        view = self.create_project()
+        pid = view["id"]
+        index = self.app.store.load_index(pid)
+        for entry in index["photos"].values():
+            for key in ("camera", "taken_raw", "phone", "date_prec"):
+                entry.pop(key, None)
+        path = self.app.store.index_path(pid)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"photos": index["photos"], "scanned": index["scanned"]}, fh)
+        self.app._forget(pid)
+        status, model = self.api("GET", f"/api/projects/{pid}/dates")
+        self.assertEqual((status, model["needs_rescan"]), (200, True))
+        status, loaded = self.api("GET", f"/api/projects/{pid}")
+        self.assertEqual(loaded["pages"], view["pages"])
+        self.api("POST", f"/api/projects/{pid}/rescan", {})
+        after = self.wait(f"/api/projects/{pid}")
+        self.assertEqual((after["scan"]["result"]["new"], after["scan"]["result"]["removed"]), (0, 0))
+        self.assertEqual(after["pages"], view["pages"])
+        fresh = self.app.store.load_index(pid)
+        self.assertEqual((fresh["v"], set(fresh["photos"])), (2, set(index["photos"])))
+        self.assertTrue(all("camera" in p and "date_prec" in p for p in fresh["photos"].values()))
+        self.assertFalse(self.api("GET", f"/api/projects/{pid}/dates")[1]["needs_rescan"])
+
+    def test_rescan_that_redates_photos_keeps_unplaced_in_date_order(self):
+        view = self.create_project()
+        pid = view["id"]
+        ids = {p["name"]: p["id"] for p in self.api("GET", f"/api/projects/{pid}/photos")[1]["photos"]}
+
+        def unplace(view, names):
+            cells = [{"page": p, "slot": s} for p, pg in enumerate(view["pages"]) for s, c in enumerate(pg["slots"])
+                     if c and c["photos"][0] in {ids[n] for n in names}]
+            return self.api("POST", f"/api/projects/{pid}/op", {"version": view["version"], "op": "unplace",
+                                                                "cells": cells})[1]
+        view = unplace(view, ["snow.jpg", "dunes.jpg"])
+        index = self.app.store.load_index(pid)
+        entry = index["photos"][ids["snow.jpg"]]
+        entry["taken"] = "2025-01-01T00:00:00"  # what an older scan said; the next scan reads the photo again
+        entry.pop("camera")
+        self.app.store.save_index(pid, index["photos"])
+        self.app._forget(pid)
+        view = unplace(view, ["beach.jpg"])  # unplaced is sorted by the dates of that time
+        self.assertEqual(view["unplaced"], [ids["beach.jpg"], ids["dunes.jpg"], ids["snow.jpg"]])
+        self.api("POST", f"/api/projects/{pid}/rescan", {})
+        after = self.wait(f"/api/projects/{pid}")
+        self.assertEqual(after["unplaced"], [ids["snow.jpg"], ids["beach.jpg"], ids["dunes.jpg"]])  # 2023-12 first
+        self.assertEqual(after["pages"], view["pages"])
 
 
 if __name__ == "__main__":

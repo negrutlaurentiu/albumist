@@ -29,8 +29,8 @@ Latest release: **[github.com/negrutlaurentiu/albumist/releases/latest](https://
 
 | System | Download | Needs |
 |---|---|---|
-| macOS | [Albumist-0.3.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
-| Windows | [Albumist-0.3.0-setup.exe](https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-setup.exe) | Windows 10 or 11, 64-bit |
+| macOS | [Albumist-0.4.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
+| Windows | [Albumist-0.4.0-setup.exe](https://github.com/negrutlaurentiu/albumist/releases/download/v0.4.0/Albumist-0.4.0-setup.exe) | Windows 10 or 11, 64-bit |
 
 The Mac build is made on GitHub's Apple silicon runner, so it runs on Apple silicon only. On an Intel Mac,
 [build it from source](#build-from-source) on that Mac.
@@ -50,6 +50,12 @@ The builds are not signed with a paid developer certificate, so the system asks 
 - **Several folders per album**, subfolders included. Add or remove folders later, in the album's settings.
 - **Dates from everything:** EXIF, Google Takeout `.json` sidecars, file names (`IMG_20240315_…`, WhatsApp,
   screenshots), dated folder names, and the file's date as a last resort. Exact duplicates are set aside.
+- **Fix wrong or missing dates (old cameras whose clock was never set):** the album's Dates panel flags folders whose
+  dates look wrong (a reset clock on 1 January, a camera a year off, photos with no date) and proposes a date from the
+  folder name: day, month, year, Christmas, New Year's Eve, Orthodox Easter, Pentecost. Accept it in one click, tag a
+  folder or a selection with a day, month or year, or fix a camera's clock by giving the real date of one photo: every
+  photo from that camera in the folder moves by the same offset. You see the effect before applying it, everything
+  is undoable, and the photo files are never changed.
 - **34 ready-made formats** from a [study of the albums sold in Romania](docs/market-research-ro-2026-12.md):
   slip-in albums, glue-in and self-adhesive albums, single prints, photobooks and screens.
 - **44 standard sizes and 12 page templates:** prints from 9×13 to 40×60 cm, A6 to A3 and US Letter, photobook
@@ -137,10 +143,10 @@ Windows 10 and 11.
 `macos-latest` and the `setup.exe` on `windows-latest`. Push a tag to publish a release:
 
 ```bash
-git tag v0.3.0 && git push origin v0.3.0    # the tag must match __version__
+git tag v0.4.0 && git push origin v0.4.0    # the tag must match __version__
 ```
 
-The workflow creates the GitHub Release "Albumist 0.3.0" and attaches both files. A manual run (workflow_dispatch)
+The workflow creates the GitHub Release "Albumist 0.4.0" and attaches both files. A manual run (workflow_dispatch)
 only keeps them as workflow artifacts.
 
 ## Run from source

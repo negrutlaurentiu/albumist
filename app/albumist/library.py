@@ -149,13 +149,16 @@ def _exif_orientation(img) -> int:
         return 1
 
 
-def _index_one(path: str, rel: str, st: os.stat_result, key: str = "") -> dict | None:
+def _index_one(path: str, rel: str, st: os.stat_result, key: str = "", root_name: str = "") -> dict | None:
+    """The index entry of one photo. `root_name` is the display name of the picked folder: its name is read as the
+    outermost folder name, so a photo directly in "2010 Munte Rucar" without any date still gets 2010."""
     try:
         with Image.open(path) as img:
             w, h = img.size
             if _exif_orientation(img) in (5, 6, 7, 8):  # stored sideways: the upright photo has w/h swapped
                 w, h = h, w
-            taken, source = dates.resolve(path, rel, img)
+            info = dates.exif_info(img)
+            taken, source, prec = dates.resolve_full(path, rel, img, root_name)
     except Exception as exc:  # corrupt, truncated header, unsupported variant, permission: skip it, keep scanning
         log.warning("skipping unreadable photo %s: %s: %s", rel, type(exc).__name__, str(exc)[:200])
         return None
@@ -174,6 +177,12 @@ def _index_one(path: str, rel: str, st: os.stat_result, key: str = "") -> dict |
         "orient": photo_orient(w, h),
         "taken": dates.iso(taken),
         "date_source": source,
+        "date_prec": prec,
+        # the camera clock's own date (even an impossible one) and the camera: what a date fix shifts and groups by
+        "taken_raw": dates.iso(info["raw"]),
+        "camera": info["camera"],
+        "camera_make": info["make"],  # the maker words "camera" starts with: the dates panel's label leaves them out
+        "phone": bool(info["phone"]),
         "size": int(st.st_size),
         "mtime": float(st.st_mtime),
         "dup_of": None,
@@ -204,7 +213,8 @@ def scan_libraries(libs, known: dict | None = None, progress=lambda done, total:
                    skip_missing: bool = False) -> dict[str, dict]:
     """id -> Photo for every readable photo in every folder of `libs` ([{"key", "path"}, ...]); each entry carries
     its folder's key in "lib". Entries of `known` whose folder, rel, size and mtime are unchanged are reused without
-    opening the file, and so are the known entries of a subfolder (or file) that could not be read this time: the
+    opening the file once they carry the camera fields (an entry of an index older than v2 is read again, once; its
+    id does not change), and so are the known entries of a subfolder (or file) that could not be read this time: the
     album keeps them until a scan really sees them gone. A folder that is missing raises FolderMissing (a
     FileNotFoundError naming its key) so a caller never mistakes an unplugged drive for an empty folder; with
     `skip_missing` its known entries are kept instead. Duplicates are marked across all folders before returning."""
@@ -230,24 +240,24 @@ def scan_libraries(libs, known: dict | None = None, progress=lambda done, total:
                 if (isinstance(old, dict) and lib_key(old) == key and isinstance(old.get("rel"), str)
                         and _under(old["rel"], unreadable)):
                     photos[pid] = dict(old, lib=key)
-        plan.append((key, root_real, files))
-    total = sum(len(files) for _, _, files in plan)
+        plan.append((key, root_real, files, folder_display_name(lib["path"])))
+    total = sum(len(files) for _, _, files, _ in plan)
     progress(0, total)
     done = 0
-    for key, _, files in plan:
+    for key, _, files, root_name in plan:
         for path, rel, st in files:
             pid = photo_id(rel, st.st_size, st.st_mtime_ns, key)
             old = known.get(pid)
             if (isinstance(old, dict) and old.get("rel") == rel and old.get("size") == st.st_size
-                    and lib_key(old) == key):
+                    and lib_key(old) == key and "camera" in old):
                 photos[pid] = dict(old, lib=key)
             else:
-                entry = _index_one(path, rel, st, key)
+                entry = _index_one(path, rel, st, key, root_name)
                 if entry is not None:
                     photos[pid] = entry
             done += 1
             progress(done, total)
-    _fingerprint_same_size({key: root_real for key, root_real, _ in plan}, photos)
+    _fingerprint_same_size({key: root_real for key, root_real, _, _ in plan}, photos)
     mark_duplicates(photos)
     return photos
 
@@ -295,7 +305,9 @@ def _fingerprint_same_size(roots: dict[str, str], photos: dict) -> None:
 
 
 def _precise(p: dict) -> bool:
-    """A taken time to the second that really came from the photo (not a folder/date-only/mtime placeholder)."""
+    """A taken time to the second that really came from the photo (not a folder/date-only/mtime placeholder).
+    Always the RAW index entry: an album's date fixes never reach duplicate detection (a folder dated by hand gives
+    many photos the same day, which must not make them copies of each other)."""
     src = p.get("date_source")
     if src in ("exif", "sidecar"):
         return True

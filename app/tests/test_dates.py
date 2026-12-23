@@ -2,7 +2,7 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime
 
 from PIL import Image
 
@@ -95,7 +95,7 @@ class FolderTest(unittest.TestCase):
         ("Trip 2019", "2019-07-01T12:00:00"),
         ("2019 - 2020", "2019-07-01T12:00:00"),
         ("2019-07-14 Party", "2019-07-14T12:00:00"),
-        ("Photos/2018/03 - Spring", "2018-07-01T12:00:00"),  # deepest part with a year wins
+        ("Photos/2018/03 - Spring", "2018-04-16T12:00:00"),  # the year of 2018, the season of "03 - Spring"
         ("2018/Iunie 2018/Day one", "2018-06-15T12:00:00"),
         ("2019 - 13 - Nope", "2019-07-01T12:00:00"),        # month 13: year only
         ("", None),
@@ -103,12 +103,146 @@ class FolderTest(unittest.TestCase):
         ("1985", None),
         (str(TOO_LATE), None),
         ("Room 12345", None),
+        ("Poze telefon 24 mai 2019", "2019-05-24T12:00:00"),  # the day in the name is kept
     ]
 
     def test_patterns(self):
         for folder, expected in self.CASES:
             with self.subTest(folder=folder):
                 self.assertEqual(dates.iso(dates.taken_from_folder(folder)), expected)
+
+    def test_root_name_is_the_outermost_folder(self):
+        for rel, root, expected in [
+            ("", "2010 Munte Rucar", "2010-07-01T12:00:00"),
+            ("Ziua 1", "2010 Munte Rucar", "2010-07-01T12:00:00"),
+            ("Iulie", "2015 Vacanta", "2015-07-15T12:00:00"),  # a month below the picked folder's year
+            ("2016 Paste", "2010 Munte Rucar", "2016-05-01T12:00:00"),  # a deeper year replaces it
+            ("", "Poze", None),
+            ("", "", None),
+        ]:
+            with self.subTest(rel=rel, root=root):
+                self.assertEqual(dates.iso(dates.taken_from_folder(rel, root)), expected)
+
+
+TODAY = date(2026, 12, 23)
+
+
+class FolderHintTest(unittest.TestCase):
+    CASES = [
+        # name, (start, end, precision, label) or None
+        ("2010 Munte Rucar", ("2010-01-01", "2010-12-31", "year", "Munte Rucar")),
+        ("2015 - 07 - Neptun", ("2015-07-01", "2015-07-31", "month", "Neptun")),
+        ("2016 Diverse alina", ("2016-01-01", "2016-12-31", "year", "Diverse alina")),
+        ("2018 - 12 Craciun Revelion Bacau", ("2018-12-24", "2019-01-01", "days", "Bacau")),
+        ("Poze telefon 24 mai 2019", ("2019-05-24", "2019-05-24", "day", "Poze telefon")),
+        ("24-mai-2019", ("2019-05-24", "2019-05-24", "day", "")),
+        ("May 24, 2019", ("2019-05-24", "2019-05-24", "day", "")),
+        ("12.07.2015", ("2015-07-12", "2015-07-12", "day", "")),
+        ("2015-07-12 Botez", ("2015-07-12", "2015-07-12", "day", "Botez")),
+        ("20150712", ("2015-07-12", "2015-07-12", "day", "")),
+        ("201507", ("2015-07-01", "2015-07-31", "month", "")),
+        ("07.2015", ("2015-07-01", "2015-07-31", "month", "")),
+        ("12-18 iulie 2015 Mamaia", ("2015-07-12", "2015-07-18", "days", "Mamaia")),
+        ("iulie-august 2015", ("2015-07-01", "2015-08-31", "days", "")),
+        ("Vară 2012 mare", ("2012-06-01", "2012-08-31", "season", "mare")),
+        ("Iarna 2015-2016", ("2015-12-01", "2016-02-29", "season", "")),
+        ("Toamna 2014", ("2014-09-01", "2014-11-30", "season", "")),
+        ("Paste 2016", ("2016-04-30", "2016-05-02", "days", "")),
+        ("Paștele 2013", ("2013-05-04", "2013-05-06", "days", "")),
+        ("Florii 2019", ("2019-04-21", "2019-04-21", "day", "")),
+        ("Rusalii 2019", ("2019-06-16", "2019-06-17", "days", "")),
+        ("Revelion 2019", ("2018-12-31", "2019-01-01", "days", "")),
+        ("2018 Revelion", ("2018-12-31", "2019-01-01", "days", "")),
+        ("Revelion 2018-2019", ("2018-12-31", "2019-01-01", "days", "")),
+        ("Craciun 2005", ("2005-12-24", "2005-12-26", "days", "")),
+        ("Sf. Nicolae 2017", ("2017-12-06", "2017-12-06", "day", "")),
+        ("Ziua copilului 2016", ("2016-06-01", "2016-06-01", "day", "")),
+        ("2016 - 07 Paste", ("2016-07-01", "2016-07-31", "month", "")),  # Easter is never in July
+        ("2018-2019 Gradinita", ("2018-01-01", "2019-12-31", "years", "Gradinita")),
+        ("2018-19 Gradinita", ("2018-01-01", "2019-12-31", "years", "Gradinita")),
+        ("2018-12", ("2018-12-01", "2018-12-31", "month", "")),  # a month, not two years
+        ("Nunta Ioana 2014", ("2014-01-01", "2014-12-31", "year", "Nunta Ioana")),
+        # guards
+        ("Mai multe poze 2016", ("2016-01-01", "2016-12-31", "year", "Mai multe poze")),
+        ("Noi la mare 2015", ("2015-01-01", "2015-12-31", "year", "Noi la mare")),
+        ("Poze Mai 2016", ("2016-05-01", "2016-05-31", "month", "Poze")),
+        ("Matei 1 an 2018", ("2018-01-01", "2018-12-31", "year", "Matei 1 an")),
+        ("Ana 2 ani mai 2018", ("2018-05-01", "2018-05-31", "month", "Ana 2 ani")),
+        # the same words after the year: "more photos", "us at the seaside" are not May and November
+        ("2018 mai multe poze", ("2018-01-01", "2018-12-31", "year", "mai multe poze")),
+        ("2015 Noi la mare", ("2015-01-01", "2015-12-31", "year", "Noi la mare")),
+        ("2019 Cele mai bune", ("2019-01-01", "2019-12-31", "year", "Cele mai bune")),
+        ("2019 mai bune", ("2019-01-01", "2019-12-31", "year", "mai bune")),
+        ("2019 Mai Grecia", ("2019-05-01", "2019-05-31", "month", "Grecia")),
+        ("2015 noi", ("2015-11-01", "2015-11-30", "month", "")),
+        ("Vara2015", ("2015-06-01", "2015-08-31", "season", "")),
+        # an archive of many years is not its first year
+        ("Poze 2010-2020", None), ("Arhiva 2005 - 2015", None), ("2018-2022", None), ("Poze 2010-20", None),
+        # a camera model is not a year
+        ("Canon 2000D", None), ("Poze Canon 2000D 2019", ("2019-01-01", "2019-12-31", "year", "Poze Canon 2000D")),
+        # invalid dates fall back to what is real
+        ("31.02.2015", ("2015-02-01", "2015-02-28", "month", "31")),
+        ("2015-13-40", ("2015-01-01", "2015-12-31", "year", "13-40")),
+        ("1985 Vacanta", None),
+        (f"{TODAY.year + 2} Viitor", None),
+        # no year: no hint
+        ("Poze mare", None), ("DCIM", None), ("100FUJI", None), ("New folder (2)", None), ("Iulie", None),
+    ]
+
+    def test_table(self):
+        for name, expected in self.CASES:
+            with self.subTest(name=name):
+                hint = dates.folder_hint([name], TODAY)
+                got = hint and (hint.start.isoformat(), hint.end.isoformat(), hint.precision, hint.label)
+                self.assertEqual(got, expected)
+
+    def test_parent_rule(self):
+        for parts, expected in [
+            (["2015", "Iulie", "Neptun"], ("2015-07-01", "2015-07-31", "month", "Neptun", "2015")),
+            (["2016", "Paste"], ("2016-04-30", "2016-05-02", "days", "", "2016")),
+            (["2018", "Revelion"], ("2018-12-31", "2019-01-01", "days", "", "2018")),
+            (["Poze", "2012", "Vara"], ("2012-06-01", "2012-08-31", "season", "", "2012")),
+            (["2010 Munte Rucar", "Ziua 1"], ("2010-01-01", "2010-12-31", "year", "Munte Rucar", "2010 Munte Rucar")),
+            (["2010", "2012 Mare"], ("2012-01-01", "2012-12-31", "year", "Mare", "2012 Mare")),
+            (["Poze", "Iulie"], None),
+            (["Poze 2010-2020", "Craciun"], None),
+            (["Poze 2010-2020", "2014 Mare"], ("2014-01-01", "2014-12-31", "year", "Mare", "2014 Mare")),
+        ]:
+            with self.subTest(parts=parts):
+                hint = dates.folder_hint(parts, TODAY)
+                got = hint and (hint.start.isoformat(), hint.end.isoformat(), hint.precision, hint.label,
+                                hint.source_part)
+                self.assertEqual(got, expected)
+
+    def test_orthodox_easter(self):
+        table = {2000: (4, 30), 2001: (4, 15), 2002: (5, 5), 2003: (4, 27), 2004: (4, 11), 2005: (5, 1),
+                 2006: (4, 23), 2007: (4, 8), 2008: (4, 27), 2009: (4, 19), 2010: (4, 4), 2011: (4, 24),
+                 2012: (4, 15), 2013: (5, 5), 2014: (4, 20), 2015: (4, 12), 2016: (5, 1), 2017: (4, 16),
+                 2018: (4, 8), 2019: (4, 28), 2020: (4, 19), 2021: (5, 2), 2022: (4, 24), 2023: (4, 16),
+                 2024: (5, 5), 2025: (4, 20), 2026: (4, 12), 2027: (5, 2), 2028: (4, 16), 2029: (4, 8),
+                 2030: (4, 28)}
+        for y, (m, d) in table.items():
+            with self.subTest(year=y):
+                self.assertEqual(dates.orthodox_easter(y), date(y, m, d))
+        for y, rusalii in ((2019, "2019-06-16"), (2016, "2016-06-19"), (2024, "2024-06-23")):
+            with self.subTest(rusalii=y):
+                self.assertEqual(dates.folder_hint([f"Rusalii {y}"], TODAY).start.isoformat(), rusalii)
+
+    def test_placeholder(self):
+        for name, expected in [
+            ("24 mai 2019", ("2019-05-24T12:00:00", "day")),
+            ("2018 - 12 Craciun Revelion", ("2018-12-28T12:00:00", "month")),  # 9 days: the 5th
+            ("Paste 2016", ("2016-05-01T12:00:00", "month")),
+            ("2015 - 07", ("2015-07-15T12:00:00", "month")),
+            ("Vara 2012", ("2012-07-17T12:00:00", "year")),
+            ("Iarna 2018", ("2018-12-16T12:00:00", "year")),  # never "2019" for a folder that says 2018
+            ("Iarna 2015-2016", ("2015-12-16T12:00:00", "year")),
+            ("2010 Munte", ("2010-07-01T12:00:00", "year")),
+            ("2018-2019 Gradinita", ("2018-07-01T12:00:00", "year")),
+        ]:
+            with self.subTest(name=name):
+                taken, prec = dates.folder_placeholder(dates.folder_hint([name], TODAY))
+                self.assertEqual((dates.iso(taken), prec), expected)
 
 
 class ExifTest(unittest.TestCase):
@@ -279,6 +413,92 @@ class ResolveTest(unittest.TestCase):
     def test_without_image(self):
         path = self._file("misc/IMG_20200103_101010.jpg", _exif_bytes(original="2021:01:01 01:01:01"))
         self.assertEqual(dates.resolve(path, "misc/IMG_20200103_101010.jpg", None)[1], "filename")
+
+    def test_root_name_and_precision(self):
+        path = self._file("DSC_0004.jpg", None, datetime(2015, 5, 5, 5, 5, 5))
+        self.assertEqual(dates.resolve(path, "DSC_0004.jpg", None), (datetime(2015, 5, 5, 5, 5, 5), "file"))
+        self.assertEqual(dates.resolve(path, "DSC_0004.jpg", None, "2010 Munte Rucar"),
+                         (datetime(2010, 7, 1, 12), "folder"))
+        self.assertEqual(dates.resolve_full(path, "DSC_0004.jpg", None, "Craciun 2005"),
+                         (datetime(2005, 12, 25, 12), "folder", "month"))
+        self.assertEqual(dates.resolve_full(path, "DSC_0004.jpg", None, "Poze"),
+                         (datetime(2015, 5, 5, 5, 5, 5), "file", "day"))
+
+
+def _camera_exif(make=None, model=None, original=None, base=None, gps=False, offset=None):
+    ex = Image.Exif()
+    if make is not None:
+        ex[dates.TAG_MAKE] = make
+    if model is not None:
+        ex[dates.TAG_MODEL] = model
+    if base is not None:
+        ex[dates.TAG_DATETIME] = base
+    sub = ex.get_ifd(dates.EXIF_IFD)
+    if original is not None:
+        sub[dates.TAG_DATETIME_ORIGINAL] = original
+    if offset is not None:
+        sub[dates.TAG_OFFSET_TIME_ORIGINAL] = offset
+    if gps:
+        ex.get_ifd(dates.GPS_IFD)[0] = b"\x02\x03\x00\x00"
+    return ex.tobytes()
+
+
+class ExifInfoTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def info(self, exif):
+        path = os.path.join(self.tmp.name, "x.jpg")
+        Image.new("RGB", (16, 16)).save(path, "JPEG", **({"exif": exif} if exif else {}))
+        with Image.open(path) as img:
+            return dates.exif_info(img)
+
+    def test_camera_names(self):
+        for make, model, expected, maker in [
+            ("FUJIFILM", "FinePix S2980", "FUJIFILM FinePix S2980", "FUJIFILM"),
+            ("Canon", "Canon PowerShot A480", "Canon PowerShot A480", "Canon"),
+            ("NIKON CORPORATION", "NIKON D3200", "NIKON D3200", "NIKON"),
+            ("  OLYMPUS\x00 IMAGING  CORP. ", "E-500\x00\x00", "OLYMPUS IMAGING CORP. E-500", "OLYMPUS IMAGING CORP."),
+            ("OLYMPUS IMAGING CORP.", "FE-20", "OLYMPUS IMAGING CORP. FE-20", "OLYMPUS IMAGING CORP."),
+            ("EASTMAN KODAK COMPANY", "KODAK EASYSHARE C140", "KODAK EASYSHARE C140", "KODAK"),
+            ("Apple", "iPhone 6", "Apple iPhone 6", "Apple"),
+            ("", "Galaxy S7", "Galaxy S7", ""),
+            ("Canon", "", "Canon", ""),
+            ("", "", "", ""),
+            ("Make", "x" * 100, ("Make " + "x" * 100)[:60], "Make"),
+        ]:
+            with self.subTest(make=make, model=model):
+                info = self.info(_camera_exif(make, model))
+                self.assertEqual((info["camera"], info["make"]), (expected, maker))
+                self.assertEqual(dates.camera_name(make, model), expected)
+        self.assertEqual(self.info(None), {"raw": None, "camera": "", "make": "", "phone": False})
+
+    def test_raw_date_kept_even_when_implausible(self):
+        for kwargs, expected in [
+            ({"original": "1980:01:01 00:00:10"}, datetime(1980, 1, 1, 0, 0, 10)),
+            ({"original": "2010:01:01 00:03:12"}, datetime(2010, 1, 1, 0, 3, 12)),
+            ({"original": "0000:00:00 00:00:00", "base": "2002:01:01 00:00:00"}, datetime(2002, 1, 1)),
+            ({"original": "1850:01:01 00:00:00"}, None),
+            ({"original": "garbage"}, None),
+        ]:
+            with self.subTest(**kwargs):
+                self.assertEqual(self.info(_camera_exif(**kwargs))["raw"], expected)
+
+    def test_phone_flags(self):
+        for kwargs, phone in [
+            ({"make": "FUJIFILM", "model": "FinePix S2980"}, False),
+            ({"make": "FUJIFILM", "model": "FinePix S2980", "gps": True}, True),
+            ({"make": "Canon", "model": "Canon EOS 600D", "offset": "+02:00"}, True),
+            ({"make": "Apple", "model": "iPhone 6"}, True),
+            ({"make": "samsung", "model": "SM-G960F"}, True),
+            ({"make": "SAMSUNG", "model": "WB150F"}, False),   # a Samsung compact camera
+            ({"make": "Sony Ericsson", "model": "K800i"}, True),
+            ({"make": "LGE", "model": "Nexus 5"}, True),
+            ({}, False),
+        ]:
+            with self.subTest(**kwargs):
+                self.assertEqual(self.info(_camera_exif(**kwargs))["phone"], phone)
 
 
 if __name__ == "__main__":

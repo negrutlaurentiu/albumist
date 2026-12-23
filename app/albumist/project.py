@@ -2,7 +2,7 @@
 
 Layout of a project folder:
     project.json            the album (name, libraries, format, pages, unplaced, excluded, slideshow, version, ...)
-    index.json              the library index {"photos": {id: Photo}, "scanned": iso}
+    index.json              the library index {"v": 2, "photos": {id: Photo}, "scanned": iso}
     history/u-NNNNNN.json   undo snapshots (newest = highest number, at most HISTORY_DEPTH)
     history/r-NNNNNN.json   redo snapshots
     thumbs/<photo id>.jpg   480 px thumbnails
@@ -43,10 +43,12 @@ _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 # The parts of a project that undo/redo restore. The whole format is kept (a superset of format.sides) so undoing a
 # format change restores pages that match their slots; the folder list so removing a folder is undone with its
-# photos; the slideshow settings because they are an edit like any other.
-SNAPSHOT_KEYS = ("pages", "unplaced", "excluded", "format", "libraries", "slideshow")
+# photos; the slideshow settings and the date fixes because they are edits like any other (a date fix that moved
+# photos is undone in one step with the pages it changed).
+SNAPSHOT_KEYS = ("pages", "unplaced", "excluded", "format", "libraries", "slideshow", "date_fixes")
 # Snapshot keys whose null means "absent" (restoring it removes the field) rather than "not recorded".
-NULLABLE_SNAPSHOT_KEYS = ("slideshow",)
+NULLABLE_SNAPSHOT_KEYS = ("slideshow", "date_fixes")
+INDEX_VERSION = 2  # v2: photos carry camera, taken_raw, phone and date_prec (SPEC §12.2)
 FOLDER_KEY_RE = re.compile(r"^(?:|f[0-9a-f]{7,40})$")
 MAX_FOLDERS = 20
 
@@ -474,7 +476,7 @@ class ProjectStore:
         return index
 
     def save_index(self, pid: str, photos: dict) -> dict:
-        index = {"photos": photos, "scanned": now_iso()}
+        index = {"v": INDEX_VERSION, "photos": photos, "scanned": now_iso()}
         atomic_write_json(self.index_path(pid), index)
         return index
 

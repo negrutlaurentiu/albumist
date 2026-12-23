@@ -252,6 +252,43 @@ function normTimeline(raw) {
   return tl;
 }
 
+// Same table as video.MONTHS: a caption names the month in the album's language, whatever the system locale says.
+const MONTHS = {
+  ro: ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie',
+    'noiembrie', 'decembrie'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November',
+    'December'],
+};
+const TAKEN_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+
+/** video._precision: the photo's date_prec when it has one (spec 12.8); otherwise the v0.3 rule, where a date read
+ *  from a folder name at 12:00:00 is a placeholder: the 15th stands for a month, 1 July for a year. */
+function datePrecision(taken, source, prec) {
+  if (prec === 'day' || prec === 'month' || prec === 'year') return prec;
+  const m = TAKEN_RE.exec(typeof taken === 'string' ? taken : '');
+  if (source === 'folder' && m && +(m[4] || 0) === 12 && +(m[5] || 0) === 0 && +(m[6] || 0) === 0) {
+    if (+m[3] === 15) return 'month';
+    if (+m[2] === 7 && +m[3] === 1) return 'year';
+  }
+  return 'day';
+}
+
+/** video.format_date: '14 iulie 2024' / '14 July 2024'; 'iulie 2010' or '2010' when the date only knows the month or
+ *  the year (a caption never prints an invented day). null for a missing or unreadable date. */
+function formatDate(taken, source, lang, prec) {
+  const m = TAKEN_RE.exec(typeof taken === 'string' ? taken : '');
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
+  if (+(m[4] || 0) > 23 || +(m[5] || 0) > 59 || +(m[6] || 0) > 59) return null;
+  const month = MONTHS[lang === 'en' ? 'en' : 'ro'][mo - 1];
+  const p = datePrecision(taken, source, prec);
+  if (p === 'year') return String(y);
+  if (p === 'month') return month + ' ' + y;
+  return d + ' ' + month + ' ' + y;
+}
+
 /** Placed photos in album reading order (side, then slot, then both photos of a 2-photo slot), or by date. */
 function candidateOrder(project, photosById, order) {
   const seen = new Set(), album = [];
@@ -308,7 +345,6 @@ function devTimeline(project, photosById, s, lang) {
     title = { text: s.title.text.trim() || (project && project.name) || '', start: 0, end: s.title.seconds };
     t = s.title.seconds;
   }
-  const dateFmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
   ids.forEach((id, i) => {
     const ph = photosById.get(id);
     const d = s.durations[id] !== undefined ? s.durations[id] : s.seconds;
@@ -320,8 +356,7 @@ function devTimeline(project, photosById, s, lang) {
     const [from, to] = devRects(ph, W, H, s, id);
     let caption = null;
     if (s.captions !== 'none' && ph.taken) {
-      const d0 = new Date(ph.taken);
-      caption = Number.isNaN(d0.getTime()) ? null : dateFmt.format(d0);
+      caption = formatDate(ph.taken, ph.date_source, lang, ph.date_prec);
       if (caption && s.captions === 'date_folder' && ph.folder) caption += ' · ' + ph.folder.split('/').pop();
     }
     clips.push({ photo: id, start, end: start + d, from, to, caption, w: ph.w, h: ph.h });
@@ -2233,5 +2268,5 @@ export function mountSlideshow(root, ctx) {
 // Pure helpers, exported for tests only.
 export const __test = {
   frameState, clipRectAt, easeInOutSine, normSettings, normTimeline, devTimeline, candidateOrder, resolutionFor, albumSettings,
-  RESOLUTIONS, FPS_LIST, DEFAULTS,
+  datePrecision, formatDate, RESOLUTIONS, FPS_LIST, DEFAULTS, MONTHS,
 };

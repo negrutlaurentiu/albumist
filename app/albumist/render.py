@@ -74,11 +74,11 @@ _WORDS = {
     "ro": {"page": "Pagina", "slot": "loc", "file": "Fișier original", "date": "Data", "slot_col": "Loc",
            "format": "Format", "exported": "Exportat", "skipped": "Sărite", "low_res": "Rezoluție mică",
            "missing": "lipsește", "unreadable": "nu poate fi citită", "uncertain": "(dată incertă)",
-           "screen": "Ecran", "screen_px": "din pixelii locului de pe ecran"},
+           "corrected": "(corectată)", "screen": "Ecran", "screen_px": "din pixelii locului de pe ecran"},
     "en": {"page": "Page", "slot": "slot", "file": "Original file", "date": "Date", "slot_col": "Slot",
            "format": "Format", "exported": "Exported", "skipped": "Skipped", "low_res": "Low resolution",
            "missing": "missing", "unreadable": "unreadable", "uncertain": "(uncertain date)",
-           "screen": "Screen", "screen_px": "of the screen slot's pixels"},
+           "corrected": "(corrected)", "screen": "Screen", "screen_px": "of the screen slot's pixels"},
 }
 
 _UNSAFE_CHARS = set('<>:"/\\|?*')
@@ -417,6 +417,20 @@ def _draw_cell(canvas, rect, cell, ctx, page_no, slot_no) -> list[str]:
     return drawn
 
 
+def _txt_date(photo: dict) -> str:
+    """The photo's (effective) date as album.txt prints it: "2010-07-14 09:12:40", or only "2010-07" / "2010" when
+    the date knows no more than the month or the year (date_prec), so no day is invented."""
+    taken = photo.get("taken") or ""
+    if not isinstance(taken, str):
+        return ""
+    prec = photo.get("date_prec")
+    if prec == "year" and len(taken) >= 4:
+        return taken[:4]
+    if prec == "month" and len(taken) >= 7:
+        return taken[:7]
+    return taken.replace("T", " ")
+
+
 def _album_txt(project: dict, fmt: dict, lang: str, ctx: dict) -> str:
     w = _WORDS[lang]
     name = fmt.get("name")
@@ -429,9 +443,11 @@ def _album_txt(project: dict, fmt: dict, lang: str, ctx: dict) -> str:
              "",
              "\t".join((w["page"], w["slot_col"], w["file"], w["date"]))]
     for page_no, slot_no, photo in ctx["listing"]:
-        taken = (photo.get("taken") or "").replace("T", " ")
+        taken = _txt_date(photo)
         if taken and photo.get("date_source") in ("folder", "file"):
             taken += " " + w["uncertain"]
+        elif taken and photo.get("date_source") in ("user", "user_folder", "user_shift"):
+            taken += " " + w["corrected"]
         lines.append(f"{page_no:03d}\t{slot_no}\t{photo.get('rel') or photo.get('name') or ''}\t{taken or '-'}")
     if ctx["skipped"]:
         lines += ["", f"{w['skipped']}:"]

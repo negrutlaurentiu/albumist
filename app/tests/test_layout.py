@@ -417,6 +417,60 @@ class OpsTest(unittest.TestCase):
         self.assertOpError("bad_state", "compact", {"pages": "x"}, {})
 
 
+class MoveByDateTest(unittest.TestCase):
+    """layout.move_by_date: placed photos whose date was corrected move to their new place (SPEC §12.8)."""
+
+    def setUp(self):
+        self.fmt = fmt("LL", 4)
+        self.photos = library("LLLLLLLL")
+        self.state = state_of([[["p00"], ["p01"]], [["p02"], ["p03"]], [["p04"], ["p05"]], [None, None]])
+
+    def redate(self, pid, minutes):
+        photos = dict(self.photos)
+        photos[pid] = dict(photos[pid], taken=(T0 + timedelta(minutes=minutes)).isoformat(timespec="seconds"))
+        return photos
+
+    def test_later_date_leaves_a_hole_and_untouched_pages_stay(self):
+        before = copy.deepcopy(self.state)
+        out = layout.move_by_date(self.state, self.fmt, self.redate("p01", 10), ["p01"])
+        self.assertEqual(self.state, before)  # never mutated
+        self.assertEqual(grid(out["pages"]), [[["p00"], None], [["p02"], ["p03"]], [["p04"], ["p05"]],
+                                              [["p01"], None]])
+        self.assertEqual(out["pages"][1:3], before["pages"][1:3])
+
+    def test_earlier_date_reflows_only_from_its_new_place(self):
+        out = layout.move_by_date(self.state, self.fmt, self.redate("p05", -10), ["p05"])
+        self.assertEqual(grid(out["pages"]), [[["p05"], ["p00"]], [["p01"], ["p02"]], [["p03"], ["p04"]],
+                                              [None, None]])
+
+    def test_several_photos_land_in_date_order(self):
+        photos = self.redate("p00", 20)
+        photos["p02"] = dict(photos["p02"], taken=(T0 + timedelta(minutes=21)).isoformat(timespec="seconds"))
+        out = layout.move_by_date(self.state, self.fmt, photos, ["p02", "p00"])
+        self.assertEqual(grid(out["pages"]), [[None, ["p01"]], [None, ["p03"]], [["p04"], ["p05"]],
+                                              [["p00"], ["p02"]]])
+
+    def test_two_photo_cell_keeps_its_partner(self):
+        f2 = fmt("LL", 4, allow_two=True)
+        st = state_of([[["p00", "p01"], ["p02"]], [["p03"], None], [None, None], [None, None]])
+        out = layout.move_by_date(st, f2, self.redate("p00", 10), ["p00"])
+        self.assertEqual(grid(out["pages"])[:2], [[["p01"], ["p02"]], [["p03"], ["p00"]]])
+
+    def test_overflow_goes_to_unplaced(self):
+        st = state_of([[["p00"], ["p01"]], [["p02"], ["p03"]], [["p04"], ["p05"]], [["p06"], ["p07"]]],
+                      unplaced=["p08"])
+        photos = dict(self.photos, p08=photo("p08", "L", (T0 + timedelta(minutes=8)).isoformat()))
+        photos["p00"] = dict(photos["p00"], taken=(T0 + timedelta(minutes=30)).isoformat(timespec="seconds"))
+        out = layout.move_by_date(st, self.fmt, photos, ["p00"])
+        self.assertEqual(grid(out["pages"])[0], [None, ["p01"]])
+        self.assertEqual(out["unplaced"], ["p08", "p00"])
+
+    def test_ids_not_placed_are_ignored(self):
+        st = state_of([[["p00"], ["p01"]], [None, None], [None, None], [None, None]], unplaced=["p02"])
+        out = layout.move_by_date(st, self.fmt, self.redate("p02", -10), ["p02", "zz"])
+        self.assertEqual(out, st)
+
+
 class InvariantTest(unittest.TestCase):
     """Whatever the user does, every non-excluded, non-duplicate photo is in the album or unplaced exactly once."""
 

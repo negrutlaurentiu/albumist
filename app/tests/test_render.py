@@ -348,6 +348,33 @@ class PocketsTest(RenderCase):
             self.assertIn("Pagina\tLoc\tFișier original\tData", fh.read())
 
 
+class AlbumTxtDatesTest(RenderCase):
+    """SPEC §12.8: album.txt prints the effective date, marks a corrected one, and prints a month or a year only."""
+
+    def test_corrected_and_coarse_dates(self):
+        rows = [  # pid, date_source, date_prec, taken, expected date column (ro)
+            ("a", "exif", "day", "2024-07-14T10:22:31", "2024-07-14 10:22:31"),
+            ("b", "user_shift", "day", "2010-07-14T00:03:12", "2010-07-14 00:03:12 (corectată)"),
+            ("c", "user_folder", "month", "2010-07-15T12:00:01", "2010-07 (corectată)"),
+            ("d", "user", "year", "2010-07-01T12:00:00", "2010 (corectată)"),
+            ("e", "folder", "month", "2015-07-15T12:00:00", "2015-07 (dată incertă)"),
+            ("f", "folder", None, "2015-07-15T12:00:00", "2015-07-15 12:00:00 (dată incertă)"),  # a v0.3 index
+            ("g", "file", "day", "2021-06-01T08:00:00", "2021-06-01 08:00:00 (dată incertă)"),
+        ]
+        for pid, source, prec, taken, _ in rows:
+            self.add(pid, Image.new("RGB", (800, 1200), RED), taken=taken)
+            self.photos[pid].update(date_source=source, date_prec=prec)
+        res = self.export(pockets([PORTRAIT_SLOT]), [[cell(pid)] for pid, *_ in rows], lang="ro")
+        with open(os.path.join(res["dir"], "album.txt"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        for n, (pid, *_, expected) in enumerate(rows, 1):
+            with self.subTest(pid=pid):
+                self.assertIn(f"{n:03d}\t1\t2024 Trip/{pid.upper()}.jpg\t{expected}", lines)
+        res = self.export(pockets([PORTRAIT_SLOT]), [[cell("c")]], lang="en", dest=os.path.join(self.out_parent, "en"))
+        with open(os.path.join(res["dir"], "album.txt"), encoding="utf-8") as fh:
+            self.assertIn("001\t1\t2024 Trip/C.jpg\t2010-07 (corrected)", fh.read())
+
+
 class PhotobookTest(RenderCase):
     def fmt(self, slots, page=(200, 200), bleed=0.0):
         return {"id": "photobook-test", "name": {"ro": "Carte", "en": "Book"}, "kind": "photobook",

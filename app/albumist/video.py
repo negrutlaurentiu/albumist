@@ -249,9 +249,16 @@ def _parse_taken(taken) -> datetime | None:
         return None
 
 
-def _precision(dt: datetime, source) -> str:
-    """'day', 'month' or 'year'. A date read from a folder name is a placeholder (dates.taken_from_folder):
-    the 15th at 12:00 stands for a month, 1 July at 12:00 for a year; showing that day would be invented."""
+DATE_PRECISIONS = ("day", "month", "year")
+
+
+def _precision(dt: datetime, source, prec=None) -> str:
+    """'day', 'month' or 'year'. The photo's own date_prec when it has one (v0.4 indexes, date fixes). Without it (an
+    index from v0.3) a date read from a folder name is a placeholder (dates.taken_from_folder): the 15th at 12:00
+    stands for a month, 1 July at 12:00 for a year; showing that day would be invented. web/slideshow.js
+    (datePrecision) keeps the same rule: test_video's PreviewParityTest compares them."""
+    if prec in DATE_PRECISIONS:
+        return prec
     if source == "folder" and (dt.hour, dt.minute, dt.second) == (12, 0, 0):
         if dt.day == 15:
             return "month"
@@ -260,13 +267,14 @@ def _precision(dt: datetime, source) -> str:
     return "day"
 
 
-def format_date(taken, source, lang: str) -> str | None:
-    """'14 iulie 2024' / '14 July 2024'; 'iulie 2019' or '2019' when the date only knows the month or year."""
+def format_date(taken, source, lang: str, prec=None) -> str | None:
+    """'14 iulie 2024' / '14 July 2024'; 'iulie 2019' or '2019' when the date only knows the month or year (`prec`,
+    the photo's date_prec, or the placeholder rule of _precision)."""
     dt = _parse_taken(taken)
     if dt is None:
         return None
     month = MONTHS[_lang(lang)][dt.month - 1]
-    prec = _precision(dt, source)
+    prec = _precision(dt, source, prec)
     if prec == "year":
         return str(dt.year)
     if prec == "month":
@@ -309,7 +317,7 @@ def caption_for(photo: dict, mode: str, lang: str, lib_names: dict[str, str]) ->
     if mode == "none":
         return None
     parts = []
-    date = format_date(photo.get("taken"), photo.get("date_source"), lang)
+    date = format_date(photo.get("taken"), photo.get("date_source"), lang, photo.get("date_prec"))
     if date:
         parts.append(date)
     if mode == "date_folder":

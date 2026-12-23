@@ -604,6 +604,30 @@ OPS = {
 }
 
 
+def move_by_date(state: dict, fmt: dict, photos: dict, ids) -> dict:
+    """The state with the placed photos of `ids` moved to where their (new) dates put them: each is taken out of its
+    cell (a two-photo cell keeps its other photo; an emptied slot stays empty: no page is re-flowed for the removal),
+    then all are placed again with the place_by_date rule, which re-flows only from where each one goes in. Overflow
+    goes to unplaced. Ids that are not placed are ignored. The caller's state is never mutated."""
+    st = _copy_state(state, fmt)
+    moving = {i for i in ids if i in photos}  # an id without a date entry could not be placed again
+    removed: list[str] = []
+    for page in st["pages"]:
+        for j, cell in enumerate(page["slots"]):
+            if cell and moving.intersection(cell["photos"]):
+                removed.extend(pid for pid in cell["photos"] if pid in moving)
+                keep = [pid for pid in cell["photos"] if pid not in moving]
+                page["slots"][j] = dict(cell, photos=keep) if keep else None
+    removed = list(dict.fromkeys(removed))
+    if not removed:
+        return st
+    gone = set(removed)
+    st["unplaced"] = [i for i in st["unplaced"] if i not in gone] + removed
+    st, _ = _op_place_by_date(st, fmt, photos, {"photos": removed})
+    st["unplaced"] = _sorted_keep(photos, st["unplaced"])
+    return st
+
+
 def apply_op(op: str, state: dict, fmt: dict, photos: dict, args: dict) -> tuple[dict, dict]:
     """(new_state, new_fmt) after one edit; inputs are never mutated. new_fmt differs from fmt only in "sides",
     and only for insert_side / remove_side. Raises OpError for anything invalid."""
