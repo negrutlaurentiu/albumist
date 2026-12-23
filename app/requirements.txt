@@ -2,3 +2,4 @@ Pillow>=11
 pillow-heif>=0.20
 pywebview>=5
 av>=14
+pyobjc-framework-Photos>=13; sys_platform == "darwin"

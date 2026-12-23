@@ -18,7 +18,9 @@ Working name "Albumist". UI and site in Romanian (default) and English.
 - **No path from the client is ever used as a filesystem path**, except the library folder chosen at project creation
   (validated: exists, is a directory, readable) and an export destination folder (validated: exists or creatable, not
   inside the library folder). Photos and thumbnails are addressed by server-generated ids only.
-- **No external network calls, no telemetry.** No CDN: all JS/CSS/fonts ship with the app.
+- **No external network calls, no telemetry.** No CDN: all JS/CSS/fonts ship with the app. (One opt-in exception
+  since v0.5: the Google Photos Picker, only after the user clicks it and only when a Google client is installed,
+  §13.2.)
 - **Python 3.11+ stdlib + Pillow + pillow-heif + pywebview only** (PyInstaller for packaging). No web framework,
   no npm, no build step. Frontend is vanilla JS; build DOM with `createElement`/`textContent` (no `innerHTML` with data).
 - Code, comments, identifiers, file names in the repo: English. User-facing strings: through i18n (RO + EN).
@@ -361,6 +363,9 @@ message keys to i18n strings. Mutations are POST. Responses that change a projec
 | POST `/api/settings` | `{"lang":"ro\|en"}` | `{"lang"}` (stored in `<data>/settings.json`) |
 | GET `/img/thumb/<project>/<photo>` | | thumbnail JPEG (generated on demand if missing) |
 | GET `/img/full/<project>/<photo>` | | preview JPEG 1600 px (HEIC etc. converted) |
+
+"Add from cloud" (v0.5) adds the `/api/cloud/*` routes, `/api/projects/<id>/cloud` and the token-free Google sign-in
+callback `GET /oauth/google`: see §13.4.
 
 `op` arguments: `swap {a,b}`, `place {photos:[ids], at:{page,slot}}`, `place_by_date {photos}`, `unplace {cells}`,
 `exclude {photos}` (removes them from pages/unplaced into excluded), `include {photos}` (back to unplaced),
@@ -1091,3 +1096,272 @@ Test data is synthetic (generated JPEGs with crafted EXIF Make/Model/dates), nev
 - A separate "unknown month" group in the drawer; year-only photos sit in July as in v0.3.
 - Recursive rules (a rule covers one folder, not its subfolders).
 - Age words (`1 an`, `majorat`) as dates; seasonal keyword conflicts (`mare` in January) as a signal.
+
+## 13. Adding photos from clouds (desktop, v0.5)
+
+Lands after the dates feature (§12). New code lives in new files (`cloud*.py`, `web/cloud.*`, `web/i18n-cloud.js`);
+existing files get the touch points listed in 13.9 and nothing else.
+
+### 13.1 What the user gets
+
+One entry, "Adaugă din cloud / Add from cloud", in three places: the editor's ⋯ menu (next to "Add a folder…"), the
+folder list of the album settings, and step 1 of the new-album wizard. It opens one dialog with a card per source.
+Every card ends the same way: a folder that is added to the album through the existing multi-folder path (§11.1), so
+dates, duplicates, arrange, undo and export work unchanged.
+
+| Card | Works with no account | How |
+|---|---|---|
+| Found on this computer (OneDrive, iCloud Photos for Windows, iCloud Drive, Dropbox, Google Drive, WhatsApp transfers) | yes | sync-folder detection, folder used in place, read-only |
+| Google Photos: Takeout archive (picked, or found in Downloads) | yes | one or several `takeout-*.zip`/`.tgz` parts, imported into an app-managed folder |
+| iCloud: zip from icloud.com | yes | pick the downloaded zip (or the one found in Downloads), imported into an app-managed folder |
+| Any other zip (Facebook, Huawei, a zip from a relative) | yes | same zip import |
+| Photos app (macOS) | yes (packaged app only) | PhotoKit via PyObjC: choose an album or a year, originals exported into an app-managed folder |
+| Google Photos: pick directly | only when a Google client is installed (13.6) | Photos Picker API in the system browser |
+| Samsung Cloud, Xiaomi Cloud | n/a | text only: Samsung = OneDrive (history) or Google Photos; Xiaomi = Google Photos |
+
+Each card that is not available shows a 3-step guide instead of a dead button (Takeout steps with a link to
+takeout.google.com; icloud.com "select up to 1,000, Download, Most Compatible"; macOS "File > Export > Export
+Unmodified Original", then the exported folder is added like any folder; iCloud for Windows "Always keep on this
+device"). Links open in the system browser (or macOS System Settings) from a fixed server-side list: the page sends a
+key, never a URL.
+
+### 13.2 Safety rules (additions to §1)
+
+- **Detection reads metadata only.** `os.scandir` + `entry.stat(follow_symlinks=False)`. No `open()`, no Pillow, no
+  `zipfile` on a file that is cloud-only: any read makes the sync client download it. The only files opened during
+  detection are the sync clients' own small config files (Dropbox `info.json`).
+- **No mass download without consent.** A scan of ANY album folder skips cloud-only files unless the album's folder
+  entry carries `"cloud_ok": true`, which only the dialog's explicit "Download these N photos (X GB)" confirmation
+  sets (`download: true` on the import). Skipped files are counted (scan result `"cloud_only": {folder key: n}`) and
+  shown ("310 photos stayed in the cloud": in the import result, after a rescan, in the wizard's summary). A file the
+  index already knows unchanged (it was read while it was on disk) keeps its entry without being opened, so a photo
+  on a page does not leave the album because the sync client freed its space; such a file is never fingerprinted
+  either. A source whose every read may download (`state: "may_download"`, e.g. Google Drive's streamed drive) is
+  refused without `download: true` (`download_consent_required`). A picked archive that is itself only in the cloud is
+  refused before anything reads it (`archive_cloud_only`).
+- **Imports never write into user folders.** Archives, PhotoKit exports and Google picks are written under the import
+  root `~/Pictures/Albumist Imports/<source>-<YYYYMMDD-HHMM>/` (Windows: Known Folder Pictures; `~/Albumist Imports`
+  when Pictures is itself a photo folder). Never into a sync folder (a write there would upload), never into a photo
+  folder of any album, never into the app data dir; `import_root_unavailable` when no candidate qualifies. The source
+  zip is not modified or deleted.
+- **No client path.** The browser never sends a filesystem path for a cloud source. Detected sources and picked
+  archives are held server-side and addressed by a server-generated id (`s-<8 hex>`: an HMAC of the path under a
+  per-run key; `t-<8 hex>`: a random ticket, the last 32 kept), valid for the run. An import body with any field
+  outside `version, via, source, ticket, collection, download, place` is refused (`bad_args`).
+- **Archive hardening.** Member names are rebuilt from safe segments (no absolute paths, no `..`, no drive letters,
+  no symlink/hardlink/device members; tar members also pass `tarfile.data_filter`, but files are written by Albumist's
+  own code with O_EXCL); only photo members and their `.json` sidecars are extracted (videos are left out: the album
+  indexes photos only); caps across one import: 200,000 members, 200 GB total, per-member ratio 200:1 (a `.tgz`
+  stream is ratio-checked whole, and so are a zip's chosen members together beyond 64 MB, which catches thousands
+  of small members); free disk checked against the summed uncompressed size before the first byte is written.
+- **A cancelled or failed import removes its own folder and nothing else**; an import that wrote no photo adds no
+  folder and leaves no empty folder behind.
+- **Network exception to "no external network calls".** Only the Google Photos Picker flow makes network calls, only
+  after the user clicks its button, only to `accounts.google.com` (in the system browser), `oauth2.googleapis.com`,
+  `photospicker.googleapis.com` and the `baseUrl` hosts Google returns (`*.googleusercontent.com`), over verified TLS
+  with redirects refused on token calls. No token is written to disk or to the log: the access token (and the refresh
+  token Google gives Desktop clients unasked) lives in memory for one pick.
+- Projects and logs never store an email address or token (Google Drive's macOS folder name carries the account's
+  e-mail: labels and log lines are redacted).
+
+### 13.3 Modules
+
+| File | Content | I/O |
+|---|---|---|
+| `app/albumist/cloud.py` | source detection, cloud-only test, counting, source registry | metadata only |
+| `app/albumist/cloud_import.py` | archive inspection + extraction, import root | reads archives, writes the import root |
+| `app/albumist/cloud_mac.py` | PhotoKit (macOS only, imported lazily) | Photos library via PhotoKit |
+| `app/albumist/cloud_google.py` | OAuth loopback + PKCE, Picker session, downloads | network (13.2) |
+| `app/albumist/cloud_api.py` | the HTTP handlers + `ROUTES`, the import job, the per-app state and its test seams | none of its own |
+| `app/albumist/web/cloud.js`, `cloud.css`, `i18n-cloud.js` | the dialog | |
+
+`cloud.py`:
+
+```python
+PHOTO_EXT                             # library.SUPPORTED_EXT, read lazily (library imports cloud for its walk)
+SCAN_CAP, SCAN_SECONDS = 50_000, 5.0
+KINDS = {onedrive, icloud_photos_win, icloud_drive, dropbox, gdrive, whatsapp, takeout, icloud_zip, photos_mac}
+
+@dataclass(frozen=True)
+class Source:
+    id: str            # "s-" + 8 hex, stable for the run
+    kind: str          # one of KINDS
+    path: str          # never sent to the client; for an archive source, its first part
+    label: str         # folder display name, e.g. "Camera Roll" ("Camera Roll · Contoso" for a work account)
+    state: str         # ready | needs_permission | may_download | guide
+    parts: tuple[str, ...] = ()   # takeout / icloud_zip found in Downloads: every part, in order
+    def public(self) -> dict      # {"id","kind","label","state","parts": n}: what the browser sees
+
+def is_cloud_only(st, path="") -> bool
+    # Windows: st_file_attributes & (0x400000 | 0x40000 | 0x1000), nothing else
+    # macOS:   st_flags & 0x40000000 (SF_DATALESS), or the name is ".<x>.icloud", or st_size > 0 and st_blocks == 0
+    #          inside ~/Library/CloudStorage or ~/Library/Mobile Documents (also through a symlink). Elsewhere zero
+    #          blocks mean nothing: exFAT, FAT, SMB, NFS and some FUSE volumes report 0 for files that are on disk.
+def detect_sources(platform=sys.platform, env=os.environ, home=None, *, winapi=None) -> list[Source]
+def count(root, cancel, *, cap=None, seconds=None, clock=...) -> dict
+    # {"local","cloud_only","cloud_only_bytes","truncated","cancelled"}; PermissionError on an unlistable root
+class Registry: add(Source); get(id) -> Source (KeyError -> 404)
+```
+
+Probes (registry/JSON/Known Folder lookups first, guessed and localised names second): OneDrive (env `OneDrive*`,
+`HKCU\Software\Microsoft\OneDrive\Accounts\*\UserFolder`, `~/Library/CloudStorage/OneDrive-*`; children
+`Pictures|Imagini/Camera Roll|Rolă film|Samsung Gallery`), iCloud Photos for Windows (`<Pictures>\iCloud
+Photos\Photos`, legacy `Downloads`), iCloud Drive, Dropbox (`info.json` -> `Camera Uploads`), Google Drive
+(`~/Library/CloudStorage/GoogleDrive-*`, Windows volume label "Google Drive" with `state="may_download"`), Takeout
+(`<Downloads>/takeout-*.zip|.tgz` grouped into parts, and extracted `Takeout/Google Photos|Google Foto`), icloud.com
+zips (`<Downloads>/iCloud Photos*.zip`, kind `icloud_zip`), WhatsApp desktop transfers and "WhatsApp Images" folders,
+macOS Photos library (existence only -> `photos_mac`). Directory junctions and symlinks are not followed (reparse tags
+`0xA000000C`, `0xA0000003`); a placeholder file is a reparse point too and is not skipped on that bit.
+`PermissionError` on a root -> `state="needs_permission"`. An archive part that is itself cloud-only makes its source
+`may_download`. Detection runs only when the dialog opens (the first listing of `~/Library/CloudStorage` shows a macOS
+permission prompt).
+
+`cloud_import.py`:
+
+```python
+def import_root(source, now=None, *, home=None, avoid=(), env=None, platform=...) -> str   # creates the new folder
+def imports_base(home=None, avoid=(), env=None, platform=...) -> str                       # display / parent
+def discard_import(folder) -> bool       # only a <source>-<YYYYMMDD-HHMM> folder directly in "Albumist Imports"
+def inspect_archives(paths, *, seconds=15, videos=True, cancel=None) -> dict
+    # {"kind": "takeout"|"zip", "photos", "videos", "sidecars", "bytes", "missing_parts", "skipped", "refused",
+    #  "unreadable", "duplicates", "estimated"}: central directory only; a .tgz read for at most `seconds`
+def extract(paths, dest, progress, cancel, *, videos=True) -> dict
+    # the summary plus "written"; Takeout parts merged into ONE tree so a sidecar in part 2 pairs with a photo in
+    # part 1; raises Cancelled / ArchiveError(key: archive_unreadable, archive_too_big, disk_full) after removing
+    # what it wrote, dest included
+```
+
+Takeout layout is kept (`<dest>/<Album or "Photos from YYYY">/<file>` + sidecars beside them), so
+`dates.taken_from_sidecar` works as today. Name clashes get `paths.unique_file`.
+
+`cloud_mac.py`: `available()` (darwin, frozen app, PhotoKit importable; never prompts), `authorization_status()`,
+`authorize() -> "authorized"|"limited"|"denied"` (shows the system prompt only while undecided; blocks up to 300 s, so
+it runs on a request thread), `collections() -> [{"id": "album:<localIdentifier>"|"year:YYYY", "title", "count",
+"kind": "album"|"year"}]` (user albums incl. shared, Favorites, then each year of the user's own library),
+`parse_collection_id`, `export(collection_id, dest, progress(done, total), cancel, download=False) -> {"total",
+"written", "skipped", "skipped_cloud_only", "failed", "bytes"}`: per asset the `photo` resource (edited:
+`fullSizePhoto`), paired Live Photo video skipped, `PHAssetResourceManager.writeDataForAssetResource…` with
+`networkAccessAllowed` only when the user ticked "also download from iCloud", 3 retries per asset, file mtime set from
+`creationDate`. Reading needs `PHAccessLevelReadWrite` (PhotoKit has no read-only level); Albumist never calls
+`performChanges`. Errors: `PhotosError(key)` (`photos_denied`, `photos_unavailable`, `cloud_source_gone`,
+`disk_full`) and `Cancelled`. The Photos package on disk is never read.
+
+`cloud_google.py`: enabled when `google_client.json` (`{"client_id","client_secret"}` or the console's
+`{"installed": {...}}`, a Google "Desktop app" client; not confidential, may ship in the GPL source) exists in the
+data dir (wins) or the app bundle. One `GooglePhotos` per app (it holds the pending sign-in): `start(port) ->
+{"auth_url"}` (state = `secrets.token_urlsafe(32)`, PKCE S256, redirect `http://127.0.0.1:<port>/oauth/google`, scope
+`photospicker.mediaitems.readonly`); `callback(query)` checks the state (constant time, single use, 10 min), exchanges
+the code, creates a Picker session and redirects the browser to `pickerUri + "/autoclose"`;
+`pick(dest, progress(phase, done, total), cancel)` polls `sessions.get` at `pollingConfig.pollInterval` (phase
+`pick`), lists `mediaItems` (page 100, at most 2,000), downloads `baseUrl=d` with the Bearer header (phase
+`download`), re-listing when the 60-minute `baseUrl` lifetime runs out, then deletes the session and forgets the
+token. Videos are skipped. Errors: `GoogleError(key)` (`google_failed`, `disk_full`) and `Cancelled`.
+
+`cloud_api.py`: `ROUTES` (handlers `fn(app, body, query, **groups)`), `OAUTH_PATH`, `oauth_callback(app, query)`, and
+`state(app) -> CloudState` with the seams tests replace: `detect()`, `mac` (the cloud_mac surface),
+`google_factory()`, `import_home` (the home whose Pictures receives imports), `open_url(url)`.
+
+### 13.4 HTTP API (all under the existing token + Host checks, except the OAuth callback)
+
+| Method + path | Body | Returns |
+|---|---|---|
+| GET `/api/cloud/sources` | | runs detection; `{"sources":[{"id","kind","label","state","parts":n}],"photos_mac":bool,"google":bool,"import_root":"<path>"}` |
+| POST `/api/cloud/count` | `{"source":"s-…"}` | starts counting (a folder: listings only; an archive source: its central directory, not when `may_download`); `{"started":true}` |
+| GET `/api/cloud/count?source=s-…` | | `{"state":"idle\|running\|done\|needs_permission\|unknown\|error","local","cloud_only","cloud_only_bytes","truncated","error"}` |
+| POST `/api/cloud/pick-archives` | | native multi-file dialog (zip, tgz); `{"ticket":"t-…","files":[{"name","size"}],"kind","photos","bytes","missing_parts":[…]}`, `{"cancelled":true}` or `{"unsupported":true}`; 400 `archive_unreadable` / `archive_too_big` / `archive_cloud_only`, 409 `dialog_open` |
+| GET `/api/cloud/mac/collections` | | asks for Photos permission; `{"auth":"authorized\|limited\|denied","collections":[…]}`; 400 `photos_unavailable` (not the packaged macOS app) |
+| POST `/api/cloud/open-link` | `{"link":"takeout\|icloud\|mac_privacy_photos\|mac_privacy_files"}` | opens the fixed URL in the system browser / System Settings; `{"opened":true}`; 400 `bad_args` for any other value |
+| POST `/api/projects/<id>/cloud` | `{"version","via":"folder\|archive\|mac\|google","source"?, "ticket"?, "collection"?, "download":bool, "place":"by_date\|unplaced"}` | `{"started":true}`; 409 `job_running` / `stale_version`; 404 `cloud_source_gone` for an unknown id or ticket |
+| GET `/api/projects/<id>/cloud` | | `{"state":"idle\|running\|done\|error\|cancelled","phase":"copy\|download\|pick\|scan","done","total","result":{"added","skipped_cloud_only","folder_key","warnings":[…],"photos"},"error","detail"}` |
+| POST `/api/projects/<id>/cloud/cancel` | | `{"cancelled":true\|false}` |
+| GET `/oauth/google?state=…&code=…` | | no token header (a browser redirect cannot carry it), Host check kept; 404 unless a Google client is installed; accepted only when `state` matches the pending flow (`hmac.compare_digest`, single use, 10 min); answers a 302 to Google's picker or a static RO/EN "return to Albumist" page |
+
+`via: folder` names a detected sync folder (`source`): it is added in place with `{"origin": kind, "cloud_ok":
+download}` on the album's folder entry, then scanned. A `source` that is an archive source (Takeout or icloud.com
+parts found in Downloads) is imported like `via: archive`. `via: archive` takes a `ticket` (picked archives) or such
+a `source`; `via: mac` a `collection` id; `via: google` nothing (the server starts the sign-in and opens
+`auth_url` in the system browser). The three imports write a new folder under the import root first (phase `copy`,
+`download` for a Photos export with iCloud downloads, `pick` then `download` for Google), add it with `origin`
+(`takeout`, `icloud_zip`, `zip`, `photos_mac`, `google`) and scan it (phase `scan`). Adding the folder and its scan
+are one undo step, like `api_folders` add. `added` is the number of new (non-duplicate) photos the scan put in the
+album; `skipped_cloud_only` the files left in the cloud. Error keys: `cloud_source_gone`, `archive_unreadable`,
+`archive_too_big`, `archive_cloud_only`, `disk_full`, `import_root_unavailable`, `download_consent_required`,
+`photos_denied`, `photos_unavailable`, `google_not_configured`, `google_failed`; `takeout_part_missing` is a warning
+in `result.warnings`, not a failure.
+
+The new-album wizard imports before the album has a format, into a **draft album**: `POST /api/projects
+{"name", "draft": true}` creates an album with no folders, the first preset as format and `"draft": true` (listed on
+the home screen only once it has a folder); `POST /api/projects {"name", "libraries": [...], "format", "draft": "<id>",
+"keep": [folder keys]}` finishes it: name and format set, the draft's folders in `keep` (all when absent) plus the
+picked `libraries`, pages laid out afresh by a full scan, the draft's undo steps forgotten (409 `not_a_draft` once
+finished).
+
+The scan result of every scan gains `"cloud_only": {folder key: files left out}` (13.2).
+
+### 13.5 UI (`web/cloud.js`)
+
+`mountCloudDialog(root, ctx) -> teardown` and `openCloudDialog(ctx) -> Promise<{added}|null>`, loaded with
+`import('./cloud.js')` on first click. ctx: `api`, `project` (null in the wizard), `reloadProject`, `t`, `getLang`,
+`hasKey`, `toast`, `pickFolder`, `ensureProject` (wizard: creates the draft album when the first import starts),
+`onClose(result)`. app.js opens it from the editor's ⋯ menu, the album settings' folder list and wizard step 1; while
+it is open it counts as a layer (the native menus' editor commands are ignored) and a view change closes it.
+`CLOUD_STRINGS` (RO + EN, `i18n-cloud.js`) are merged into the app's strings by app.js. States: source list ->
+per-source detail (counts, the cloud-only confirmation with size, or the guide) -> progress with Cancel -> result
+("Added 1,240 photos; 310 stayed in the cloud"). In the wizard the imported folders are listed in step 1 next to the
+picked ones and "Make the album" finishes the draft. DOM via `createElement`/`textContent`; CSP unchanged
+(`default-src 'self'`): Google's picker opens in the system browser, never in the window.
+
+### 13.6 Google Photos Picker: what the owner adds later
+
+Until `google_client.json` exists the Google card is not offered, the Takeout card says "direct selection is not
+enabled in this build", and `/oauth/google` answers 404. Owner steps are in `docs/google-photos-setup.md`; with the
+client in "Testing" only up to 100 named Google accounts can use it and consent lapses after 7 days; public use needs
+Google's verification (privacy page on the site, Search Console domain check, demo video; no fee).
+
+### 13.7 Packaging
+
+`requirements.txt`: `pyobjc-framework-Photos>=13; sys_platform == "darwin"`. `albumist.spec` (macOS): hidden imports
+`Photos`, `Foundation`, `objc`; Info.plist `NSPhotoLibraryUsageDescription` (English) plus its Romanian text in
+`Contents/Resources/ro.lproj/InfoPlist.strings`, written at build time; a `app/albumist/google_client.json`, when
+present, is bundled under `albumist/`. The desktop shell gives the server a native multi-file dialog
+(`WebviewFilesPicker`: pywebview `FileDialog.OPEN`, `allow_multiple`, `Archive (*.zip;*.tgz;*.gz)`, opening in
+Downloads; a Tk equivalent in `--browser` mode). Known limit, stated in the UI help: the app is ad-hoc signed, so
+macOS asks for Photos permission again after each update; a stable grant needs an Apple Developer ID (99 USD/year),
+which is not planned.
+
+### 13.8 Tests (`app/tests/`, unittest, synthetic data)
+
+- `test_cloud.py`: `is_cloud_only` table; each probe against a fake home/env (Romanian names included); a failing
+  probe does not break `detect_sources`; `count` never opens a file and honours the cap, the time limit and cancel;
+  junctions and symlinks are not followed.
+- `test_cloud_import.py`: Takeout in two parts with the sidecar in the other part; both sidecar names; zip-slip,
+  absolute, drive and UNC names, symlink/device/hard-link members, ratio bombs and oversize archives refused;
+  non-photo members skipped; missing part reported; cancel removes only the partial import folder; the source zip's
+  bytes and mtime are unchanged; nothing is written outside the import root.
+- `test_cloud_mac.py`: against a fake Photos/Foundation shaped like PyObjC (no real library, no prompt).
+- `test_cloud_google.py`: the flow against a local stub HTTP server (session create, poll, list with paging,
+  download, delete); a redirect on the token call is refused; the token never reaches disk or log.
+- `test_cloud_api.py`: sources listed by id without paths; unknown or malformed source id 404; a path in the body is
+  refused; count reads listings only; `cloud_ok` false leaves cloud-only files out of the index (never opened) and
+  reports the count, `download: true` reads them; `may_download` needs consent; picked Takeout imported into the
+  import root with the archive unchanged; a cloud-only archive is never opened; an empty archive adds no folder;
+  Photos collections and export with a fake PhotoKit; job conflict 409 and cancel removing the partial import;
+  `google_not_configured`; the Google sign-in opened in the system browser; OAuth callback without the token but with
+  the Host check, and a wrong, reused or expired `state` refused; the draft album flow; the files-dialog adapter;
+  `library.scan_libraries` table (no consent / consent / already known).
+- Manual checks before release (cannot be automated): a real OneDrive folder on Windows and on macOS confirms that
+  counting downloads nothing; iCloud for Windows folder; Photos permission prompt and the Romanian prompt text from
+  the packaged app; a real Google sign-in with an installed client.
+
+### 13.9 Touch points in existing files
+
+- `server.py`: `ROUTES += cloud_api.ROUTES` (callable handlers get `(app, body, query, **groups)`), the
+  `/oauth/google` route before the token check, `_send(location=…)`, `App(pick_files=…)`, the draft album in
+  `api_create`, empty drafts left out of `api_state`, `"cloud_only"` in the scan result.
+- `library.py`: `scan_libraries(..., cloud_skipped=None)`: a cloud-only file of a folder without `cloud_ok` is skipped
+  and counted unless the index already knows it unchanged; such files are never fingerprinted.
+- `project.py`: `cloud_ok` and `origin` kept on a library entry (`libraries_of`); `ProjectStore.clear_history`.
+- `__main__.py`: `WebviewFilesPicker` / `tk_pick_files` as `app.pick_files`.
+- `web/app.js`: the three entry points and one `import('./cloud.js')`, the strings merge, the wizard's draft album,
+  the cloud-only count after a scan; `web/index.html` links `cloud.css`.
+- `tools/mock_server.py`, `packaging/albumist.spec`, `requirements.txt`, `SPEC.md` (this section), `README.md`.

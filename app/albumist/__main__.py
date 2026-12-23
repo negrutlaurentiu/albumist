@@ -51,11 +51,17 @@ except Exception:
 if sys.argv[3:4] == ["save"]:
     path = filedialog.asksaveasfilename(title=sys.argv[1], initialdir=sys.argv[2] or None, initialfile=sys.argv[4],
                                         defaultextension=".mp4", filetypes=[("MP4", "*.mp4")], parent=root)
+elif sys.argv[3:4] == ["files"]:
+    path = list(filedialog.askopenfilenames(title=sys.argv[1], initialdir=sys.argv[2] or None, parent=root,
+                                            filetypes=[("Archive", "*.zip *.tgz *.gz")]) or [])
 else:
     path = filedialog.askdirectory(title=sys.argv[1], initialdir=sys.argv[2] or None, mustexist=True, parent=root)
 root.destroy()
 sys.stdout.write(json.dumps({"path": path or None}))
 """
+# The archives "Add from cloud" imports (Google Takeout parts, an icloud.com zip, any zip): a Takeout .tgz part shows
+# through its last extension, since a file dialog matches one extension only.
+ARCHIVE_FILE_TYPES = ("Archive (*.zip;*.tgz;*.gz)",)
 
 
 def parse_args(argv: list[str] | None, frozen: bool | None = None) -> argparse.Namespace:
@@ -222,7 +228,18 @@ def tk_save_file(suggested: str, initial: str | None = None) -> str | None:
     return _tk_dialog([initial or "", "save", suggested or "Album.mp4"])
 
 
-def _tk_dialog(args: list[str]) -> str | None:
+def tk_pick_files(kind: str = "archives") -> list[str] | None:
+    """--browser mode: a Tk multi-file dialog for archives, in a child process."""
+    return _tk_dialog([_downloads(), "files"])
+
+
+def _downloads() -> str:
+    """Where a file dialog for archives opens: Downloads, where Takeout and icloud.com save them."""
+    folder = os.path.join(os.path.expanduser("~"), "Downloads")
+    return folder if os.path.isdir(folder) else ""
+
+
+def _tk_dialog(args: list[str]):
     from .server import PickerUnavailable
     title = "Albumist"
     try:
@@ -284,6 +301,26 @@ class WebviewSaveFilePicker:
         return str(first) if first else None
 
 
+class WebviewFilesPicker:
+    """Native "open" dialog for several files through pywebview 6 (FileDialog.OPEN, allow_multiple), offered for the
+    archives of "Add from cloud"; called from the HTTP request thread exactly like WebviewFolderPicker. Returns the
+    picked paths, or None when nothing was picked."""
+
+    def __init__(self, window, webview_module):
+        self.window = window
+        self.open = getattr(getattr(webview_module, "FileDialog", None), "OPEN", 10)
+
+    def __call__(self, kind: str = "archives") -> list[str] | None:
+        def show():
+            return self.window.create_file_dialog(self.open, directory=_downloads(), allow_multiple=True,
+                                                  file_types=ARCHIVE_FILE_TYPES)
+        result = _run_sta(show) if sys.platform == "win32" else show()
+        if not result:
+            return None
+        items = result if isinstance(result, (list, tuple)) else [result]
+        return [str(item) for item in items if item] or None
+
+
 def _run_sta(fn):
     import ctypes
     out: dict = {}
@@ -313,6 +350,7 @@ def run_browser(app, url: str) -> None:
     if tk_picker_available():
         app.pick_folder = tk_pick_folder
         app.pick_save_file = tk_save_file
+        app.pick_files = tk_pick_files
     webbrowser.open(url)
     print(f"Albumist {__version__} is running at {url}  (Ctrl+C to stop)", flush=True)
     stop = threading.Event()
@@ -350,6 +388,7 @@ def run_window(app, url: str, debug: bool, desktop: shell.Shell | None = None) -
     desktop.attach(window, geometry)
     app.pick_folder = WebviewFolderPicker(window, webview)
     app.pick_save_file = WebviewSaveFilePicker(window, webview)
+    app.pick_files = WebviewFilesPicker(window, webview)
 
     def focus():
         window.restore()
@@ -361,6 +400,7 @@ def run_window(app, url: str, debug: bool, desktop: shell.Shell | None = None) -
         log.exception("the window could not be started")
         app.pick_folder = None
         app.pick_save_file = None
+        app.pick_files = None
         app.focus = None
         return False
     return True

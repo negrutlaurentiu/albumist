@@ -1,7 +1,8 @@
 // Albumist web UI: home, new-album wizard, album editor.
 // Vanilla ES modules, no build step. DOM is built with createElement/textContent only, and styles are set
 // through element.style (the page runs under CSP default-src 'self': no inline style attributes, no data: URIs).
-import { t, setLang, getLang, hasKey } from './i18n.js';
+import { t, setLang, getLang, hasKey, STRINGS } from './i18n.js';
+import { CLOUD_STRINGS } from './i18n-cloud.js';
 
 const TOKEN = document.querySelector('meta[name="albumist-token"]')?.getAttribute('content') || '';
 const ROOT = document.getElementById('app');
@@ -36,6 +37,13 @@ let current = { name: '', seq: 0, teardown: null, rerender: null };
 let W = null;                             // wizard state
 let E = null;                             // editor state
 const layers = [];                        // open modals / lightbox, top last
+
+// "Add from cloud" (spec 13.5): the dialog's strings (i18n-cloud.js) join the app's, so the buttons that open it
+// (editor menu, album settings, wizard) read like every other string, and errText finds the texts of the cloud error
+// keys the server answers (cloud.err.<key>).
+for (const l of Object.keys(STRINGS)) {
+  for (const [k, v] of Object.entries((CLOUD_STRINGS && CLOUD_STRINGS[l]) || {})) if (!(k in STRINGS[l])) STRINGS[l][k] = v;
+}
 
 // ---------------------------------------------------------------- DOM helpers
 
@@ -102,6 +110,7 @@ const ICONS = {
   phone: ['M7 3.5A1.5 1.5 0 0 1 8.5 2h7A1.5 1.5 0 0 1 17 3.5v17a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20.5z', 'M11 19h2'],
   print: ['M6 3h12v18H6z', 'M8.5 6h7v8h-7z'],
   pencil: ['M4 20h4L18.6 9.4a2.1 2.1 0 0 0-3-3L5 17z', 'M13.5 7.5l3 3'],
+  cloud: ['M7.5 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.5 4.5 0 0 0 7.5 18.5z'],
 };
 
 function icon(name, size = 18) {
@@ -441,8 +450,10 @@ async function api(method, path, body) {
 
 function errText(err) {
   if (!err) return t('err.generic');
-  const key = 'err.' + (typeof err === 'string' ? err : err.key);
+  const name = typeof err === 'string' ? err : err.key;
+  const key = 'err.' + name;
   if (hasKey(key)) return t(key);
+  if (hasKey('cloud.err.' + name)) return t('cloud.err.' + name);   // an "Add from cloud" answer (i18n-cloud.js)
   const byStatus = { 403: 'err.forbidden', 405: 'err.method_not_allowed', 413: 'err.body_too_large' }[err.status];
   return t(byStatus || 'err.generic');
 }
@@ -946,7 +957,55 @@ function newWizard() {
     step: 1, name: '', libs: [], libError: '', picking: false,
     picker: null,        // format picker state (newPickerState), kept across back/next
     creating: false, projectId: null, project: null, photos: null, scanTimer: 0, idlePolls: 0,
+    // "Add from cloud" imports into a draft album (server: POST /api/projects {draft: true}) that "Create" finishes;
+    // draft is its view, dropped holds the keys of its folders the user took out again
+    draft: null, dropped: new Set(), clouding: false,
   };
+}
+
+/** The draft's folders still in the wizard's list. */
+function draftLibs(w) { return w && w.draft ? libsOf(w.draft).filter((l) => !w.dropped.has(l.key)) : []; }
+
+async function refreshDraft(w) {
+  if (!w.draft) return null;
+  try {
+    w.draft = await api('GET', '/api/projects/' + encodeURIComponent(w.draft.id));
+  } catch (err) {
+    if (err.status === 404) w.draft = null;   // deleted from the home screen meanwhile
+    else throw err;
+  }
+  return w.draft;
+}
+
+async function discardDraft(w) {
+  const id = w && w.draft && w.draft.id;
+  if (!id) return;
+  w.draft = null;
+  try { await api('DELETE', '/api/projects/' + encodeURIComponent(id)); }
+  catch (err) { console.warn('[albumist] could not remove the draft album', err); }
+}
+
+/** Wizard step 1: the cloud dialog. Its first import creates the draft album the photos go into. */
+async function wizardCloud(trigger) {
+  const w = W;
+  if (!w || w.clouding) return;
+  w.clouding = true;
+  let created = false;
+  await openCloud({
+    project: () => null,   // no album to show yet: the dialog asks ensureProject when an import starts
+    reloadProject: () => refreshDraft(w),
+    ensureProject: async () => {
+      if (w.draft) return w.draft;
+      const r = await api('POST', '/api/projects', { name: (w.name || '').trim() || t('home.new'), draft: true });
+      created = true;
+      w.draft = { id: r.id, version: r.version, libraries: [] };
+      return w.draft;
+    },
+  }, trigger);
+  w.clouding = false;
+  try { await refreshDraft(w); } catch (err) { console.warn('[albumist] draft album', err); }
+  if (created && w.draft && !libsOf(w.draft).length) await discardDraft(w);   // nothing came in: no empty album
+  if (W === w && current.name === 'wizard' && w.step === 1) renderWizard();
 }
 
 async function loadFormats() {
@@ -1038,7 +1097,7 @@ function wizardStep1(card) {
   card.append(note);
 
   const foot = el('div', 'wiz-foot');
-  const cancel = btn(t('common.cancel'), { cls: 'btn ghost', onClick: () => { W = null; go('#/'); } });
+  const cancel = btn(t('common.cancel'), { cls: 'btn ghost', onClick: () => { const w = W; W = null; discardDraft(w); go('#/'); } });
   const next = btn(t('wiz.next'), { cls: 'btn primary', icon: 'chevronRight' });
   next.classList.add('icon-after');
   next.addEventListener('click', () => {
@@ -1050,10 +1109,20 @@ function wizardStep1(card) {
   add(foot, cancel, el('div', 'spacer'), next);
   card.append(foot);
 
+  function cloudButton() {
+    const b = el('button', 'folder-add cloud-add');
+    b.type = 'button';
+    add(b, icon('cloud', 20), el('span', 'folder-add-title', t('cloud.open')), el('span', 'folder-add-sub', t('cloud.wizard_sub')));
+    b.addEventListener('click', () => wizardCloud(b));
+    return b;
+  }
+
   function renderFolders() {
     box.textContent = '';
-    folderLabel.textContent = W.libs.length > 1 ? t('wiz.folders_n', { n: W.libs.length }) : t('wiz.folders');
-    if (!W.libs.length) {
+    const fromCloud = draftLibs(W);
+    const count = W.libs.length + fromCloud.length;
+    folderLabel.textContent = count > 1 ? t('wiz.folders_n', { n: count }) : t('wiz.folders');
+    if (!count) {
       const b = el('button', 'folder-pick');
       b.type = 'button';
       const ic = el('div', 'folder-icon');
@@ -1062,21 +1131,27 @@ function wizardStep1(card) {
       add(txt, el('span', 'folder-pick-title', t('wiz.pick')), el('span', 'folder-pick-sub', t('wiz.pick_sub')));
       add(b, ic, txt);
       b.addEventListener('click', pick);
-      box.append(b);
+      box.append(b, cloudButton());
     } else {
       W.libs.forEach((lib, i) => box.append(folderRow(lib, {
         onRemove: () => { W.libs.splice(i, 1); W.libError = ''; renderFolders(); sync(); },
+        removeTitle: t('wiz.remove_folder'),
+      })));
+      // folders the cloud dialog added to the draft album: shown like the others, with the photos it found there
+      fromCloud.forEach((lib) => box.append(folderRow({ ...lib, count: typeof lib.photos === 'number' ? lib.photos : null }, {
+        onRemove: () => { W.dropped.add(lib.key); W.libError = ''; renderFolders(); sync(); },
         removeTitle: t('wiz.remove_folder'),
       })));
       const more = el('button', 'folder-add');
       more.type = 'button';
       add(more, icon('folderPlus', 20), el('span', 'folder-add-title', t('wiz.add_folder')), el('span', 'folder-add-sub', t('wiz.add_folder_sub')));
       more.addEventListener('click', pick);
-      box.append(more);
-      const known = W.libs.filter((l) => typeof l.count === 'number');
-      if (W.libs.length > 1 && known.length) {
-        const total = known.reduce((n, l) => n + l.count, 0);
-        box.append(el('p', 'folder-total', t('wiz.total', { n: total, folders: W.libs.length })));
+      box.append(more, cloudButton());
+      const known = [...W.libs.filter((l) => typeof l.count === 'number').map((l) => l.count),
+        ...fromCloud.filter((l) => typeof l.photos === 'number').map((l) => l.photos)];
+      if (count > 1 && known.length) {
+        const total = known.reduce((n, c) => n + c, 0);
+        box.append(el('p', 'folder-total', t('wiz.total', { n: total, folders: count })));
       }
     }
     if (W.libError) {
@@ -1095,7 +1170,7 @@ function wizardStep1(card) {
     W.picking = false;
     if (trigger && document.contains(trigger)) setBusy(trigger, false);
     if (!W || current.name !== 'wizard' || !r) return;
-    const clash = folderClash(r.path, W.libs.map((l) => l.path));
+    const clash = folderClash(r.path, [...W.libs, ...draftLibs(W)].map((l) => l.path));
     if (clash) {
       W.libError = t(clash === 'same' ? 'wiz.folder_dup' : 'err.folder_overlaps');
     } else {
@@ -1111,9 +1186,9 @@ function wizardStep1(card) {
   }
 
   function sync() {
-    const known = W.libs.filter((l) => typeof l.count === 'number');
-    const allEmpty = W.libs.length > 0 && known.length === W.libs.length && known.every((l) => l.count === 0);
-    next.disabled = !(W.name.trim() && W.libs.length && !allEmpty && !W.libs.some((l) => l.error));
+    const counts = [...W.libs.map((l) => l.count), ...draftLibs(W).map((l) => l.photos)];
+    const allEmpty = counts.length > 0 && counts.every((c) => c === 0);
+    next.disabled = !(W.name.trim() && counts.length && !allEmpty && !W.libs.some((l) => l.error));
   }
 
   renderFolders();
@@ -2020,7 +2095,10 @@ async function createAlbum() {
   setBusy(W.ui.create, true);
   try {
     const libraries = W.libs.map((l) => l.path.trim());
-    const r = await api('POST', '/api/projects', { name: W.name.trim(), libraries, format: fmt });
+    const body = { name: W.name.trim(), libraries, format: fmt };
+    if (W.draft) Object.assign(body, { draft: W.draft.id, keep: draftLibs(W).map((l) => l.key) });
+    const r = await api('POST', '/api/projects', body);
+    W.draft = null;
     W.projectId = r.id;
     W.step = 3;
     W.creating = false;
@@ -2210,6 +2288,7 @@ function scanSummary(photos, project) {
     facts.lastChild.append(review);
   } else if (noDate) fact('calendar', t('wiz.no_date', { n: noDate }), 'muted');
   if (dups) fact('eyeOff', t('wiz.dups', { n: dups }), 'muted');
+  if (cloudOnlyCount(project)) fact('cloud', t('cloud.done.skipped', { n: cloudOnlyCount(project) }), 'warn');
   wrap.append(facts);
   const open = btn(t('wiz.open'), { cls: 'btn primary big', icon: 'book' });
   open.addEventListener('click', () => {
@@ -2605,6 +2684,12 @@ function libName(key) {
   return l ? (l.name || basename(l.path)) : '';
 }
 
+/** How many photos the last scan left out because they are only in the cloud (scan result "cloud_only"). */
+function cloudOnlyCount(view) {
+  const per = view && view.scan && view.scan.result && view.scan.result.cloud_only;
+  return per && typeof per === 'object' ? Object.values(per).reduce((n, v) => n + (Number(v) || 0), 0) : 0;
+}
+
 /** After a scan: reload the photo list too, and say how many photos are new. */
 function announceScan(before) {
   const ed = E;
@@ -2613,6 +2698,9 @@ function announceScan(before) {
     const diff = E.photos.size - before;
     if (diff > 0) toast(t('ed.scan_new', { n: diff }), 'ok');
     else toast(t('ed.scan_done'), 'ok');
+    // photos a sync client keeps only in the cloud are left out until the user agrees to download them (spec 13.2)
+    const remote = cloudOnlyCount(E.project);
+    if (remote) toast(t('cloud.done.skipped', { n: remote }), 'info', { label: t('cloud.open'), fn: () => openCloudForAlbum() });
     if (E.datesPanel) E.datesPanel.refresh();
     else if (datesCount(E.project)) toast(datesNotice(E.project), 'info', { label: t('dates.review'), fn: () => openDatesPanel() });
   });
@@ -2696,6 +2784,7 @@ function moreMenu(anchor) {
     { label: t('ed.compact'), icon: 'compact', fn: () => mutate('op', { op: 'compact' }), disabled: scanRunning() },
     { label: many ? t('ed.rescan_all') : t('ed.rescan'), icon: 'refresh', fn: () => doRescan(true), disabled: scanRunning() },
     { label: t('set.add_folder'), icon: 'folderPlus', fn: () => openSettings({ addFolder: true }), disabled: scanRunning() },
+    { label: t('cloud.open'), icon: 'cloud', fn: () => openCloudForAlbum(), disabled: scanRunning() },
     many ? { label: t('ed.folders'), icon: 'folder', fn: () => openSettings() }
       : { label: t('ed.reveal_library'), icon: 'folder', fn: () => reveal('library') },
     { label: t('ed.settings_title'), icon: 'settings', fn: () => openSettings() },
@@ -5430,8 +5519,9 @@ function openSettings(opts = {}) {
     if (st.pending) foldersSec.append(pendingCard());
     const acts = el('div', 'set-actions');
     const addBtn = btn(t('set.add_folder'), { cls: 'btn secondary', icon: 'folderPlus', disabled: scanning || !!st.pending, onClick: (e) => addFolder(e.currentTarget) });
+    const cloudBtn = btn(t('cloud.open'), { cls: 'btn secondary', icon: 'cloud', disabled: scanning || !!st.pending, onClick: (e) => openCloudForAlbum(e.currentTarget) });
     const rescan = btn(libs.length > 1 ? t('ed.rescan_all') : t('ed.rescan'), { cls: 'btn ghost', icon: 'refresh', disabled: scanning, onClick: () => doRescan(true) });
-    add(acts, addBtn, rescan);
+    add(acts, addBtn, cloudBtn, rescan);
     if (scanning) {
       const s = el('span', 'set-scanning');
       add(s, spinner('inline'), el('span', '', bannerText(ed.project.scan || {})));
@@ -5546,6 +5636,88 @@ function openSettings(opts = {}) {
   drawName();
   ctl.refresh();
   if (opts.addFolder) requestAnimationFrame(() => ctl.addFolder());
+}
+
+// ---------------------------------------------------------------- add from cloud (spec 13.5)
+//
+// The dialog lives in cloud.js (loaded on first use, like the slideshow). It draws itself in a host of its own over
+// the page and resolves with {added} once an import finished, else null. While it is open it counts as a layer, so
+// the native menus' editor commands are ignored, and a view change closes it.
+
+let cloudLayer = null;
+
+/**
+ * Open the "Add from cloud" dialog. opts: project() -> the album view to import into (null in the wizard),
+ * reloadProject() -> the fresh view, ensureProject() (wizard only) -> {id, version} of the album to import into.
+ */
+async function openCloud(opts, trigger = null) {
+  if (cloudLayer) return null;
+  if (trigger) setBusy(trigger, true);
+  let mod;
+  try {
+    mod = await import('./cloud.js');
+  } catch (err) {
+    console.error('[albumist] cloud module', err);
+    mod = null;
+  }
+  if (trigger && document.contains(trigger)) setBusy(trigger, false);
+  if (!mod || typeof mod.mountCloudDialog !== 'function') {
+    toast(t('err.cloud_failed'), 'error');
+    return null;
+  }
+  if (cloudLayer) return null;
+  closeMenus();
+  return new Promise((resolve) => {
+    const host = el('div', 'cl-host');
+    document.body.append(host);
+    let teardown = null;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      popLayer(layer);
+      if (cloudLayer === layer) cloudLayer = null;
+      try { if (typeof teardown === 'function') teardown(); } catch (e) { console.error('[albumist] cloud teardown', e); }
+      host.remove();
+      resolve(result || null);
+    };
+    // the dialog handles its own keys and Escape (it listens on window first); a view change force-closes it
+    const layer = { close: () => {}, forceClose: () => finish(null) };
+    const ctx = {
+      api: (method, path, body) => api(method, path, body),
+      get project() { return opts.project ? opts.project() : null; },
+      reloadProject: () => (opts.reloadProject ? opts.reloadProject() : Promise.resolve(null)),
+      t, getLang, hasKey,
+      toast: (message, kind = 'info') => toast(message, kind),
+      pickFolder: async () => { const r = await pickPath('folder'); return r ? r.path : null; },
+      onClose: (result) => finish(result),
+    };
+    if (opts.ensureProject) ctx.ensureProject = opts.ensureProject;
+    pushLayer(layer);
+    cloudLayer = layer;
+    try {
+      teardown = mod.mountCloudDialog(host, ctx);
+    } catch (err) {
+      console.error('[albumist] mountCloudDialog', err);
+      finish(null);
+      toast(t('err.cloud_failed'), 'error');
+    }
+  });
+}
+
+/** Editor: the album's menu and the settings' folder list. The import adds one folder, as "Add a folder" does. */
+async function openCloudForAlbum(trigger = null) {
+  if (!E || !E.project || scanRunning()) return;
+  const ed = E;
+  const result = await openCloud({
+    project: () => ed.project,
+    reloadProject: async () => { if (E === ed) await reloadProject(true); return ed.project; },
+  }, trigger);
+  if (E !== ed || !result) return;
+  await reloadProject(true);
+  if (E === ed && !E.datesPanel && datesCount(E.project)) {
+    toast(datesNotice(E.project), 'info', { label: t('dates.review'), fn: () => openDatesPanel() });
+  }
 }
 
 // ---------------------------------------------------------------- slideshow / video (spec 11.5)

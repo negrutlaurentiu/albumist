@@ -50,6 +50,7 @@ SNAPSHOT_KEYS = ("pages", "unplaced", "excluded", "format", "libraries", "slides
 NULLABLE_SNAPSHOT_KEYS = ("slideshow", "date_fixes")
 INDEX_VERSION = 2  # v2: photos carry camera, taken_raw, phone and date_prec (SPEC §12.2)
 FOLDER_KEY_RE = re.compile(r"^(?:|f[0-9a-f]{7,40})$")
+ORIGIN_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # a folder's "origin": a cloud source kind or an import kind
 MAX_FOLDERS = 20
 
 
@@ -115,7 +116,11 @@ def folder_key(path: str, taken=()) -> str:
 
 
 def libraries_of(project: dict) -> list[dict]:
-    """The album's photo folders, [{"key", "path", "added"}], ignoring malformed entries of a hand-edited file."""
+    """The album's photo folders, [{"key", "path", "added"}], ignoring malformed entries of a hand-edited file.
+
+    A folder added from the "Add from cloud" dialog (SPEC §13.4) also keeps `origin` (where it came from, e.g.
+    "onedrive" or "takeout") and `cloud_ok: true` when the user confirmed downloading its cloud-only photos; a
+    scan skips cloud-only files of every other folder (library.scan_libraries)."""
     out, seen = [], set()
     for lib in project.get("libraries") or [] if isinstance(project, dict) else []:
         if not isinstance(lib, dict):
@@ -126,7 +131,13 @@ def libraries_of(project: dict) -> list[dict]:
         if not isinstance(path, str) or not path or "\x00" in path or not os.path.isabs(path):
             continue
         seen.add(key)
-        out.append({"key": key, "path": path, "added": lib.get("added")})
+        entry = {"key": key, "path": path, "added": lib.get("added")}
+        if lib.get("cloud_ok") is True:
+            entry["cloud_ok"] = True
+        origin = lib.get("origin")
+        if isinstance(origin, str) and ORIGIN_RE.match(origin):
+            entry["origin"] = origin
+        out.append(entry)
     return out
 
 
@@ -531,6 +542,12 @@ class ProjectStore:
 
     def history_counts(self, pid: str) -> tuple[int, int]:
         return len(self._entries(pid, "u")), len(self._entries(pid, "r"))
+
+    def clear_history(self, pid: str) -> None:
+        """Forget every undo and redo step (a draft album finished by the new-album wizard starts with none)."""
+        with self.lock(pid):
+            self._clear(pid, "u")
+            self._clear(pid, "r")
 
     def undo(self, pid: str, expected_version: int | None,
              fix: Callable[[dict], dict] | None = None) -> dict:

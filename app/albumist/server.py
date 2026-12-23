@@ -8,7 +8,10 @@ Security model (single local user; protect against other web pages and other loc
   preflight we never approve). The token is injected into index.html, which other origins cannot read.
 - No client string is used as a file path except the photo folders of an album (at creation or added later), an
   export destination folder and a video file, all validated in project.py. Photos and thumbnails are addressed by
-  server-generated ids only; static files by an allow-list of the names actually shipped in albumist/web.
+  server-generated ids only; static files by an allow-list of the names actually shipped in albumist/web. "Add from
+  cloud" (cloud_api.py) takes no path at all: its sources and picked archives are server-held ids.
+- The one route without the token is GET /oauth/google (Google's sign-in redirect in the system browser cannot carry
+  it): it answers only while a Google client is installed, and only the pending sign-in's one-time `state`.
 - Errors returned to the client are `{"error": key, "detail": short English}`; the full error goes to the log.
 """
 
@@ -16,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import hmac
+import inspect
 import io
 import json
 import logging
@@ -32,7 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
-from . import __version__, datefix, paths
+from . import __version__, cloud_api, datefix, paths
 from .project import (
     MAX_FOLDERS,
     PHOTO_ID_RE,
@@ -42,6 +46,7 @@ from .project import (
     StaleVersion,
     StoreError,
     clean_name,
+    empty_pages,
     folder_key,
     libraries_of,
     now_iso,
@@ -99,7 +104,7 @@ PAGE_CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'u
             "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
             "frame-ancestors 'none'")
 DATA_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox"
-_TOKEN_IN_TEXT = re.compile(r"([?&]t=)[^&\s'\"]*")
+_TOKEN_IN_TEXT = re.compile(r"([?&](?:t|code|state)=)[^&\s'\"]*")  # the run token; Google's one-time sign-in values
 
 
 class ApiError(Exception):
@@ -172,6 +177,14 @@ def _store_error_status(exc: StoreError) -> int:
     return 400
 
 
+def _takes(fn: Callable, name: str) -> bool:
+    """True when `fn` accepts the keyword `name` (a test's stand-in for a module function may predate it)."""
+    try:
+        return name in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def default_opener(path: str) -> None:
     """Show a folder in Finder / Explorer / the desktop's file manager. argv list, no shell."""
     if sys.platform == "win32":
@@ -224,6 +237,7 @@ class App:
     def __init__(self, data_dir: str, *, library=None, formats=None, layout=None, render=None, video=None,
                  pick_folder: Callable[..., str | None] | None = None,
                  pick_save_file: Callable[..., str | None] | None = None,
+                 pick_files: Callable[..., list[str] | None] | None = None,
                  opener: Callable[[str], None] | None = None,
                  focus: Callable[[], None] | None = None,
                  web_dir: str | None = None, token: str | None = None):
@@ -244,6 +258,7 @@ class App:
         self.web_dir = web_dir or paths.web_dir()
         self.pick_folder = pick_folder
         self.pick_save_file = pick_save_file
+        self.pick_files = pick_files  # "Add from cloud": the native multi-file dialog for archives (cloud_api)
         self.opener = opener or default_opener
         self.focus = focus
         self.port: int | None = None
@@ -721,8 +736,10 @@ class App:
         def on_index(done: int, total: int) -> None:
             job.progress(None, min(int(done), int(total)), int(total))
 
+        cloud_skipped: dict[str, int] = {}  # folder key -> cloud-only files left out (SPEC §13.2)
+        extra = {"cloud_skipped": cloud_skipped} if _takes(self.library.scan_libraries, "cloud_skipped") else {}
         try:
-            photos = self.library.scan_libraries(libs, known, on_index, skip_missing=True)
+            photos = self.library.scan_libraries(libs, known, on_index, skip_missing=True, **extra)
         except FileNotFoundError:
             raise JobError("library_unreadable", "A photo folder went away during the scan.") from None
         if any(not os.path.isdir(lib["path"]) for lib in present):  # unplugged while it was read: change nothing
@@ -759,7 +776,8 @@ class App:
         job.progress("arrange", 0, 0)  # quick, no count: the UI shows an indeterminate bar
         merged = self._merge_scan(pid, photos, place, known, history)
         dups = sum(1 for p in photos.values() if p.get("dup_of"))
-        return {"photos": len(photos), "duplicates": dups, "thumbs_failed": failed, "missing": missing, **merged}
+        return {"photos": len(photos), "duplicates": dups, "thumbs_failed": failed, "missing": missing,
+                "cloud_only": cloud_skipped, **merged}
 
     def _drop_stale_images(self, pid: str, photos: dict) -> None:
         """Delete cached thumbnails/previews of photos no longer in the index (a removed folder's, an edited photo's
@@ -1007,6 +1025,8 @@ class App:
         lang = self.lang()
         projects = []
         for p in self.store.list():
+            if p.get("draft") is True and not libraries_of(p):
+                continue  # a wizard's draft whose import never finished: nothing to open
             placed = self.placed_ids(p.get("pages") or [])
             unplaced = p.get("unplaced") or []
             projects.append({
@@ -1172,6 +1192,13 @@ class App:
 
     def api_create(self, body):
         name = clean_name(body.get("name"))
+        draft = body.get("draft")
+        if draft is True:
+            return self._create_draft(name, body)
+        if isinstance(draft, str):
+            return self._finish_draft(name, draft, body)
+        if draft is not None:
+            raise ApiError(400, "bad_args", "draft must be true or an album id.")
         chosen = body.get("libraries") if "libraries" in body else [body.get("library")]
         if not isinstance(chosen, list) or not chosen:
             raise StoreError("library_invalid", "Choose at least one photo folder.")
@@ -1187,6 +1214,62 @@ class App:
         project = self.store.create(name, folders, fmt, lang=self.lang())
         self.start_job(project["id"], "scan", self.run_scan, False)
         return 200, {"id": project["id"]}
+
+    # The new-album wizard imports photos "from the cloud" before the album has a format (SPEC §13.5): it creates a
+    # DRAFT album (no folders, a default format) that the import adds its folder to, and finishes it with the format
+    # and the other folders the user chose. A draft is an ordinary album with `"draft": true`.
+
+    def _create_draft(self, name: str, body: dict):
+        if body.get("libraries") not in (None, []) or "library" in body:
+            raise ApiError(400, "bad_args", "A draft album starts without folders.")
+        if body.get("format") is not None:
+            fmt = self.validated_format(body.get("format"))
+        else:
+            fmt = self.validated_format(self.formats.preset(self.formats.PRESETS[0]["id"]))
+        project = self.store.create(name, [], fmt, lang=self.lang())
+        project = self.store.set_fields(project["id"], draft=True)
+        return 200, {"id": project["id"], "version": project["version"]}
+
+    def _finish_draft(self, name: str, pid: str, body: dict):
+        """The wizard's "Create" for a draft: name, format, the draft's folders listed in `keep` (all when absent)
+        plus the `libraries` picked on disk; pages are laid out afresh by the first full scan, and the draft's undo
+        steps (its imports) are forgotten."""
+        if not self.store.exists(pid):
+            raise ProjectNotFound(pid)
+        if self.job_running(pid):
+            raise ApiError(409, "job_running", "Wait for the running task to finish.")
+        chosen = body.get("libraries", [])
+        keep = body.get("keep")
+        if not isinstance(chosen, list) or len(chosen) > MAX_FOLDERS:
+            raise StoreError("library_invalid", "Choose at least one photo folder.")
+        if keep is not None and (not isinstance(keep, list) or not all(isinstance(k, str) for k in keep)):
+            raise ApiError(400, "bad_args", "keep must be a list of folder keys.")
+        fmt = self.validated_format(body.get("format"))
+
+        def change(p: dict) -> None:
+            if p.get("draft") is not True:
+                raise ApiError(409, "not_a_draft", "This album is already finished.")
+            libs = [lib for lib in libraries_of(p) if keep is None or lib["key"] in keep]
+            if not libs and not chosen:
+                raise StoreError("library_invalid", "Choose at least one photo folder.")
+            if len(libs) + len(chosen) > MAX_FOLDERS:
+                raise StoreError("too_many_folders", f"An album can have at most {MAX_FOLDERS} photo folders.")
+            stamp = now_iso()
+            for index, path in enumerate(chosen):
+                try:
+                    real = validate_library(path, self.data_dir, libs)
+                except StoreError as exc:
+                    raise ApiError(400, exc.key, str(exc), index=index) from None
+                key = folder_key(real, {lib["key"] for lib in libs}) if libs else ""
+                libs.append({"key": key, "path": real, "added": stamp})
+            p.update(name=name, format=fmt, libraries=libs, pages=empty_pages(fmt), unplaced=[], excluded=[])
+            for field in ("draft", "date_fixes", "slideshow"):
+                p.pop(field, None)
+        self.store.mutate(pid, None, change, history=False)
+        self.store.clear_history(pid)
+        self._forget(pid)
+        self.start_job(pid, "scan", self.run_scan, False)
+        return 200, {"id": pid}
 
     def api_project(self, body, pid):
         return 200, self.view(pid)
@@ -1626,6 +1709,7 @@ ROUTES: list[tuple[str, re.Pattern, str]] = [(m, re.compile(f"^{p}$"), h) for m,
     (_POST, "/api/settings", "api_settings"),
     (_POST, "/api/focus", "api_focus"),
 ]]
+ROUTES += cloud_api.ROUTES  # "Add from cloud" (SPEC §13.4): handlers are functions of (app, body, query, **groups)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1686,13 +1770,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._static(app, path[len("/web/"):])
             if path == "/favicon.ico" and method == _GET:  # browsers ask for it at the root, without the token
                 return self._static(app, "favicon.ico")
+            if path == cloud_api.OAUTH_PATH and method == _GET:
+                # Google's sign-in sends the system browser back here, which cannot carry the token: the one-time
+                # OAuth `state` is the check instead, and only while a Google client is installed (SPEC §13.4).
+                return self._oauth(app, split.query)
             if path.startswith("/api/") or path.startswith("/img/"):
                 query = urllib.parse.parse_qs(split.query) if method == _GET else {}
                 if not app.token_ok(self.headers.get(TOKEN_HEADER), (query.get("t") or [None])[0]):
                     raise ApiError(403, "forbidden", "Missing or wrong session token.")
                 if path.startswith("/img/"):
                     return self._image(app, path, method, query)
-                return self._api(app, method, path)
+                return self._api(app, method, path, query)
             raise ApiError(404, "not_found", "Not found.")
         except ApiError as exc:
             self._error(exc.status, exc.key, exc.detail, exc.extra)
@@ -1705,7 +1793,7 @@ class Handler(BaseHTTPRequestHandler):
             log.exception("unhandled error on %s %s", method, (self.path or "").split("?", 1)[0])
             self._error(500, "internal", "Unexpected error; see the log.")
 
-    def _api(self, app: App, method: str, path: str) -> None:
+    def _api(self, app: App, method: str, path: str, query: dict | None = None) -> None:
         allowed = False
         for route_method, pattern, handler in ROUTES:
             m = pattern.match(path)
@@ -1715,7 +1803,10 @@ class Handler(BaseHTTPRequestHandler):
                 allowed = True
                 continue
             body = self._read_json() if method in (_POST, _DELETE) else {}
-            status, payload = getattr(app, handler)(body, **m.groupdict())
+            if callable(handler):
+                status, payload = handler(app, body, query or {}, **m.groupdict())
+            else:
+                status, payload = getattr(app, handler)(body, **m.groupdict())
             return self._send_json(status, payload)
         if allowed:
             raise ApiError(405, "method_not_allowed", "Method not allowed.")
@@ -1744,6 +1835,13 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ApiError(400, "bad_json", "The request body must be a JSON object.")
         return body
+
+    def _oauth(self, app: App, query: str) -> None:
+        reply = cloud_api.oauth_callback(app, urllib.parse.parse_qs(query))
+        if reply is None:
+            raise ApiError(404, "not_found", "Not found.")
+        status, location, data, ctype = reply
+        self._send(status, data, ctype, location=location)
 
     def _static(self, app: App, name: str) -> None:
         path = app.static_file(name)
@@ -1786,10 +1884,13 @@ class Handler(BaseHTTPRequestHandler):
             payload.update(extra)
         self._send_json(status, payload)
 
-    def _send(self, status: int, data: bytes, ctype: str, *, csp: str = DATA_CSP, cache: str = "no-store") -> None:
+    def _send(self, status: int, data: bytes, ctype: str, *, csp: str = DATA_CSP, cache: str = "no-store",
+              location: str | None = None) -> None:
         # A body we did not read would be parsed as the next request on this keep-alive connection: close instead.
         unread = not self._body_read and (self.headers.get("Content-Length") or "0").strip() not in ("", "0")
         self.send_response(status)
+        if location:
+            self.send_header("Location", location)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
@@ -1835,7 +1936,8 @@ class AlbumistServer(ThreadingHTTPServer):
 def create_app(data_dir: str, **kwargs: Any) -> App:
     """The application. Keyword seams: library, formats, layout, render, video (modules or fakes),
     pick_folder(purpose, initial) -> path | None and pick_save_file(suggested_name, initial_dir) -> path | None (raise
-    PickerUnavailable when no dialog can be shown), opener(path), focus(), web_dir, token."""
+    PickerUnavailable when no dialog can be shown), pick_files(kind) -> [paths] | None (the archives of "Add from
+    cloud"), opener(path), focus(), web_dir, token. The cloud sources' own seams live on cloud_api.state(app)."""
     return App(data_dir, **kwargs)
 
 

@@ -50,6 +50,27 @@ excludes += ["av.datasets"]
 
 datas = [(os.path.join(APP, "albumist", "web"), os.path.join("albumist", "web"))]
 binaries = []
+
+# "Add from cloud" (SPEC §13.7). macOS Photos goes through PhotoKit (pyobjc-framework-Photos), imported lazily by
+# albumist.cloud_mac, so its modules are named here. A build that ships a Google "Desktop app" OAuth client (direct
+# Google Photos selection) carries app/albumist/google_client.json; without that file the feature stays off.
+PHOTO_LIBRARY_USAGE = {
+    "en": "Albumist reads the photos you choose in Photos and copies them into a folder for your album. "
+          "Your Photos library is never changed.",
+    "ro": "Albumist citește pozele pe care le alegi în Poze și le copiază într-un folder pentru album. "
+          "Biblioteca Poze nu se schimbă.",
+}
+if IS_MAC:
+    hiddenimports += ["Photos", "Foundation", "objc"]
+    # The Romanian text of the Photos prompt: Contents/Resources/ro.lproj/InfoPlist.strings, written at build time.
+    ro_lproj = os.path.join(workpath, "ro.lproj")  # noqa: F821 - workpath is defined by PyInstaller
+    os.makedirs(ro_lproj, exist_ok=True)
+    with open(os.path.join(ro_lproj, "InfoPlist.strings"), "w", encoding="utf-8") as fh:
+        fh.write('"NSPhotoLibraryUsageDescription" = "%s";\n' % PHOTO_LIBRARY_USAGE["ro"].replace('"', '\\"'))
+    datas.append((os.path.join(ro_lproj, "InfoPlist.strings"), "ro.lproj"))
+GOOGLE_CLIENT = os.path.join(APP, "albumist", "google_client.json")
+if os.path.isfile(GOOGLE_CLIENT):
+    datas.append((GOOGLE_CLIENT, "albumist"))
 # Windows wheels of pillow-heif are repaired with delvewheel: libheif & co. live in site-packages/pillow_heif.libs.
 # (On macOS they sit in pillow_heif/.dylibs and PyInstaller follows the @loader_path links by itself.)
 datas, binaries = collect_delvewheel_libs_directory("pillow_heif", datas=datas, binaries=binaries)
@@ -171,5 +192,8 @@ if IS_MAC:
             "NSDownloadsFolderUsageDescription": "Albumist reads the photos you choose and saves print files where you ask.",
             "NSRemovableVolumesUsageDescription": "Albumist reads the photos you choose from this drive.",
             "NSNetworkVolumesUsageDescription": "Albumist reads the photos you choose from this network drive.",
+            # "Add from cloud": PhotoKit refuses (and macOS ends the process) without this key. The Romanian text is
+            # in ro.lproj/InfoPlist.strings (above).
+            "NSPhotoLibraryUsageDescription": PHOTO_LIBRARY_USAGE["en"],
         },
     )

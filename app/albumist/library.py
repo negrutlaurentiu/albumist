@@ -24,7 +24,7 @@ import unicodedata
 
 from PIL import Image, ImageCms, ImageOps
 
-from . import dates, paths
+from . import cloud, dates, paths
 from .layout import photo_orient, sort_ids
 
 log = logging.getLogger("albumist.library")
@@ -210,16 +210,24 @@ def _libs(libs) -> list[dict]:
 
 
 def scan_libraries(libs, known: dict | None = None, progress=lambda done, total: None,
-                   skip_missing: bool = False) -> dict[str, dict]:
+                   skip_missing: bool = False, cloud_skipped: dict | None = None) -> dict[str, dict]:
     """id -> Photo for every readable photo in every folder of `libs` ([{"key", "path"}, ...]); each entry carries
     its folder's key in "lib". Entries of `known` whose folder, rel, size and mtime are unchanged are reused without
     opening the file once they carry the camera fields (an entry of an index older than v2 is read again, once; its
     id does not change), and so are the known entries of a subfolder (or file) that could not be read this time: the
     album keeps them until a scan really sees them gone. A folder that is missing raises FolderMissing (a
     FileNotFoundError naming its key) so a caller never mistakes an unplugged drive for an empty folder; with
-    `skip_missing` its known entries are kept instead. Duplicates are marked across all folders before returning."""
+    `skip_missing` its known entries are kept instead. Duplicates are marked across all folders before returning.
+
+    A file that is only in the cloud (cloud.is_cloud_only: a OneDrive / iCloud / Dropbox placeholder) is never
+    opened unless its folder carries `"cloud_ok": true` (the user confirmed the download, SPEC §13.2): reading it
+    would make the sync client download it. Such a file is left out and counted in `cloud_skipped` (folder key ->
+    count), unless the index already knows it unchanged (it was read while it was on disk): that entry is kept as it
+    is, without opening the file, so a photo already on a page does not leave the album because the sync client freed
+    its space."""
     known = known or {}
     photos: dict[str, dict] = {}
+    remote: set[str] = set()  # ids of cloud-only files kept from `known`: never fingerprinted (that reads them)
     plan = []  # (key, real root, files)
     for lib in _libs(libs):
         key = lib["key"]
@@ -240,24 +248,33 @@ def scan_libraries(libs, known: dict | None = None, progress=lambda done, total:
                 if (isinstance(old, dict) and lib_key(old) == key and isinstance(old.get("rel"), str)
                         and _under(old["rel"], unreadable)):
                     photos[pid] = dict(old, lib=key)
-        plan.append((key, root_real, files, folder_display_name(lib["path"])))
-    total = sum(len(files) for _, _, files, _ in plan)
+        plan.append((key, root_real, files, folder_display_name(lib["path"]), lib.get("cloud_ok") is True))
+    total = sum(len(files) for _, _, files, _, _ in plan)
     progress(0, total)
     done = 0
-    for key, _, files, root_name in plan:
+    for key, _, files, root_name, cloud_ok in plan:
         for path, rel, st in files:
             pid = photo_id(rel, st.st_size, st.st_mtime_ns, key)
             old = known.get(pid)
-            if (isinstance(old, dict) and old.get("rel") == rel and old.get("size") == st.st_size
-                    and lib_key(old) == key and "camera" in old):
+            remote_file = not cloud_ok and cloud.is_cloud_only(st, path)
+            unchanged = (isinstance(old, dict) and old.get("rel") == rel and old.get("size") == st.st_size
+                         and lib_key(old) == key)
+            # an entry from before index v2 is read again for its camera fields, unless reading it would download it:
+            # then it stays as it was (and gets them once the file is on this computer again)
+            if unchanged and ("camera" in old or remote_file):
                 photos[pid] = dict(old, lib=key)
+                if remote_file:
+                    remote.add(pid)
+            elif remote_file:
+                if cloud_skipped is not None:
+                    cloud_skipped[key] = cloud_skipped.get(key, 0) + 1
             else:
                 entry = _index_one(path, rel, st, key, root_name)
                 if entry is not None:
                     photos[pid] = entry
             done += 1
             progress(done, total)
-    _fingerprint_same_size({key: root_real for key, root_real, _, _ in plan}, photos)
+    _fingerprint_same_size({key: root_real for key, root_real, _, _, _ in plan}, photos, skip=remote)
     mark_duplicates(photos)
     return photos
 
@@ -286,9 +303,10 @@ def _dhash(path: str) -> str | None:
     return f"{bits:016x}"
 
 
-def _fingerprint_same_size(roots: dict[str, str], photos: dict) -> None:
+def _fingerprint_same_size(roots: dict[str, str], photos: dict, skip=frozenset()) -> None:
     """Fill dhash for photos whose byte size another photo shares, in any folder (`roots`: key -> real root; photos
-    of a folder not in `roots`, e.g. an unplugged one, keep what they had)."""
+    of a folder not in `roots`, e.g. an unplugged one, keep what they had, and so do the ids in `skip`: files only in
+    the cloud, which a read would download)."""
     by_size: dict[int, list[dict]] = {}
     for p in photos.values():
         by_size.setdefault(p.get("size"), []).append(p)
@@ -297,7 +315,7 @@ def _fingerprint_same_size(roots: dict[str, str], photos: dict) -> None:
             continue
         for p in group:
             root = roots.get(lib_key(p))
-            if not p.get("dhash") and root is not None:
+            if not p.get("dhash") and root is not None and p.get("id") not in skip:
                 try:
                     p["dhash"] = _dhash(abs_path(root, p))
                 except ValueError as exc:

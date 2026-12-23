@@ -26,6 +26,15 @@ photo the mock serves, and a seeded album "Poze vechi de familie" whose folders 
 clock never set, a folder one year off, phone photos, a New Year party that must not be flagged, scans with and
 without a date in the folder name). The folder picker hands out "Poze vechi" first, so the wizard shows them too.
 
+v0.5 (SPEC.md section 13, "Add from cloud"): GET /api/cloud/sources (a OneDrive Camera Roll with photos only in the
+cloud, iCloud Drive waiting for permission, a Google Drive that may download, a two-part Takeout and WhatsApp in
+Downloads), POST/GET /api/cloud/count, POST /api/cloud/pick-archives (follows the folder-picker mode), GET
+/api/cloud/mac/collections, POST /api/cloud/open-link, POST/GET /api/projects/<id>/cloud and .../cloud/cancel with an
+import job that copies, adds a folder (one undo step) and reads it, and the wizard's draft album (POST /api/projects
+{"draft": true}, finished by POST /api/projects {..., "draft": "<id>", "keep": [...]}). POST /mock/cloud
+{"google": bool, "photos_mac": bool, "fail": "<error key>"|null} changes what the dialog is offered and makes the next
+import fail with that key.
+
 The format data (presets and their picker groups, capacities, standard sizes, templates, from_standard) is the app's
 own app/albumist/formats.py, imported at start-up: it is stdlib only, and the mock cannot drift from the real list.
 """
@@ -64,7 +73,7 @@ STATIC_MIME = {
     ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff",
     ".json": "application/json; charset=utf-8",
 }
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 TOKEN = secrets.token_hex(32)
 LOCK = threading.RLock()
 LOOKAHEAD = 4
@@ -1235,6 +1244,233 @@ def start_scan(prj, first=False, place=False, only=None):
     threading.Thread(target=run, daemon=True).start()
 
 
+# ------------------------------------------------------------------------------------------------ add from cloud (spec 13)
+
+# What GET /api/cloud/sources answers. "_count" (local, cloud only, cloud-only bytes) and "_path" stay in the mock.
+CLOUD_SOURCES = [
+    {"id": "s-0d1e2f30", "kind": "onedrive", "label": "Camera Roll", "state": "ready", "parts": 0,
+     "_count": (124, 31, 240_000_000), "_path": f"{DEMO_HOME}/OneDrive/Camera Roll"},
+    {"id": "s-1a2b3c4d", "kind": "icloud_drive", "label": "iCloud Drive", "state": "needs_permission", "parts": 0},
+    {"id": "s-5e6f7a8b", "kind": "gdrive", "label": "My Drive", "state": "may_download", "parts": 0,
+     "_count": (40, 0, 0), "_path": f"{DEMO_HOME}/Google Drive/My Drive"},
+    {"id": "s-9c0d1e2f", "kind": "takeout", "label": "takeout-20261201T101010Z", "state": "ready", "parts": 2},
+    {"id": "s-3a4b5c6d", "kind": "whatsapp", "label": "WhatsApp Images", "state": "ready", "parts": 0,
+     "_count": (86, 0, 0), "_path": f"{DEMO_HOME}/Downloads/WhatsApp Images"},
+]
+CLOUD = {"google": False, "photos_mac": True, "fail": None, "counts": {}, "tickets": {}}
+CLOUD_LINKS = {"takeout", "icloud", "mac_privacy_photos", "mac_privacy_files"}
+MAC_COLLECTIONS = [
+    {"id": "album:9F1C-ALB/L0/040", "title": "Vacanță Grecia", "count": 212, "kind": "album"},
+    {"id": "album:7B2D-ALB/L0/040", "title": "Botez Maria", "count": 96, "kind": "album"},
+    {"id": "album:FAV/L0/001", "title": "Favorite", "count": 48, "kind": "album"},
+    {"id": "year:2025", "title": "2025", "count": 1830, "kind": "year"},
+    {"id": "year:2024", "title": "2024", "count": 2410, "kind": "year"},
+]
+
+
+def cloud_source(sid):
+    src = next((s for s in CLOUD_SOURCES if s["id"] == sid), None)
+    if src is None:
+        raise ApiErr(404, "cloud_source_gone", "source: unknown id")
+    return src
+
+
+def cloud_public(src):
+    return {k: v for k, v in src.items() if not k.startswith("_")}
+
+
+def start_cloud(prj, body):
+    """POST /api/projects/<id>/cloud: checks like cloud_api._plan, then a job that copies, adds the folder (one undo
+    step, its photos by date or unplaced) and reads it."""
+    unknown = set(body) - {"version", "via", "source", "ticket", "collection", "download", "place"}
+    if unknown:
+        raise ApiErr(400, "bad_args", f"{sorted(unknown)[0]}: unknown field")
+    via, download, place = body.get("via"), body.get("download", False), body.get("place", "by_date")
+    if via not in ("folder", "archive", "mac", "google") or not isinstance(download, bool) \
+            or place not in ("by_date", "unplaced"):
+        raise ApiErr(400, "bad_args", "via / download / place")
+    if prj["scan"]["state"] == "running" or prj.get("cloud", {}).get("state") == "running":
+        raise ApiErr(409, "job_running", "a job is running")
+    if len(prj["libraries"]) >= 20:
+        raise ApiErr(400, "too_many_folders", "at most 20 folders")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    n, skipped, origin = 36, 0, via
+    if via in ("folder", "archive") and body.get("source"):
+        src = cloud_source(body["source"])
+        if src["state"] == "needs_permission":
+            raise ApiErr(400, "library_unreadable", "source: no permission")
+        if src["state"] == "may_download" and not download:
+            raise ApiErr(400, "download_consent_required", "source: confirm the download")
+        origin = src["kind"]
+        if src["parts"]:
+            via, path = "archive", f"{DEMO_HOME}/Pictures/Albumist Imports/takeout-{stamp}"
+        else:
+            local, cloud_only, _ = src["_count"]
+            n, skipped, path = local + (cloud_only if download else 0), 0 if download else cloud_only, src["_path"]
+    elif via == "archive":
+        ticket = CLOUD["tickets"].get(body.get("ticket"))
+        if ticket is None:
+            raise ApiErr(404, "cloud_source_gone", "ticket: unknown")
+        n, origin, path = ticket["photos"], ticket["kind"], f"{DEMO_HOME}/Pictures/Albumist Imports/{ticket['kind']}-{stamp}"
+    elif via == "folder":
+        raise ApiErr(400, "bad_args", "source: required")
+    elif via == "mac":
+        col = next((c for c in MAC_COLLECTIONS if c["id"] == body.get("collection")), None)
+        if col is None:
+            raise ApiErr(400, "bad_args", "collection: unknown")
+        n, skipped = min(col["count"], 60), 0 if download else 7
+        path = f"{DEMO_HOME}/Pictures/Albumist Imports/photos-{stamp}"
+    else:
+        if not CLOUD["google"]:
+            raise ApiErr(400, "google_not_configured", "google: no client")
+        n, path = 24, f"{DEMO_HOME}/Pictures/Albumist Imports/google-{stamp}"
+    if any(overlaps(path, lb["path"]) for lb in prj["libraries"]):
+        raise ApiErr(400, "folder_overlaps", "the folder is already in the album")
+    fail, CLOUD["fail"] = CLOUD["fail"], None
+    job = prj["cloud"] = {"state": "running", "phase": "", "done": 0, "total": 0, "result": None, "error": None,
+                          "detail": None, "cancel": False}
+
+    def step(phase, done, total, pause=0.08):
+        time.sleep(pause)
+        with LOCK:
+            job.update(phase=phase, done=done, total=total)
+            return job["cancel"]
+
+    def run():
+        if via == "google":  # the user picks in the system browser first
+            for _ in range(30):
+                if step("pick", 0, 0, 0.1):
+                    break
+        if via != "folder" and not job["cancel"]:
+            for k in range(1, n + 1):
+                if step("download" if download else "copy", k, n, 0.05):
+                    break
+        with LOCK:
+            if job["cancel"]:
+                job.update(state="cancelled")
+                return
+            if fail:
+                job.update(state="error", error=fail, detail="mock failure")
+                return
+            key = lib_key(path)
+            fresh = gen_library(path, n, key=key, base=datetime(2022, 5, 1, 10, 0))
+            prj["photos"].update({p["id"]: p for p in fresh})
+            new = [p["id"] for p in fresh if not p["dup_of"]]
+            libs = prj["libraries"] + [{"key": key, "path": path, "added": now_iso(), "origin": origin}]
+            if not placed_ids(prj["pages"]) and not prj["unplaced"]:
+                prj["libraries"] = libs
+                pages, unplaced = auto_arrange(eff(prj), prj["format"], visible_ids(prj))
+                prj["libraries"] = libs[:-1]
+                commit(prj, pages, unplaced, list(prj["excluded"]), prj["format"], libraries=libs)
+            else:
+                before = prj["unplaced"]
+                prj["libraries"] = libs
+                unplaced = sort_ids(eff(prj), set(before) | set(new))
+                pages = prj["pages"]
+                if place == "by_date":
+                    prj["unplaced"] = unplaced
+                    pages, unplaced, _, _ = apply_op(prj, "place_by_date", {"photos": new})
+                prj["libraries"], prj["unplaced"] = libs[:-1], before  # the undo step keeps the state before
+                commit(prj, pages, unplaced, list(prj["excluded"]), prj["format"], libraries=libs)
+        for k in range(1, 9):
+            step("scan", int(n * k / 8), n)
+        with LOCK:
+            warnings = ["takeout_part_missing"] if origin == "takeout" and via == "archive" and n % 2 else []
+            job.update(state="done", result={"added": len(new), "skipped_cloud_only": skipped, "folder_key": key,
+                                             "warnings": warnings, "photos": len(fresh)})
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def cloud_api(method, path, body_fn):
+    """/api/cloud/*; None when the path is not one of them."""
+    if method == "GET" and path == "/api/cloud/sources":
+        return 200, {"sources": [cloud_public(s) for s in CLOUD_SOURCES], "photos_mac": CLOUD["photos_mac"],
+                     "google": CLOUD["google"], "import_root": f"{DEMO_HOME}/Pictures/Albumist Imports"}
+    if method == "POST" and path == "/api/cloud/count":
+        src = cloud_source(body_fn().get("source"))
+        CLOUD["counts"][src["id"]] = time.time()
+        return 200, {"started": True}
+    if method == "GET" and path.startswith("/api/cloud/count"):
+        return None  # answered by the caller, which has the query
+    if method == "POST" and path == "/api/cloud/pick-archives":
+        time.sleep(0.4)
+        mode = STATE["picker"]
+        if mode in ("unsupported", "cancel"):
+            return 200, {mode if mode == "unsupported" else "cancelled": True}
+        ticket = "t-" + secrets.token_hex(4)
+        files = [{"name": "takeout-20261215T080000Z-001.zip", "size": 2_147_000_000},
+                 {"name": "takeout-20261215T080000Z-002.zip", "size": 860_000_000}]
+        CLOUD["tickets"][ticket] = {"photos": 48, "kind": "takeout"}
+        return 200, {"ticket": ticket, "files": files, "kind": "takeout", "photos": 48, "bytes": 2_950_000_000,
+                     "missing_parts": ["takeout-20261215T080000Z-003.zip"]}
+    if method == "GET" and path == "/api/cloud/mac/collections":
+        if not CLOUD["photos_mac"]:
+            raise ApiErr(400, "photos_unavailable", "photos: not in this build")
+        return 200, {"auth": "authorized", "collections": copy.deepcopy(MAC_COLLECTIONS)}
+    if method == "POST" and path == "/api/cloud/open-link":
+        if body_fn().get("link") not in CLOUD_LINKS:
+            raise ApiErr(400, "bad_args", "link: unknown key")
+        return 200, {"opened": True}
+    if method == "POST" and path == "/mock/cloud":
+        body = body_fn()
+        for key in ("google", "photos_mac"):
+            if isinstance(body.get(key), bool):
+                CLOUD[key] = body[key]
+        if "fail" in body:
+            CLOUD["fail"] = body["fail"] if isinstance(body["fail"], str) else None
+        return 200, {k: CLOUD[k] for k in ("google", "photos_mac", "fail")}
+    return None
+
+
+def cloud_count(sid):
+    src = cloud_source(sid)
+    started = CLOUD["counts"].get(src["id"])
+    if started is None:
+        return {"state": "idle"}
+    if time.time() - started < 0.6:
+        return {"state": "running"}
+    if src["parts"] or "_count" not in src:
+        return {"state": "done", "local": 48, "cloud_only": 0, "cloud_only_bytes": 0, "truncated": False}
+    local, cloud_only, size = src["_count"]
+    return {"state": "done", "local": local, "cloud_only": cloud_only, "cloud_only_bytes": size, "truncated": False}
+
+
+def create_draft(name, body):
+    fmt = validate(body["format"]) if body.get("format") is not None else preset(PRESETS[0]["id"])
+    prj = new_project(name, [], fmt, instant=True)
+    prj["draft"] = True
+    return {"id": prj["id"], "version": prj["version"]}
+
+
+def finish_draft(name, pid, body):
+    prj = STATE["projects"].get(pid)
+    if not prj:
+        raise ApiErr(404, "project_not_found", "draft: unknown id")
+    if not prj.get("draft"):
+        raise ApiErr(409, "not_a_draft", "draft: already finished")
+    keep = body.get("keep")
+    libs = [lb for lb in prj["libraries"] if keep is None or lb["key"] in keep]
+    chosen = body.get("libraries") or []
+    if not libs and not chosen:
+        raise ApiErr(400, "library_invalid", "libraries: at least one folder")
+    for i, path in enumerate(chosen):
+        path = check_library(path, i)
+        if any(overlaps(path, lb["path"]) for lb in libs):
+            raise ApiErr(400, "folder_overlaps", "libraries: folders overlap", extra={"index": i})
+        key = lib_key(path)
+        libs.append({"key": key, "path": path, "added": now_iso()})
+        prj["photos"].update({p["id"]: p for p in library_photos(path, key)})
+    fmt = validate(body.get("format"))
+    prj.update(name=name, format=fmt, libraries=libs, excluded=[], history=[], redo=[])
+    prj.pop("draft", None)
+    prj["pages"], prj["unplaced"] = auto_arrange(eff(prj), fmt, visible_ids(prj))
+    prj["scan"] = {"state": "done", "done": len(prj["photos"]), "total": len(prj["photos"]),
+                   "result": {"photos": len(prj["photos"]), "missing": []}}
+    bump(prj)
+    return {"id": pid}
+
+
 def check_export_dest(prj, dest):
     if not isinstance(dest, str) or not dest.strip() or "fail" in dest.lower():
         raise ApiErr(400, "export_dest_invalid", "dest: not usable")
@@ -1667,6 +1903,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/api/state":
             items = []
             for prj in STATE["projects"].values():
+                if prj.get("draft") and not prj["libraries"]:
+                    continue  # like server.api_state: a wizard draft with nothing imported yet
                 st = stats(prj)
                 cover = next((c["photos"][0] for pg in prj["pages"] for c in pg["slots"] if c), None)
                 items.append({"id": prj["id"], "name": prj["name"], "format_name": prj["format"]["name"][STATE["lang"]],
@@ -1737,11 +1975,22 @@ class Handler(BaseHTTPRequestHandler):
             if key is not None and not any(lb["key"] == key for lb in prj["libraries"]):
                 raise ApiErr(404, "folder_missing", "key: not a folder of this album")
             return 200, {"opened": True}
+        if path.startswith("/api/cloud/") or path == "/mock/cloud":
+            if method == "GET" and path == "/api/cloud/count":
+                return 200, cloud_count((parse_qs(urlsplit(self.path).query).get("source") or [None])[0])
+            out = cloud_api(method, path, self._body)
+            if out is None:
+                raise ApiErr(404, "not_found", "path: unknown")
+            return out
         if method == "POST" and path == "/api/projects":
             body = self._body()
             name = str(body.get("name") or "").strip()[:120]
             if not name:
                 raise ApiErr(400, "bad_name", "name: empty")
+            if body.get("draft") is True:
+                return 200, create_draft(name, body)
+            if isinstance(body.get("draft"), str):
+                return 200, finish_draft(name, body["draft"], body)
             libs = check_libraries(body["libraries"] if "libraries" in body else [body.get("library")])
             fmt = validate(body.get("format"))
             return 200, {"id": new_project(name, libs, fmt)["id"]}
@@ -1767,9 +2016,23 @@ class Handler(BaseHTTPRequestHandler):
             return 200, slideshow_payload(prj)
         if action == "video" and method == "GET":
             return 200, {k: v for k, v in prj["video"].items() if k != "cancel"}
+        if action == "cloud" and method == "GET":
+            job = prj.get("cloud") or {"state": "idle", "phase": "", "done": 0, "total": 0, "result": None,
+                                       "error": None, "detail": None}
+            return 200, {k: v for k, v in job.items() if k != "cancel"}
         if method != "POST":
             raise ApiErr(404, "not_found", "path: unknown")
         body = self._body()
+        if action == "cloud/cancel":
+            job = prj.get("cloud")
+            if not job or job["state"] != "running":
+                return 200, {"cancelled": False}
+            job["cancel"] = True
+            return 200, {"cancelled": True}
+        if action == "cloud":
+            self._check_version(prj, body)
+            start_cloud(prj, body)
+            return 200, {"started": True}
         if action == "dates/preview":
             return dates_change(prj, body, write=False)
         if action == "export":
