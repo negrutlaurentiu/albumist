@@ -12,6 +12,12 @@ const RELEASE = {
     mac: 'downloads/Albumist-0.3.0-mac.dmg',
     win: 'downloads/Albumist-0.3.0-setup.exe',
   },
+  // The published builds (GitHub Releases), used when the site is not served from this computer
+  // (GitHub Pages: https://negrutlaurentiu.github.io/albumist/).
+  published: {
+    mac: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-mac.dmg',
+    win: 'https://github.com/negrutlaurentiu/albumist/releases/download/v0.3.0/Albumist-0.3.0-setup.exe',
+  },
 };
 
 /* ---------- Album formats (mm), the same numbers as PRESETS in app/albumist/formats.py ----------
@@ -767,8 +773,10 @@ function detectPlatform() {
 
 function wireDownloads() {
   const links = Array.from(document.querySelectorAll('.downloads a[data-os]'));
+  // Served from this computer (site/serve.sh or a file): the local builds; anywhere else: the GitHub Release.
+  const local = location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   links.forEach((link) => {
-    link.href = RELEASE.files[link.dataset.os];
+    link.href = (local ? RELEASE.files : RELEASE.published)[link.dataset.os];
   });
 
   // The button for this computer goes first and is the primary one.
@@ -784,7 +792,7 @@ function wireDownloads() {
 
   // When the page is served over http and a package is not there yet, say so instead of
   // sending the visitor to an error page. Same-origin HEAD only; nothing leaves the machine.
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
+  if (local && (location.protocol === 'http:' || location.protocol === 'https:')) {
     links.forEach((link) => {
       fetch(link.href, { method: 'HEAD', cache: 'no-store' })
         .then((res) => { link.dataset.available = res.ok ? 'yes' : (res.status === 404 ? 'no' : 'unknown'); })

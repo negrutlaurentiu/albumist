@@ -3,6 +3,8 @@
 **Turn folders of photos into a printed album, an album for a tablet or a digital photo frame, and a slideshow
 video, on your own computer.** macOS and Windows, open source (GPL-3.0).
 
+Website: **[negrutlaurentiu.github.io/albumist](https://negrutlaurentiu.github.io/albumist/)**
+
 <p align="center">
   <img src="docs/screenshots/05-editor-pocket-album.png" width="49%" alt="The album editor with a slip-in album: pages drawn to scale, with crop, date and resolution badges">
   <img src="docs/screenshots/08-video-studio-dark.png" width="49%" alt="The video studio in dark mode: preview frame, transition settings and the filmstrip">
@@ -175,7 +177,7 @@ app/albumist/web/    the interface (vanilla HTML/CSS/JS, no build step)
 app/tests/           unittest suite
 packaging/           PyInstaller spec, macOS and Windows build scripts, Inno Setup script, icons
 tools/               make_sample_photos.py (test library)
-site/                local product page (site/serve.sh -> http://127.0.0.1:8090)
+site/                product page: GitHub Pages (.github/workflows/pages.yml), locally site/serve.sh -> http://127.0.0.1:8090
 docs/                market study, screenshots
 SPEC.md              the specification
 ```
