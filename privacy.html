@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ro" data-page="privacy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+  <title>Albumist: politica de confidențialitate</title>
+  <meta name="description" content="Albumist lucrează doar pe dispozitivul tău: nu are server, nu colectează date și nu trimite poze nicăieri." data-i18n-attr="content:meta.description.privacy">
+  <link rel="alternate" hreflang="ro" href="https://negrutlaurentiu.github.io/albumist/privacy.html?lang=ro">
+  <link rel="alternate" hreflang="en" href="https://negrutlaurentiu.github.io/albumist/privacy.html?lang=en">
+  <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
+  <script src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="nav.skip">Sari la conținut</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
+        <span class="brand-name">Albumist</span>
+      </a>
+      <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
+        <a href="./#download" data-i18n="nav.download">Descarcă</a>
+        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+        <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
+        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- The policy is written out in full in both languages (no JavaScript needed to read it): Google's OAuth review
+       and Google Play read this page. Keep the two versions saying the same thing, and update the date when either
+       changes. The Limited Use sentence is the wording Google asks for; do not paraphrase it. -->
+  <main id="main" class="policy">
+    <article class="wrap policy-body" data-tr lang="ro">
+      <p class="eyebrow">Albumist</p>
+      <h1>Politica de confidențialitate</h1>
+      <p class="policy-date">Ultima actualizare: 23 decembrie 2026</p>
+
+      <div class="policy-summary">
+        <h2>Pe scurt</h2>
+        <ul>
+          <li>Albumist nu are server și nici conturi. Nu colectăm, nu primim și nu stocăm date despre tine.</li>
+          <li>Pozele sunt prelucrate doar pe dispozitivul tău (calculator sau telefon) și nu sunt trimise nicăieri.</li>
+          <li>Albumist nu modifică, nu mută și nu șterge pozele tale. Ce creează (albume, fișiere pentru tipar, filme, poze aduse din arhive) scrie separat.</li>
+          <li>Nu există reclame, statistici, cookie-uri sau urmărire.</li>
+        </ul>
+      </div>
+
+      <h2 id="ro-who">Cine suntem</h2>
+      <p>Albumist este un program open-source (licența GPL-3.0), publicat pe GitHub în depozitul <a href="https://github.com/negrutlaurentiu/albumist">github.com/negrutlaurentiu/albumist</a> de autorul său. Politica se aplică aplicației pentru calculator (macOS și Windows), aplicației pentru telefon (aplicația web de la <span class="addr">negrutlaurentiu.github.io/albumist/app</span> și fișierul APK pentru Android) și acestui site.</p>
+
+      <h2 id="ro-desktop">Aplicația pentru calculator</h2>
+      <ul>
+        <li><b>Pozele tale.</b> Albumist citește pozele din folderele pe care le alegi tu, inclusiv data lor (din datele EXIF, din fișierele JSON de la Google Takeout sau din numele fișierelor). Nu le modifică, nu le redenumește și nu le șterge.</li>
+        <li><b>Ce salvează.</b> Albumele (lista pozelor, așezarea pe pagini, setările) sunt salvate într-un folder al aplicației pe calculatorul tău. Fișierele pentru tipar și filmele sunt scrise în folderul pe care îl alegi la export.</li>
+        <li><b>Folderele de cloud.</b> Când deschizi <b class="ui">Adaugă din cloud</b>, Albumist caută pe calculator folderele OneDrive, iCloud, Dropbox, Google Drive și WhatsApp. Citește doar numele și mărimea fișierelor; o poză aflată doar în cloud nu este descărcată decât dacă tu confirmi.</li>
+        <li><b>Arhive și aplicația Poze.</b> Pozele din arhivele Google Takeout, din zip-urile de pe icloud.com sau exportate din aplicația Poze (macOS) sunt copiate într-un folder nou, <span class="addr">Imagini/Albumist Imports</span>. Arhiva originală rămâne neschimbată. Pentru aplicația Poze, macOS îți cere întâi permisiunea; Albumist citește lista albumelor ca să ți-o arate și exportă doar albumul sau anul pe care îl alegi.</li>
+        <li><b>Internet.</b> Aplicația nu se conectează la internet, cu o singură excepție, opțională: alegerea directă din Google Photos, descrisă mai jos, și numai după ce apeși butonul ei.</li>
+        <li><b>Jurnale.</b> Jurnalul de erori al aplicației rămâne pe calculator și nu conține adrese de e-mail, parole sau chei de acces.</li>
+      </ul>
+
+      <h2 id="ro-phone">Albumist pe telefon</h2>
+      <ul>
+        <li><b>Pozele tale.</b> Albumist vede doar pozele pe care le alegi tu în selectorul telefonului (sau pe care i le trimiți cu Partajează, pe Android). Galeria rămâne neschimbată.</li>
+        <li><b>Ce salvează.</b> Ca albumul să rămână după ce închizi aplicația, Albumist păstrează în memoria browserului de pe telefon câte o copie a fiecărei poze alese (de cel mult 3000 de pixeli) și o miniatură, plus albumele tale. Aceste date nu părăsesc telefonul.</li>
+        <li><b>Internet.</b> Singurele cereri pe care le face aplicația sunt pentru propriile ei fișiere (pagini, scripturi, imagini ale interfeței), de la GitHub Pages. Pozele nu sunt trimise nicăieri.</li>
+        <li><b>Export.</b> Fișierele pentru tipar ajung unde alegi tu: într-o arhivă ZIP descărcată pe telefon sau în aplicația pe care o alegi la Partajează (Poze, Fișiere, WhatsApp, Drive). Ce se întâmplă cu ele acolo ține de acea aplicație.</li>
+        <li><b>APK-ul pentru Android</b> conține fișierele aplicației și le rulează în componenta WebView a telefonului. Nu are permisiunea de acces la internet, deci nu face nicio cerere; pozele și albumele stau în spațiul aplicației pe telefon. Se aplică aceleași reguli.</li>
+      </ul>
+
+      <h2 id="ro-google">Date de la Google (Google Photos)</h2>
+      <p>Aplicația pentru calculator poate, la cererea ta, să copieze poze din Google Photos prin <b>Google Photos Picker API</b>. Funcția este opțională, există doar în versiunile în care este activată, iar restul aplicației funcționează fără ea.</p>
+      <ul>
+        <li><b>Ce accesează.</b> Permisiunea cerută este <span class="addr">photospicker.mediaitems.readonly</span>. Prin ea, Albumist primește doar pozele pe care le alegi tu, în fereastra Google Photos deschisă în browser: fișierul fiecărei poze, numele, tipul și data la care a fost făcută. Albumist nu vede restul bibliotecii, albumele, contactele sau adresa ta de e-mail.</li>
+        <li><b>Cum le folosește.</b> Doar ca să copieze pozele alese într-un folder de pe calculatorul tău (<span class="addr">Imagini/Albumist Imports</span>), de unde le așezi în album. Nimic altceva.</li>
+        <li><b>Unde le păstrează.</b> Pozele copiate rămân doar pe calculatorul tău. Cheia de acces primită de la Google este ținută numai în memoria aplicației, cât durează alegerea; nu este scrisă pe disc și nu se cere o cheie de reîmprospătare. La final, Albumist șterge sesiunea de alegere de la Google.</li>
+        <li><b>Cu cine le împarte.</b> Cu nimeni. Albumist nu are server, deci datele primite de la Google nu ajung la noi și nici la altcineva. Nu sunt vândute, nu sunt folosite pentru reclame, nu sunt citite de oameni și nu sunt folosite pentru a antrena modele de inteligență artificială sau de învățare automată.</li>
+      </ul>
+      <p class="policy-statement">Utilizarea și transferul către orice altă aplicație ale informațiilor primite de Albumist de la API-urile Google vor respecta <a href="https://developers.google.com/terms/api-services-user-data-policy">Politica privind datele utilizatorilor din serviciile API Google</a> (Google API Services User Data Policy), inclusiv cerințele de utilizare limitată (Limited Use).</p>
+      <p>Poți retrage oricând accesul lui Albumist din contul Google, la <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Pozele deja copiate le ștergi din folderul <span class="addr">Albumist Imports</span>, ca pe orice fișiere.</p>
+
+      <h2 id="ro-others">Apple, Microsoft și alte servicii</h2>
+      <p>Albumist nu se conectează la iCloud, OneDrive, Dropbox, Samsung sau WhatsApp și nu îți cere parola pentru ele. Lucrează doar cu fișierele pe care aplicațiile acestor servicii, sau tu, le-ați adus deja pe calculator ori pe telefon.</p>
+
+      <h2 id="ro-site">Acest site</h2>
+      <p>Site-ul este găzduit de GitHub Pages. Ca orice server web, GitHub poate înregistra adresa IP a vizitatorilor din motive de securitate; detalii în <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">declarația de confidențialitate GitHub</a>. Site-ul nu folosește cookie-uri, statistici sau scripturi de la terți; ține minte doar limba aleasă, în browserul tău. Fișierele de instalare se descarcă de pe GitHub.</p>
+
+      <h2 id="ro-delete">Păstrare și ștergere</h2>
+      <p>Pentru că nu avem datele tale, nu avem ce păstra sau șterge de partea noastră. Tot ce creează Albumist este pe dispozitivul tău și îl ștergi tu: pe calculator, albumele din aplicație și folderele de export sau de import; pe telefon, albumele din aplicație sau datele site-ului <span class="addr">negrutlaurentiu.github.io</span> din setările browserului.</p>
+
+      <h2 id="ro-children">Copii</h2>
+      <p>Albumist nu colectează date de la nimeni, deci nici de la copii.</p>
+
+      <h2 id="ro-changes">Modificări</h2>
+      <p>Dacă politica se schimbă, versiunea nouă apare pe această pagină, cu data actualizării. Istoricul complet al paginii este public în depozitul GitHub.</p>
+
+      <h2 id="ro-contact">Contact</h2>
+      <p>Pentru întrebări despre această politică, scrie-ne pe GitHub: <a href="https://github.com/negrutlaurentiu/albumist/issues">github.com/negrutlaurentiu/albumist/issues</a>.</p>
+    </article>
+
+    <article class="wrap policy-body" data-tr lang="en">
+      <p class="eyebrow">Albumist</p>
+      <h1>Privacy policy</h1>
+      <p class="policy-date">Last updated: 23 December 2026</p>
+
+      <div class="policy-summary">
+        <h2>In short</h2>
+        <ul>
+          <li>Albumist has no server and no accounts. We do not collect, receive or store any data about you.</li>
+          <li>Your photos are processed only on your device (computer or phone) and are not sent anywhere.</li>
+          <li>Albumist never changes, moves or deletes your photos. What it creates (albums, print files, videos, photos brought in from archives) it writes separately.</li>
+          <li>There are no ads, analytics, cookies or tracking.</li>
+        </ul>
+      </div>
+
+      <h2 id="en-who">Who we are</h2>
+      <p>Albumist is open-source software (GPL-3.0 licence), published on GitHub in the repository <a href="https://github.com/negrutlaurentiu/albumist">github.com/negrutlaurentiu/albumist</a> by its author. This policy covers the desktop app (macOS and Windows), the phone app (the web app at <span class="addr">negrutlaurentiu.github.io/albumist/app</span> and the Android APK file) and this website.</p>
+
+      <h2 id="en-desktop">The desktop app</h2>
+      <ul>
+        <li><b>Your photos.</b> Albumist reads the photos in the folders you choose, including their dates (from EXIF data, from Google Takeout JSON files or from file names). It never changes, renames or deletes them.</li>
+        <li><b>What it saves.</b> Albums (the list of photos, the page layout, the settings) are saved in an app folder on your computer. Print files and videos are written to the folder you choose when you export.</li>
+        <li><b>Cloud folders.</b> When you open <b class="ui">Add from cloud</b>, Albumist looks on your computer for OneDrive, iCloud, Dropbox, Google Drive and WhatsApp folders. It reads only file names and sizes; a photo that is only in the cloud is not downloaded unless you confirm.</li>
+        <li><b>Archives and the Photos app.</b> Photos from Google Takeout archives, from icloud.com zips or exported from the Photos app (macOS) are copied into a new folder, <span class="addr">Pictures/Albumist Imports</span>. The original archive is left unchanged. For the Photos app, macOS first asks for your permission; Albumist reads the list of albums to show it to you and exports only the album or year you choose.</li>
+        <li><b>Internet.</b> The app does not connect to the internet, with one optional exception: picking directly from Google Photos, described below, and only after you click its button.</li>
+        <li><b>Logs.</b> The app’s error log stays on your computer and contains no email addresses, passwords or access tokens.</li>
+      </ul>
+
+      <h2 id="en-phone">Albumist on your phone</h2>
+      <ul>
+        <li><b>Your photos.</b> Albumist sees only the photos you choose in your phone’s picker (or send to it with Share, on Android). Your gallery is left unchanged.</li>
+        <li><b>What it saves.</b> So that an album is still there after you close the app, Albumist keeps in the browser storage on your phone a copy of each photo you chose (at most 3000 pixels) and a thumbnail, plus your albums. This data does not leave the phone.</li>
+        <li><b>Internet.</b> The only requests the app makes are for its own files (pages, scripts, interface images), from GitHub Pages. Your photos are not sent anywhere.</li>
+        <li><b>Export.</b> Print files go where you choose: a ZIP archive downloaded to the phone, or the app you pick in Share (Photos, Files, WhatsApp, Drive). What happens to them there is up to that app.</li>
+        <li><b>The Android APK</b> carries the app’s files inside it and runs them in the phone’s WebView. It has no internet permission, so it makes no requests at all; photos and albums stay in the app’s own storage on the phone. The same rules apply.</li>
+      </ul>
+
+      <h2 id="en-google">Data from Google (Google Photos)</h2>
+      <p>At your request, the desktop app can copy photos from Google Photos through the <b>Google Photos Picker API</b>. The feature is optional, exists only in versions where it is enabled, and the rest of the app works without it.</p>
+      <ul>
+        <li><b>What it accesses.</b> The permission requested is <span class="addr">photospicker.mediaitems.readonly</span>. Through it, Albumist receives only the photos you select yourself, in the Google Photos window opened in your browser: each photo’s file, name, type and the date it was taken. Albumist does not see the rest of your library, your albums, your contacts or your email address.</li>
+        <li><b>How it uses it.</b> Only to copy the selected photos into a folder on your computer (<span class="addr">Pictures/Albumist Imports</span>), from where you arrange them in an album. Nothing else.</li>
+        <li><b>Where it keeps it.</b> The copied photos stay only on your computer. The access token received from Google is held only in the app’s memory for the duration of the selection; it is not written to disk and no refresh token is requested. At the end, Albumist deletes the picking session at Google.</li>
+        <li><b>Who it shares it with.</b> No one. Albumist has no server, so data received from Google never reaches us or anyone else. It is not sold, not used for advertising, not read by people, and not used to train artificial intelligence or machine learning models.</li>
+      </ul>
+      <p class="policy-statement">Albumist’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      <p>You can remove Albumist’s access at any time in your Google Account, at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Photos already copied are deleted from the <span class="addr">Albumist Imports</span> folder like any other files.</p>
+
+      <h2 id="en-others">Apple, Microsoft and other services</h2>
+      <p>Albumist does not connect to iCloud, OneDrive, Dropbox, Samsung or WhatsApp and never asks for their passwords. It works only with files that those services’ apps, or you, have already brought onto your computer or phone.</p>
+
+      <h2 id="en-site">This website</h2>
+      <p>This site is hosted by GitHub Pages. Like any web server, GitHub may log visitors’ IP addresses for security purposes; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. The site uses no cookies, analytics or third-party scripts; it only remembers the language you chose, in your browser. Install files are downloaded from GitHub.</p>
+
+      <h2 id="en-delete">Retention and deletion</h2>
+      <p>Because we do not have your data, there is nothing for us to keep or delete. Everything Albumist creates is on your device and you delete it yourself: on a computer, the albums in the app and the export or import folders; on a phone, the albums in the app, or the site data for <span class="addr">negrutlaurentiu.github.io</span> in your browser settings.</p>
+
+      <h2 id="en-children">Children</h2>
+      <p>Albumist collects no data from anyone, children included.</p>
+
+      <h2 id="en-changes">Changes</h2>
+      <p>If this policy changes, the new version appears on this page with its update date. The page’s full history is public in the GitHub repository.</p>
+
+      <h2 id="en-contact">Contact</h2>
+      <p>For questions about this policy, write to us on GitHub: <a href="https://github.com/negrutlaurentiu/albumist/issues">github.com/negrutlaurentiu/albumist/issues</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="footer-brand">
+        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
+        <span>© 2026 Albumist</span>
+      </p>
+      <nav class="footer-nav" aria-label="Linkuri de subsol" data-i18n-attr="aria-label:footer.navLabel">
+        <a href="./#download" data-i18n="footer.download">Descarcă</a>
+        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+        <a href="privacy.html" aria-current="page" data-i18n="nav.privacy">Confidențialitate</a>
+      </nav>
+      <p class="footer-note" data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</p>
+    </div>
+  </footer>
+</body>
+</html>

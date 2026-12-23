@@ -1,0 +1,5327 @@
+{
+ "generated_by": "tools/gen_mobile_data.py",
+ "presets": [
+  {
+   "id": "pockets-10x15-2h-memo",
+   "name": {
+    "ro": "Album cu buzunare 10×15 cu memo (22×22) — 2 orizontale",
+    "en": "Slip-in album 10×15 with memo (22×22) — 2 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 225.0,
+    "h": 220.0
+   },
+   "slots": [
+    {
+     "x": 67.0,
+     "y": 6.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 67.0,
+     "y": 114.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-10x15-1v",
+   "name": {
+    "ro": "Album cu buzunare 10×15 (minimax) — 1 verticală",
+    "en": "Slip-in album 10×15 (minimax) — 1 portrait"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 135.0,
+    "h": 170.0
+   },
+   "slots": [
+    {
+     "x": 17.5,
+     "y": 10.0,
+     "w": 100.0,
+     "h": 150.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-10x15-2v3h",
+   "name": {
+    "ro": "Album cu buzunare 10×15 — 2 verticale + 3 orizontale",
+    "en": "Slip-in album 10×15 — 2 portrait + 3 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 270.0,
+    "h": 330.0
+   },
+   "slots": [
+    {
+     "x": 7.5,
+     "y": 12.5,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 7.5,
+     "y": 167.5,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 112.5,
+     "y": 10.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 112.5,
+     "y": 115.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 112.5,
+     "y": 220.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-10x15-3h",
+   "name": {
+    "ro": "Album cu buzunare 10×15 (19×34,5) — 3 orizontale",
+    "en": "Slip-in album 10×15 (19×34.5) — 3 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 190.0,
+    "h": 345.0
+   },
+   "slots": [
+    {
+     "x": 20.0,
+     "y": 12.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 20.0,
+     "y": 122.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 20.0,
+     "y": 232.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-10x15-2h",
+   "name": {
+    "ro": "Album cu buzunare 10×15 (19×25) — 2 orizontale",
+    "en": "Slip-in album 10×15 (19×25) — 2 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 190.0,
+    "h": 250.0
+   },
+   "slots": [
+    {
+     "x": 20.0,
+     "y": 15.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 20.0,
+     "y": 135.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-13x18-1v",
+   "name": {
+    "ro": "Album cu buzunare 13×18 — 1 verticală",
+    "en": "Slip-in album 13×18 — 1 portrait"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 145.0,
+    "h": 195.0
+   },
+   "slots": [
+    {
+     "x": 7.5,
+     "y": 7.5,
+     "w": 130.0,
+     "h": 180.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-13x18-2h-memo",
+   "name": {
+    "ro": "Album cu buzunare 13×18 cu memo (26×28) — 2 orizontale",
+    "en": "Slip-in album 13×18 with memo (26×28) — 2 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 260.0,
+    "h": 280.0
+   },
+   "slots": [
+    {
+     "x": 72.0,
+     "y": 7.0,
+     "w": 180.0,
+     "h": 130.0
+    },
+    {
+     "x": 72.0,
+     "y": 143.0,
+     "w": 180.0,
+     "h": 130.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-10x15-1h-pocket",
+   "name": {
+    "ro": "Album mic de buzunar 10×15 — 1 orizontală",
+    "en": "Small pocket album 10×15 — 1 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 175.0,
+    "h": 115.0
+   },
+   "slots": [
+    {
+     "x": 12.5,
+     "y": 7.5,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-instax-mini-1v",
+   "name": {
+    "ro": "Album instax mini — o poză pe pagină (imprimantă instax Link)",
+    "en": "Instax mini album — 1 photo per page (instax Link printer)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 90.0,
+    "h": 110.0
+   },
+   "slots": [
+    {
+     "x": 22.0,
+     "y": 19.0,
+     "w": 46.0,
+     "h": 62.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-13x18-1h",
+   "name": {
+    "ro": "Album cu buzunare 13×18 — 1 orizontală",
+    "en": "Slip-in album 13×18 — 1 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 200.0,
+    "h": 170.0
+   },
+   "slots": [
+    {
+     "x": 10.0,
+     "y": 20.0,
+     "w": 180.0,
+     "h": 130.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-glue-30x30-4",
+   "name": {
+    "ro": "Album clasic de lipit 30×30 (Jumbo) — 4 poze 10×15 în morișcă",
+    "en": "Classic glue-in album 30×30 (Jumbo) — four 10×15 prints in a pinwheel"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 300.0,
+    "h": 300.0
+   },
+   "slots": [
+    {
+     "x": 20.0,
+     "y": 20.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 180.0,
+     "y": 20.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 130.0,
+     "y": 180.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 20.0,
+     "y": 130.0,
+     "w": 100.0,
+     "h": 150.0
+    }
+   ],
+   "sides": 76,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-glue-29x32-4",
+   "name": {
+    "ro": "Album clasic de lipit 29×32 — 4 poze 10×15 în morișcă",
+    "en": "Classic glue-in album 29×32 — four 10×15 prints in a pinwheel"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 290.0,
+    "h": 320.0
+   },
+   "slots": [
+    {
+     "x": 15.0,
+     "y": 30.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 175.0,
+     "y": 30.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 125.0,
+     "y": 190.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 15.0,
+     "y": 140.0,
+     "w": 100.0,
+     "h": 150.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-adhesive-23x28-2h",
+   "name": {
+    "ro": "Album autoadeziv 23×28 (biblioraft) — 2 poze 10×15 orizontale",
+    "en": "Self-adhesive album 23×28 (ring binder) — 2 landscape 10×15 prints"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 230.0,
+    "h": 280.0
+   },
+   "slots": [
+    {
+     "x": 40.0,
+     "y": 30.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 40.0,
+     "y": 150.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-adhesive-25x29-3",
+   "name": {
+    "ro": "Album autoadeziv 25×29 — 2 verticale + 1 orizontală (10×15)",
+    "en": "Self-adhesive album 25×29 — 2 portrait + 1 landscape (10×15)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 250.0,
+    "h": 290.0
+   },
+   "slots": [
+    {
+     "x": 17.5,
+     "y": 12.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 132.5,
+     "y": 12.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 50.0,
+     "y": 177.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 34,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-adhesive-28x31-3",
+   "name": {
+    "ro": "Album autoadeziv 28×31 — 1 verticală + 2 orizontale (10×15)",
+    "en": "Self-adhesive album 28×31 — 1 portrait + 2 landscape (10×15)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 280.0,
+    "h": 310.0
+   },
+   "slots": [
+    {
+     "x": 10.0,
+     "y": 80.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 120.0,
+     "y": 50.0,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 120.0,
+     "y": 160.0,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 18,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-glue-28x24-2h",
+   "name": {
+    "ro": "Album clasic de lipit 28×24 peisaj (spiră) — 2 poze 10×15 orizontale",
+    "en": "Classic glue-in album 28×24 landscape (spiral) — 2 landscape 10×15 prints"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 280.0,
+    "h": 240.0
+   },
+   "slots": [
+    {
+     "x": 65.0,
+     "y": 12.5,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 65.0,
+     "y": 127.5,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-glue-24x17-2v",
+   "name": {
+    "ro": "Album clasic de lipit 24×17 peisaj — 2 poze 10×15 verticale",
+    "en": "Classic glue-in album 24×17 landscape — 2 portrait 10×15 prints"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 240.0,
+    "h": 170.0
+   },
+   "slots": [
+    {
+     "x": 15.0,
+     "y": 10.0,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 125.0,
+     "y": 10.0,
+     "w": 100.0,
+     "h": 150.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "pockets-glue-36x32-5",
+   "name": {
+    "ro": "Album clasic de lipit 36×32 peisaj (spiră) — 3 verticale + 2 orizontale",
+    "en": "Classic glue-in album 36×32 landscape (spiral) — 3 portrait + 2 landscape"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 360.0,
+    "h": 320.0
+   },
+   "slots": [
+    {
+     "x": 15.0,
+     "y": 27.5,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 130.0,
+     "y": 27.5,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 245.0,
+     "y": 27.5,
+     "w": 100.0,
+     "h": 150.0
+    },
+    {
+     "x": 22.5,
+     "y": 192.5,
+     "w": 150.0,
+     "h": 100.0
+    },
+    {
+     "x": 187.5,
+     "y": 192.5,
+     "w": 150.0,
+     "h": 100.0
+    }
+   ],
+   "sides": 60,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "prints-10x15",
+   "name": {
+    "ro": "Poze printate 10×15 (fiecare în orientarea ei)",
+    "en": "Single prints 10×15 (each in its own orientation)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 160.0,
+    "h": 160.0
+   },
+   "slots": [
+    {
+     "x": 30.0,
+     "y": 5.0,
+     "w": 100.0,
+     "h": 150.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0,
+   "slot_orient": "follow_photo"
+  },
+  {
+   "id": "prints-13x18",
+   "name": {
+    "ro": "Poze printate 13×18 (fiecare în orientarea ei)",
+    "en": "Single prints 13×18 (each in its own orientation)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 190.0,
+    "h": 190.0
+   },
+   "slots": [
+    {
+     "x": 30.0,
+     "y": 5.0,
+     "w": 130.0,
+     "h": 180.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0,
+   "slot_orient": "follow_photo"
+  },
+  {
+   "id": "prints-15x21",
+   "name": {
+    "ro": "Poze printate 15×21 (fiecare în orientarea ei)",
+    "en": "Single prints 15×21 (each in its own orientation)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 220.0,
+    "h": 220.0
+   },
+   "slots": [
+    {
+     "x": 35.0,
+     "y": 5.0,
+     "w": 150.0,
+     "h": 210.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0,
+   "slot_orient": "follow_photo"
+  },
+  {
+   "id": "prints-9x13",
+   "name": {
+    "ro": "Poze printate 9×13 (fiecare în orientarea ei)",
+    "en": "Single prints 9×13 (each in its own orientation)"
+   },
+   "kind": "pockets",
+   "unit": "mm",
+   "page": {
+    "w": 140.0,
+    "h": 140.0
+   },
+   "slots": [
+    {
+     "x": 25.0,
+     "y": 5.0,
+     "w": 90.0,
+     "h": 130.0
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0,
+   "slot_orient": "follow_photo"
+  },
+  {
+   "id": "photobook-21x21-4",
+   "name": {
+    "ro": "Fotocarte 21×21 — 4 poze pe pagină",
+    "en": "Photobook 21×21 — 4 photos per page"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 210.0,
+    "h": 210.0
+   },
+   "slots": [
+    {
+     "x": 8.0,
+     "y": 8.0,
+     "w": 95.0,
+     "h": 95.0
+    },
+    {
+     "x": 107.0,
+     "y": 8.0,
+     "w": 95.0,
+     "h": 95.0
+    },
+    {
+     "x": 8.0,
+     "y": 107.0,
+     "w": 95.0,
+     "h": 95.0
+    },
+    {
+     "x": 107.0,
+     "y": 107.0,
+     "w": 95.0,
+     "h": 95.0
+    }
+   ],
+   "sides": 26,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "photobook-a4-4",
+   "name": {
+    "ro": "Fotocarte 21×28 (A4) — 4 poze pe pagină",
+    "en": "Photobook 21×28 (A4) — 4 photos per page"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 210.0,
+    "h": 280.0
+   },
+   "slots": [
+    {
+     "x": 7.0,
+     "y": 7.0,
+     "w": 95.0,
+     "h": 130.0
+    },
+    {
+     "x": 108.0,
+     "y": 7.0,
+     "w": 95.0,
+     "h": 130.0
+    },
+    {
+     "x": 7.0,
+     "y": 143.0,
+     "w": 95.0,
+     "h": 130.0
+    },
+    {
+     "x": 108.0,
+     "y": 143.0,
+     "w": 95.0,
+     "h": 130.0
+    }
+   ],
+   "sides": 26,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "photobook-15x15-1",
+   "name": {
+    "ro": "Fotocarte compactă 15×15 — o poză cu chenar alb",
+    "en": "Compact photobook 15×15 — one photo with a white border"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 150.0,
+    "h": 150.0
+   },
+   "slots": [
+    {
+     "x": 10.0,
+     "y": 10.0,
+     "w": 130.0,
+     "h": 130.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "photobook-30x30-1",
+   "name": {
+    "ro": "Fotocarte 30×30 (album de nuntă / botez) — o poză 3:2 pe pagină",
+    "en": "Photobook 30×30 (wedding / christening album) — one 3:2 photo per page"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 300.0,
+    "h": 300.0
+   },
+   "slots": [
+    {
+     "x": 15.0,
+     "y": 60.0,
+     "w": 270.0,
+     "h": 180.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "photobook-28x21-1",
+   "name": {
+    "ro": "Fotocarte peisaj 28×21 — o poză 4:3 pe toată pagina",
+    "en": "Landscape photobook 28×21 — one 4:3 photo on the whole page"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 280.0,
+    "h": 210.0
+   },
+   "slots": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "w": 280.0,
+     "h": 210.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 5.0
+  },
+  {
+   "id": "photobook-20x20-2",
+   "name": {
+    "ro": "Fotocarte 20×20 — 2 poze pe pagină",
+    "en": "Photobook 20×20 — 2 photos per page"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 200.0,
+    "h": 200.0
+   },
+   "slots": [
+    {
+     "x": 7.0,
+     "y": 55.0,
+     "w": 90.0,
+     "h": 90.0
+    },
+    {
+     "x": 103.0,
+     "y": 55.0,
+     "w": 90.0,
+     "h": 90.0
+    }
+   ],
+   "sides": 26,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "photobook-30x20-1",
+   "name": {
+    "ro": "Fotocarte 30×20 — o poză pe toată pagina",
+    "en": "Photobook 30×20 — one full-page photo"
+   },
+   "kind": "photobook",
+   "unit": "mm",
+   "page": {
+    "w": 300.0,
+    "h": 200.0
+   },
+   "slots": [
+    {
+     "x": 0.0,
+     "y": 0.0,
+     "w": 300.0,
+     "h": 200.0
+    }
+   ],
+   "sides": 50,
+   "first_side": "right",
+   "allow_two": false,
+   "dpi": 300,
+   "bleed_mm": 5.0
+  },
+  {
+   "id": "screen-frame-1280x800-1",
+   "name": {
+    "ro": "Ramă foto digitală 1280×800 — o poză pe ecran",
+    "en": "Digital photo frame 1280×800 — one photo per screen"
+   },
+   "kind": "screen",
+   "unit": "px",
+   "page": {
+    "w": 1280,
+    "h": 800
+   },
+   "slots": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 1280,
+     "h": 800
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "screen-tablet-1",
+   "name": {
+    "ro": "Album digital pentru tabletă Android 10–11″ — o poză pe ecran",
+    "en": "Digital album for a 10–11″ Android tablet — one photo per screen"
+   },
+   "kind": "screen",
+   "unit": "px",
+   "page": {
+    "w": 1920,
+    "h": 1200
+   },
+   "slots": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 1920,
+     "h": 1200
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "screen-ipad-1",
+   "name": {
+    "ro": "Album digital pentru iPad 10,9″–11″ — o poză pe ecran",
+    "en": "Digital album for iPad 10.9″–11″ — one photo per screen"
+   },
+   "kind": "screen",
+   "unit": "px",
+   "page": {
+    "w": 2360,
+    "h": 1640
+   },
+   "slots": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 2360,
+     "h": 1640
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "screen-frame-1024x600-1",
+   "name": {
+    "ro": "Ramă foto digitală 7″ 1024×600 — o poză pe ecran",
+    "en": "Digital photo frame 7″ 1024×600 — one photo per screen"
+   },
+   "kind": "screen",
+   "unit": "px",
+   "page": {
+    "w": 1024,
+    "h": 600
+   },
+   "slots": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 1024,
+     "h": 600
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  },
+  {
+   "id": "screen-fullhd-1",
+   "name": {
+    "ro": "Album digital Full HD (TV, monitor) — o poză pe ecran",
+    "en": "Full HD digital album (TV, monitor) — one photo per screen"
+   },
+   "kind": "screen",
+   "unit": "px",
+   "page": {
+    "w": 1920,
+    "h": 1080
+   },
+   "slots": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 1920,
+     "h": 1080
+    }
+   ],
+   "sides": 100,
+   "first_side": "right",
+   "allow_two": true,
+   "dpi": 300,
+   "bleed_mm": 0.0
+  }
+ ],
+ "capacities": [
+  50,
+  100,
+  200,
+  300,
+  500
+ ],
+ "default_capacity": 100,
+ "preset_group_list": [
+  {
+   "id": "slip-in",
+   "kind": "pockets",
+   "name": {
+    "ro": "Albume cu buzunare",
+    "en": "Slip-in albums"
+   }
+  },
+  {
+   "id": "glue-in",
+   "kind": "pockets",
+   "name": {
+    "ro": "Albume de lipit și autoadezive",
+    "en": "Glue-in and self-adhesive albums"
+   }
+  },
+  {
+   "id": "prints",
+   "kind": "pockets",
+   "name": {
+    "ro": "Poze printate, fiecare în orientarea ei",
+    "en": "Single prints, each in its own orientation"
+   }
+  },
+  {
+   "id": "photobook",
+   "kind": "photobook",
+   "name": {
+    "ro": "Fotocărți",
+    "en": "Photobooks"
+   }
+  },
+  {
+   "id": "screen",
+   "kind": "screen",
+   "name": {
+    "ro": "Ecrane",
+    "en": "Screens"
+   }
+  }
+ ],
+ "preset_groups": {
+  "pockets-10x15-2h-memo": "slip-in",
+  "pockets-10x15-1v": "slip-in",
+  "pockets-10x15-2v3h": "slip-in",
+  "pockets-10x15-3h": "slip-in",
+  "pockets-10x15-2h": "slip-in",
+  "pockets-13x18-1v": "slip-in",
+  "pockets-13x18-2h-memo": "slip-in",
+  "pockets-10x15-1h-pocket": "slip-in",
+  "pockets-instax-mini-1v": "slip-in",
+  "pockets-13x18-1h": "slip-in",
+  "pockets-glue-30x30-4": "glue-in",
+  "pockets-glue-29x32-4": "glue-in",
+  "pockets-adhesive-23x28-2h": "glue-in",
+  "pockets-adhesive-25x29-3": "glue-in",
+  "pockets-adhesive-28x31-3": "glue-in",
+  "pockets-glue-28x24-2h": "glue-in",
+  "pockets-glue-24x17-2v": "glue-in",
+  "pockets-glue-36x32-5": "glue-in",
+  "prints-10x15": "prints",
+  "prints-13x18": "prints",
+  "prints-15x21": "prints",
+  "prints-9x13": "prints",
+  "photobook-21x21-4": "photobook",
+  "photobook-a4-4": "photobook",
+  "photobook-15x15-1": "photobook",
+  "photobook-30x30-1": "photobook",
+  "photobook-28x21-1": "photobook",
+  "photobook-20x20-2": "photobook",
+  "photobook-30x20-1": "photobook",
+  "screen-frame-1280x800-1": "screen",
+  "screen-tablet-1": "screen",
+  "screen-ipad-1": "screen",
+  "screen-frame-1024x600-1": "screen",
+  "screen-fullhd-1": "screen"
+ },
+ "standard_sizes": [
+  {
+   "id": "print-9x13",
+   "group": "print",
+   "name": {
+    "ro": "9×13 cm",
+    "en": "9×13 cm"
+   },
+   "w": 90.0,
+   "h": 130.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 89×127 mm (3,5×5″)",
+    "en": "Some labs print 89×127 mm (3.5×5″)"
+   }
+  },
+  {
+   "id": "print-10x13",
+   "group": "print",
+   "name": {
+    "ro": "10×13 cm",
+    "en": "10×13 cm"
+   },
+   "w": 102.0,
+   "h": 136.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "CEWE și dm: lățimea e fixă (102 mm), lungimea urmează poza; o poză de telefon 4:3 iese 10,2×13,6 fără tăieturi",
+    "en": "CEWE and dm: the width is fixed (102 mm) and the length follows the photo; a 4:3 phone photo prints at 10.2×13.6 uncropped"
+   }
+  },
+  {
+   "id": "print-10x15",
+   "group": "print",
+   "name": {
+    "ro": "10×15 cm",
+    "en": "10×15 cm"
+   },
+   "w": 100.0,
+   "h": 150.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 102×152 mm (4×6″)",
+    "en": "Some labs print 102×152 mm (4×6″)"
+   }
+  },
+  {
+   "id": "print-11x15",
+   "group": "print",
+   "name": {
+    "ro": "11×15 cm",
+    "en": "11×15 cm"
+   },
+   "w": 110.0,
+   "h": 150.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "print-13x18",
+   "group": "print",
+   "name": {
+    "ro": "13×18 cm",
+    "en": "13×18 cm"
+   },
+   "w": 130.0,
+   "h": 180.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 127×178 mm (5×7″)",
+    "en": "Some labs print 127×178 mm (5×7″)"
+   }
+  },
+  {
+   "id": "print-15x20",
+   "group": "print",
+   "name": {
+    "ro": "15×20 cm",
+    "en": "15×20 cm"
+   },
+   "w": 150.0,
+   "h": 200.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 152×203 mm (6×8″)",
+    "en": "Some labs print 152×203 mm (6×8″)"
+   }
+  },
+  {
+   "id": "print-15x21",
+   "group": "print",
+   "name": {
+    "ro": "15×21 cm",
+    "en": "15×21 cm"
+   },
+   "w": 150.0,
+   "h": 210.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "print-18x24",
+   "group": "print",
+   "name": {
+    "ro": "18×24 cm",
+    "en": "18×24 cm"
+   },
+   "w": 180.0,
+   "h": 240.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "print-20x25",
+   "group": "print",
+   "name": {
+    "ro": "20×25 cm",
+    "en": "20×25 cm"
+   },
+   "w": 200.0,
+   "h": 250.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 203×254 mm (8×10″)",
+    "en": "Some labs print 203×254 mm (8×10″)"
+   }
+  },
+  {
+   "id": "print-20x30",
+   "group": "print",
+   "name": {
+    "ro": "20×30 cm",
+    "en": "20×30 cm"
+   },
+   "w": 200.0,
+   "h": 300.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 203×305 mm (8×12″)",
+    "en": "Some labs print 203×305 mm (8×12″)"
+   }
+  },
+  {
+   "id": "print-24x30",
+   "group": "print",
+   "name": {
+    "ro": "24×30 cm",
+    "en": "24×30 cm"
+   },
+   "w": 240.0,
+   "h": 300.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "print-30x40",
+   "group": "print",
+   "name": {
+    "ro": "30×40 cm",
+    "en": "30×40 cm"
+   },
+   "w": 300.0,
+   "h": 400.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "print-30x45",
+   "group": "print",
+   "name": {
+    "ro": "30×45 cm",
+    "en": "30×45 cm"
+   },
+   "w": 300.0,
+   "h": 450.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 305×457 mm (12×18″)",
+    "en": "Some labs print 305×457 mm (12×18″)"
+   }
+  },
+  {
+   "id": "print-40x50",
+   "group": "print",
+   "name": {
+    "ro": "40×50 cm",
+    "en": "40×50 cm"
+   },
+   "w": 400.0,
+   "h": 500.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 406×508 mm (16×20″)",
+    "en": "Some labs print 406×508 mm (16×20″)"
+   }
+  },
+  {
+   "id": "print-40x60",
+   "group": "print",
+   "name": {
+    "ro": "40×60 cm",
+    "en": "40×60 cm"
+   },
+   "w": 400.0,
+   "h": 600.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Unele laboratoare tipăresc 406×610 mm (16×24″)",
+    "en": "Some labs print 406×610 mm (16×24″)"
+   }
+  },
+  {
+   "id": "paper-a6",
+   "group": "paper",
+   "name": {
+    "ro": "A6",
+    "en": "A6"
+   },
+   "w": 105.0,
+   "h": 148.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "paper-a5",
+   "group": "paper",
+   "name": {
+    "ro": "A5",
+    "en": "A5"
+   },
+   "w": 148.0,
+   "h": 210.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "paper-a4",
+   "group": "paper",
+   "name": {
+    "ro": "A4",
+    "en": "A4"
+   },
+   "w": 210.0,
+   "h": 297.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "paper-a3",
+   "group": "paper",
+   "name": {
+    "ro": "A3",
+    "en": "A3"
+   },
+   "w": 297.0,
+   "h": 420.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "paper-letter",
+   "group": "paper",
+   "name": {
+    "ro": "US Letter",
+    "en": "US Letter"
+   },
+   "w": 215.9,
+   "h": 279.4,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "paper-19x15",
+   "group": "paper",
+   "name": {
+    "ro": "19×15 cm",
+    "en": "19×15 cm"
+   },
+   "w": 190.0,
+   "h": 150.0,
+   "unit": "mm",
+   "orientation": "landscape",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Fotocarte compactă peisaj (CEWE, dm)",
+    "en": "Compact landscape photobook (CEWE, dm)"
+   }
+  },
+  {
+   "id": "paper-21x28",
+   "group": "paper",
+   "name": {
+    "ro": "21×28 cm",
+    "en": "21×28 cm"
+   },
+   "w": 210.0,
+   "h": 280.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Ce laboratoarele din România numesc fotocarte A4; în peisaj e 28×21",
+    "en": "What Romanian labs call an A4 photobook; landscape, it is 28×21"
+   }
+  },
+  {
+   "id": "paper-28x36",
+   "group": "paper",
+   "name": {
+    "ro": "28×36 cm",
+    "en": "28×36 cm"
+   },
+   "w": 280.0,
+   "h": 360.0,
+   "unit": "mm",
+   "orientation": "portrait",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Fotocarte XXL; în peisaj e 36×28",
+    "en": "XXL photobook; landscape, it is 36×28"
+   }
+  },
+  {
+   "id": "paper-35x25",
+   "group": "paper",
+   "name": {
+    "ro": "35×25 cm",
+    "en": "35×25 cm"
+   },
+   "w": 350.0,
+   "h": 250.0,
+   "unit": "mm",
+   "orientation": "landscape",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": {
+    "ro": "Fotografii scriu înălțime × lățime: «25×35» e un album peisaj de 35×25",
+    "en": "Photographers write height × width: \"25×35\" is a 35×25 landscape album"
+   }
+  },
+  {
+   "id": "square-15",
+   "group": "square",
+   "name": {
+    "ro": "15×15 cm",
+    "en": "15×15 cm"
+   },
+   "w": 150.0,
+   "h": 150.0,
+   "unit": "mm",
+   "orientation": "square",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "square-20",
+   "group": "square",
+   "name": {
+    "ro": "20×20 cm",
+    "en": "20×20 cm"
+   },
+   "w": 200.0,
+   "h": 200.0,
+   "unit": "mm",
+   "orientation": "square",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "square-21",
+   "group": "square",
+   "name": {
+    "ro": "21×21 cm",
+    "en": "21×21 cm"
+   },
+   "w": 210.0,
+   "h": 210.0,
+   "unit": "mm",
+   "orientation": "square",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "square-25",
+   "group": "square",
+   "name": {
+    "ro": "25×25 cm",
+    "en": "25×25 cm"
+   },
+   "w": 250.0,
+   "h": 250.0,
+   "unit": "mm",
+   "orientation": "square",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "square-30",
+   "group": "square",
+   "name": {
+    "ro": "30×30 cm",
+    "en": "30×30 cm"
+   },
+   "w": 300.0,
+   "h": 300.0,
+   "unit": "mm",
+   "orientation": "square",
+   "kinds": [
+    "pockets",
+    "photobook"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-fullhd",
+   "group": "screen",
+   "name": {
+    "ro": "Full HD (TV, monitor)",
+    "en": "Full HD (TV, monitor)"
+   },
+   "w": 1920,
+   "h": 1080,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-4k",
+   "group": "screen",
+   "name": {
+    "ro": "4K UHD (TV)",
+    "en": "4K UHD (TV)"
+   },
+   "w": 3840,
+   "h": 2160,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-hd",
+   "group": "screen",
+   "name": {
+    "ro": "HD",
+    "en": "HD"
+   },
+   "w": 1280,
+   "h": 720,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-ipad-11",
+   "group": "screen",
+   "name": {
+    "ro": "iPad 10,9″–11″",
+    "en": "iPad 10.9″–11″"
+   },
+   "w": 2360,
+   "h": 1640,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": {
+    "ro": "iPad, iPad Air 11″, iPad Pro 11″",
+    "en": "iPad, iPad Air 11″, iPad Pro 11″"
+   }
+  },
+  {
+   "id": "screen-ipad-pro-13",
+   "group": "screen",
+   "name": {
+    "ro": "iPad 4:3",
+    "en": "iPad 4:3"
+   },
+   "w": 2752,
+   "h": 2064,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": {
+    "ro": "iPad 10,2″, iPad Air 13″, iPad Pro 12,9″–13″",
+    "en": "iPad 10.2″, iPad Air 13″, iPad Pro 12.9″–13″"
+   }
+  },
+  {
+   "id": "screen-ipad-mini",
+   "group": "screen",
+   "name": {
+    "ro": "iPad mini 8,3″",
+    "en": "iPad mini 8.3″"
+   },
+   "w": 2266,
+   "h": 1488,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-tablet-10",
+   "group": "screen",
+   "name": {
+    "ro": "Tabletă Android 10–11″",
+    "en": "Android tablet 10–11″"
+   },
+   "w": 1920,
+   "h": 1200,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": {
+    "ro": "Galaxy Tab A9+, Lenovo Tab M11, Redmi Pad SE; și ramele foto 10,1″ HD",
+    "en": "Galaxy Tab A9+, Lenovo Tab M11, Redmi Pad SE; also 10.1″ HD photo frames"
+   }
+  },
+  {
+   "id": "screen-tablet-2560",
+   "group": "screen",
+   "name": {
+    "ro": "Tabletă Android 11–12″ (2K)",
+    "en": "Android tablet 11–12″ (2K)"
+   },
+   "w": 2560,
+   "h": 1600,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-tablet-a9",
+   "group": "screen",
+   "name": {
+    "ro": "Samsung Galaxy Tab A9 8,7″",
+    "en": "Samsung Galaxy Tab A9 8.7″"
+   },
+   "w": 1340,
+   "h": 800,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-frame-7",
+   "group": "screen",
+   "name": {
+    "ro": "Ramă foto digitală 7″",
+    "en": "Digital photo frame 7″"
+   },
+   "w": 1024,
+   "h": 600,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-frame-10",
+   "group": "screen",
+   "name": {
+    "ro": "Ramă foto digitală 8″ / 10,1″",
+    "en": "Digital photo frame 8″ / 10.1″"
+   },
+   "w": 1280,
+   "h": 800,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-frame-15",
+   "group": "screen",
+   "name": {
+    "ro": "Ramă foto digitală 15,6″",
+    "en": "Digital photo frame 15.6″"
+   },
+   "w": 1920,
+   "h": 1080,
+   "unit": "px",
+   "orientation": "landscape",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-phone",
+   "group": "screen",
+   "name": {
+    "ro": "Telefon (vertical)",
+    "en": "Phone (vertical)"
+   },
+   "w": 1080,
+   "h": 1920,
+   "unit": "px",
+   "orientation": "portrait",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-instagram",
+   "group": "screen",
+   "name": {
+    "ro": "Instagram (portret 4:5)",
+    "en": "Instagram (portrait 4:5)"
+   },
+   "w": 1080,
+   "h": 1350,
+   "unit": "px",
+   "orientation": "portrait",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  },
+  {
+   "id": "screen-square",
+   "group": "screen",
+   "name": {
+    "ro": "Ecran pătrat",
+    "en": "Square screen"
+   },
+   "w": 1080,
+   "h": 1080,
+   "unit": "px",
+   "orientation": "square",
+   "kinds": [
+    "screen"
+   ],
+   "note": null
+  }
+ ],
+ "size_groups": [
+  {
+   "id": "print",
+   "name": {
+    "ro": "Poze tipărite",
+    "en": "Photo prints"
+   },
+   "unit": "mm"
+  },
+  {
+   "id": "paper",
+   "name": {
+    "ro": "Coli și pagini de fotocarte",
+    "en": "Paper and photobook pages"
+   },
+   "unit": "mm"
+  },
+  {
+   "id": "square",
+   "name": {
+    "ro": "Pătrate",
+    "en": "Square"
+   },
+   "unit": "mm"
+  },
+  {
+   "id": "screen",
+   "name": {
+    "ro": "Ecrane",
+    "en": "Screens"
+   },
+   "unit": "px"
+  }
+ ],
+ "templates": [
+  {
+   "id": "1",
+   "name": {
+    "ro": "O poză",
+    "en": "One photo"
+   },
+   "count": 1,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 1.0
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "1-framed",
+   "name": {
+    "ro": "O poză cu chenar alb",
+    "en": "One photo with a white border"
+   },
+   "count": 1,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.1,
+      "y": 0.1,
+      "w": 0.8,
+      "h": 0.8
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.1,
+      "y": 0.1,
+      "w": 0.8,
+      "h": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-side",
+   "name": {
+    "ro": "2 poze alăturate",
+    "en": "2 photos side by side"
+   },
+   "count": 2,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 1.0
+     },
+     {
+      "x": 0.5,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 1.0
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 1.0
+     },
+     {
+      "x": 0.5,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-stack",
+   "name": {
+    "ro": "2 poze una sub alta",
+    "en": "2 photos stacked"
+   },
+   "count": 2,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 1.0,
+      "h": 0.5
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 1.0,
+      "h": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-big-left",
+   "name": {
+    "ro": "3 poze: una mare în stânga, 2 mici",
+    "en": "3 photos: 1 big on the left, 2 small"
+   },
+   "count": 3,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.666667,
+      "h": 1.0
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.666667,
+      "y": 0.5,
+      "w": 0.333333,
+      "h": 0.5
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.666667,
+      "h": 1.0
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.666667,
+      "y": 0.5,
+      "w": 0.333333,
+      "h": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-row",
+   "name": {
+    "ro": "3 poze pe un rând",
+    "en": "3 photos in a row"
+   },
+   "count": 3,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     },
+     {
+      "x": 0.333333,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     },
+     {
+      "x": 0.333333,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-stack",
+   "name": {
+    "ro": "3 poze una sub alta",
+    "en": "3 photos stacked"
+   },
+   "count": 3,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.333333,
+      "w": 1.0,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.666667,
+      "w": 1.0,
+      "h": 0.333333
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.333333,
+      "w": 1.0,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.666667,
+      "w": 1.0,
+      "h": 0.333333
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-grid",
+   "name": {
+    "ro": "4 poze (2×2)",
+    "en": "4 photos (2×2)"
+   },
+   "count": 4,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.5,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.5,
+      "y": 0.5,
+      "w": 0.5,
+      "h": 0.5
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.5,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 0.5,
+      "h": 0.5
+     },
+     {
+      "x": 0.5,
+      "y": 0.5,
+      "w": 0.5,
+      "h": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-pinwheel",
+   "name": {
+    "ro": "4 poze în morișcă",
+    "en": "4 photos in a pinwheel"
+   },
+   "count": 4,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.6,
+      "h": 0.4
+     },
+     {
+      "x": 0.6,
+      "y": 0.0,
+      "w": 0.4,
+      "h": 0.6
+     },
+     {
+      "x": 0.4,
+      "y": 0.6,
+      "w": 0.6,
+      "h": 0.4
+     },
+     {
+      "x": 0.0,
+      "y": 0.4,
+      "w": 0.4,
+      "h": 0.6
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.6,
+      "h": 0.4
+     },
+     {
+      "x": 0.6,
+      "y": 0.0,
+      "w": 0.4,
+      "h": 0.6
+     },
+     {
+      "x": 0.4,
+      "y": 0.6,
+      "w": 0.6,
+      "h": 0.4
+     },
+     {
+      "x": 0.0,
+      "y": 0.4,
+      "w": 0.4,
+      "h": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "5-mixed",
+   "name": {
+    "ro": "5 poze: 2 verticale + 3 orizontale",
+    "en": "5 photos: 2 portrait + 3 landscape"
+   },
+   "count": 5,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.4,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 0.4,
+      "h": 0.5
+     },
+     {
+      "x": 0.4,
+      "y": 0.0,
+      "w": 0.6,
+      "h": 0.333333
+     },
+     {
+      "x": 0.4,
+      "y": 0.333333,
+      "w": 0.6,
+      "h": 0.333333
+     },
+     {
+      "x": 0.4,
+      "y": 0.666667,
+      "w": 0.6,
+      "h": 0.333333
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.4,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 0.4,
+      "h": 0.5
+     },
+     {
+      "x": 0.4,
+      "y": 0.0,
+      "w": 0.6,
+      "h": 0.333333
+     },
+     {
+      "x": 0.4,
+      "y": 0.333333,
+      "w": 0.6,
+      "h": 0.333333
+     },
+     {
+      "x": 0.4,
+      "y": 0.666667,
+      "w": 0.6,
+      "h": 0.333333
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-grid",
+   "name": {
+    "ro": "6 poze (3×2 sau 2×3)",
+    "en": "6 photos (3×2 or 2×3)"
+   },
+   "count": 6,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.333333
+     },
+     {
+      "x": 0.5,
+      "y": 0.0,
+      "w": 0.5,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.333333,
+      "w": 0.5,
+      "h": 0.333333
+     },
+     {
+      "x": 0.5,
+      "y": 0.333333,
+      "w": 0.5,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.666667,
+      "w": 0.5,
+      "h": 0.333333
+     },
+     {
+      "x": 0.5,
+      "y": 0.666667,
+      "w": 0.5,
+      "h": 0.333333
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.333333,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.0,
+      "y": 0.5,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.333333,
+      "y": 0.5,
+      "w": 0.333333,
+      "h": 0.5
+     },
+     {
+      "x": 0.666667,
+      "y": 0.5,
+      "w": 0.333333,
+      "h": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "9-grid",
+   "name": {
+    "ro": "9 poze (3×3)",
+    "en": "9 photos (3×3)"
+   },
+   "count": 9,
+   "slots": {
+    "portrait": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     }
+    ],
+    "landscape": [
+     {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.0,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.333333,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.0,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.333333,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     },
+     {
+      "x": 0.666667,
+      "y": 0.666667,
+      "w": 0.333333,
+      "h": 0.333333
+     }
+    ]
+   }
+  }
+ ],
+ "template_defs": {
+  "1": {
+   "name": {
+    "ro": "O poză",
+    "en": "One photo"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  "1-framed": {
+   "name": {
+    "ro": "O poză cu chenar alb",
+    "en": "One photo with a white border"
+   },
+   "portrait": [
+    [
+     [
+      1,
+      10
+     ],
+     [
+      1,
+      10
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      1,
+      10
+     ],
+     [
+      1,
+      10
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  "2-side": {
+   "name": {
+    "ro": "2 poze alăturate",
+    "en": "2 photos side by side"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  "2-stack": {
+   "name": {
+    "ro": "2 poze una sub alta",
+    "en": "2 photos stacked"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ]
+  },
+  "3-big-left": {
+   "name": {
+    "ro": "3 poze: una mare în stânga, 2 mici",
+    "en": "3 photos: 1 big on the left, 2 small"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ]
+  },
+  "3-row": {
+   "name": {
+    "ro": "3 poze pe un rând",
+    "en": "3 photos in a row"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  "3-stack": {
+   "name": {
+    "ro": "3 poze una sub alta",
+    "en": "3 photos stacked"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ]
+  },
+  "4-grid": {
+   "name": {
+    "ro": "4 poze (2×2)",
+    "en": "4 photos (2×2)"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ]
+  },
+  "4-pinwheel": {
+   "name": {
+    "ro": "4 poze în morișcă",
+    "en": "4 photos in a pinwheel"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     [
+      3,
+      5
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     [
+      3,
+      5
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      2,
+      5
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ]
+    ]
+   ]
+  },
+  "5-mixed": {
+   "name": {
+    "ro": "5 poze: 2 verticale + 3 orizontale",
+    "en": "5 photos: 2 portrait + 3 landscape"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      5
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ]
+  },
+  "6-grid": {
+   "name": {
+    "ro": "6 poze (3×2 sau 2×3)",
+    "en": "6 photos (3×2 or 2×3)"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ]
+  },
+  "9-grid": {
+   "name": {
+    "ro": "9 poze (3×3)",
+    "en": "9 photos (3×3)"
+   },
+   "portrait": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ],
+   "landscape": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      3
+     ]
+    ]
+   ]
+  }
+ },
+ "default_spacing": {
+  "pockets": {
+   "margin": 0,
+   "gap": 0
+  },
+  "photobook": {
+   "margin": 8,
+   "gap": 4
+  },
+  "screen": {
+   "margin": 0,
+   "gap": 8
+  }
+ },
+ "kind_names": {
+  "pockets": {
+   "ro": "Album cu poze tipărite",
+   "en": "Album of prints"
+  },
+  "photobook": {
+   "ro": "Fotocarte",
+   "en": "Photobook"
+  },
+  "screen": {
+   "ro": "Album digital",
+   "en": "Digital album"
+  }
+ },
+ "orient_words": {
+  "portrait": {
+   "ro": "vertical",
+   "en": "portrait"
+  },
+  "landscape": {
+   "ro": "orizontal",
+   "en": "landscape"
+  }
+ },
+ "max_sides": 500,
+ "limits": {
+  "kinds": [
+   "pockets",
+   "photobook",
+   "screen"
+  ],
+  "units": [
+   "mm",
+   "px"
+  ],
+  "first_sides": [
+   "right",
+   "left"
+  ],
+  "orientations": [
+   "portrait",
+   "landscape"
+  ],
+  "slot_orients": [
+   "fixed",
+   "follow_photo"
+  ],
+  "page_min": 50.0,
+  "page_max": 600.0,
+  "slot_min": 20.0,
+  "slot_max": 600.0,
+  "page_min_px": 320,
+  "page_max_px": 8192,
+  "slot_min_px": 128,
+  "slot_max_px": 8192,
+  "max_slots": 12,
+  "min_sides": 1,
+  "max_sides": 500,
+  "dpi_min": 150,
+  "dpi_max": 600,
+  "bleed_min": 0.0,
+  "bleed_max": 10.0,
+  "spacing_max": 100.0,
+  "spacing_max_px": 1024,
+  "name_max": 120,
+  "eps": 0.01,
+  "by_unit": {
+   "mm": {
+    "page": [
+     50.0,
+     600.0
+    ],
+    "slot": [
+     20.0,
+     600.0
+    ],
+    "spacing": 100.0
+   },
+   "px": {
+    "page": [
+     320,
+     8192
+    ],
+    "slot": [
+     128,
+     8192
+    ],
+    "spacing": 1024
+   }
+  },
+  "fields": [
+   "id",
+   "name",
+   "kind",
+   "unit",
+   "page",
+   "slots",
+   "sides",
+   "first_side",
+   "allow_two",
+   "dpi",
+   "bleed_mm",
+   "slot_orient",
+   "standard"
+  ],
+  "standard_fields": [
+   "size_id",
+   "orientation",
+   "template",
+   "margin",
+   "gap"
+  ],
+  "id_pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+  "control_pattern": "[\\x00-\\x1f\\x7f]"
+ },
+ "layout": {
+  "lookahead": 4,
+  "positions": [
+   "center",
+   "start",
+   "end"
+  ],
+  "rotations": [
+   0,
+   90,
+   180,
+   270
+  ],
+  "gap_mm": 2.0,
+  "heavy_crop": 0.2,
+  "low_dpi": 150,
+  "low_factor": 0.8,
+  "max_ids_per_op": 20000,
+  "bleed_edge_mm": 0.01,
+  "op_names": [
+   "swap",
+   "place",
+   "place_by_date",
+   "unplace",
+   "exclude",
+   "include",
+   "compact",
+   "set_cell",
+   "insert_side",
+   "remove_side"
+  ],
+  "op_error_keys": [
+   "unknown_op",
+   "bad_args",
+   "bad_state",
+   "bad_index",
+   "unknown_photo",
+   "not_unplaced",
+   "not_excluded",
+   "slot_empty",
+   "two_not_allowed",
+   "nothing_to_split",
+   "side_not_empty",
+   "last_side",
+   "too_many_sides"
+  ]
+ },
+ "render": {
+  "mm_per_inch": 25.4,
+  "gap_mm": 2.0,
+  "low_dpi": 150,
+  "low_factor": 0.8,
+  "screen_dpi": 72,
+  "jpeg_quality": 92,
+  "positions": [
+   "center",
+   "start",
+   "end"
+  ],
+  "words": {
+   "ro": {
+    "page": "Pagina",
+    "slot": "loc",
+    "file": "Fișier original",
+    "date": "Data",
+    "slot_col": "Loc",
+    "format": "Format",
+    "exported": "Exportat",
+    "skipped": "Sărite",
+    "low_res": "Rezoluție mică",
+    "missing": "lipsește",
+    "unreadable": "nu poate fi citită",
+    "uncertain": "(dată incertă)",
+    "corrected": "(corectată)",
+    "screen": "Ecran",
+    "screen_px": "din pixelii locului de pe ecran"
+   },
+   "en": {
+    "page": "Page",
+    "slot": "slot",
+    "file": "Original file",
+    "date": "Date",
+    "slot_col": "Slot",
+    "format": "Format",
+    "exported": "Exported",
+    "skipped": "Skipped",
+    "low_res": "Low resolution",
+    "missing": "missing",
+    "unreadable": "unreadable",
+    "uncertain": "(uncertain date)",
+    "corrected": "(corrected)",
+    "screen": "Screen",
+    "screen_px": "of the screen slot's pixels"
+   }
+  },
+  "unsafe_chars": "\"*/:<>?\\|",
+  "max_stem": 180,
+  "max_stem_bytes": 240,
+  "bleed_edge_mm": 0.01,
+  "max_photo_pixels": 500000000
+ },
+ "video": {
+  "resolutions": {
+   "1080p": [
+    1920,
+    1080
+   ],
+   "frame-1280x800": [
+    1280,
+    800
+   ],
+   "frame-1024x600": [
+    1024,
+    600
+   ],
+   "tablet-1920x1200": [
+    1920,
+    1200
+   ],
+   "tablet": [
+    2048,
+    1536
+   ],
+   "vertical": [
+    1080,
+    1920
+   ],
+   "portrait-1080x1350": [
+    1080,
+    1350
+   ],
+   "square": [
+    1080,
+    1080
+   ],
+   "720p": [
+    1280,
+    720
+   ],
+   "4k": [
+    3840,
+    2160
+   ]
+  },
+  "resolution_order": [
+   "1080p",
+   "frame-1280x800",
+   "frame-1024x600",
+   "tablet-1920x1200",
+   "tablet",
+   "vertical",
+   "portrait-1080x1350",
+   "square",
+   "720p",
+   "4k"
+  ],
+  "orders": [
+   "album",
+   "date"
+  ],
+  "transitions": [
+   "crossfade",
+   "none",
+   "fade_black",
+   "slide",
+   "zoom"
+  ],
+  "motions": [
+   "kenburns",
+   "none"
+  ],
+  "fits": [
+   "fill",
+   "fit_blur",
+   "fit_black"
+  ],
+  "fps_choices": [
+   24,
+   25,
+   30,
+   60
+  ],
+  "captions": [
+   "none",
+   "date",
+   "date_folder"
+  ],
+  "seconds_range": [
+   1.0,
+   30.0
+  ],
+  "transition_range": [
+   0.0,
+   3.0
+  ],
+  "title_seconds_range": [
+   1.0,
+   10.0
+  ],
+  "title_max_chars": 120,
+  "max_ids": 100000,
+  "defaults": {
+   "order": "album",
+   "seconds": 4.0,
+   "transition": "crossfade",
+   "transition_seconds": 0.8,
+   "motion": "kenburns",
+   "fit": "fill",
+   "resolution": "1080p",
+   "fps": 30,
+   "captions": "none",
+   "title": {
+    "show": true,
+    "text": "",
+    "seconds": 3.0
+   },
+   "skip": [],
+   "durations": {}
+  },
+  "photo_id_pattern": "^p[0-9a-f]{11}$",
+  "invisible": [
+   8203,
+   8204,
+   8205,
+   8206,
+   8207,
+   8232,
+   8233,
+   8234,
+   8235,
+   8236,
+   8237,
+   8238,
+   8288,
+   8294,
+   8295,
+   8296,
+   8297,
+   65279
+  ],
+  "months": {
+   "ro": [
+    "ianuarie",
+    "februarie",
+    "martie",
+    "aprilie",
+    "mai",
+    "iunie",
+    "iulie",
+    "august",
+    "septembrie",
+    "octombrie",
+    "noiembrie",
+    "decembrie"
+   ],
+   "en": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+   ]
+  },
+  "date_precisions": [
+   "day",
+   "month",
+   "year"
+  ],
+  "ken_burns_zoom": 1.12,
+  "ken_burns_anchors": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.5,
+    0.0
+   ],
+   [
+    1.0,
+    0.0
+   ],
+   [
+    1.0,
+    0.5
+   ],
+   [
+    1.0,
+    1.0
+   ],
+   [
+    0.5,
+    1.0
+   ],
+   [
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    0.5
+   ]
+  ],
+  "zoom_transition_from": 1.08,
+  "placeholder_rgb": [
+   34,
+   32,
+   30
+  ],
+  "title_bg_rgb": [
+   22,
+   19,
+   15
+  ],
+  "blur_factor": 0.03,
+  "blur_bg_scale": 1.1,
+  "blur_bg_brightness": 0.55,
+  "title_bg_brightness": 0.35,
+  "caption_size": 0.03,
+  "caption_left": 0.05,
+  "caption_bottom": 0.06,
+  "caption_opacity": 0.92,
+  "shadow_opacity": 0.6
+ },
+ "dates": {
+  "min_year": 1990,
+  "raw_min_year": 1900,
+  "raw_max_year": 2100,
+  "camera_max": 60,
+  "takeout_name_limit": 46,
+  "tags": {
+   "exif_ifd": 34665,
+   "gps_ifd": 34853,
+   "datetime_original": 36867,
+   "datetime_digitized": 36868,
+   "offset_time_original": 36881,
+   "datetime": 306,
+   "make": 271,
+   "model": 272
+  },
+  "phone_makes": [
+   "apple",
+   "google",
+   "honor",
+   "htc",
+   "huawei",
+   "lge",
+   "motorola",
+   "nokia",
+   "oneplus",
+   "oppo",
+   "realme",
+   "samsung",
+   "sony ericsson",
+   "vivo",
+   "xiaomi",
+   "zte"
+  ],
+  "months": {
+   "ianuarie": 1,
+   "februarie": 2,
+   "martie": 3,
+   "aprilie": 4,
+   "mai": 5,
+   "iunie": 6,
+   "iulie": 7,
+   "august": 8,
+   "septembrie": 9,
+   "octombrie": 10,
+   "noiembrie": 11,
+   "decembrie": 12,
+   "ian": 1,
+   "feb": 2,
+   "febr": 2,
+   "mar": 3,
+   "mart": 3,
+   "apr": 4,
+   "iun": 6,
+   "iul": 7,
+   "aug": 8,
+   "sep": 9,
+   "sept": 9,
+   "oct": 10,
+   "noi": 11,
+   "nov": 11,
+   "dec": 12,
+   "january": 1,
+   "february": 2,
+   "march": 3,
+   "april": 4,
+   "may": 5,
+   "june": 6,
+   "july": 7,
+   "september": 9,
+   "october": 10,
+   "november": 11,
+   "december": 12,
+   "jan": 1,
+   "jun": 6,
+   "jul": 7
+  },
+  "guarded_months": [
+   "mai",
+   "mar",
+   "march",
+   "may",
+   "noi"
+  ],
+  "not_a_month_before": [
+   "acasa",
+   "aproape",
+   "bun",
+   "buna",
+   "bune",
+   "buni",
+   "cu",
+   "de",
+   "departe",
+   "devreme",
+   "din",
+   "doi",
+   "frumoase",
+   "frumos",
+   "impreuna",
+   "in",
+   "la",
+   "mari",
+   "mici",
+   "mult",
+   "multa",
+   "multe",
+   "multi",
+   "noi",
+   "patru",
+   "pe",
+   "putin",
+   "putine",
+   "recente",
+   "si",
+   "tarziu",
+   "toti",
+   "trei",
+   "vechi"
+  ],
+  "age_words": [
+   "an",
+   "ani",
+   "luni"
+  ],
+  "seasons": {
+   "primavara": "spring",
+   "spring": "spring",
+   "vara": "summer",
+   "summer": "summer",
+   "toamna": "autumn",
+   "autumn": "autumn",
+   "fall": "autumn",
+   "iarna": "winter",
+   "winter": "winter"
+  },
+  "holiday_words": [
+   [
+    [
+     "craciun"
+    ],
+    "christmas"
+   ],
+   [
+    [
+     "christmas"
+    ],
+    "christmas"
+   ],
+   [
+    [
+     "xmas"
+    ],
+    "christmas"
+   ],
+   [
+    [
+     "revelion"
+    ],
+    "new_year"
+   ],
+   [
+    [
+     "anul",
+     "nou"
+    ],
+    "new_year"
+   ],
+   [
+    [
+     "new",
+     "year"
+    ],
+    "new_year"
+   ],
+   [
+    [
+     "new",
+     "years"
+    ],
+    "new_year"
+   ],
+   [
+    [
+     "nye"
+    ],
+    "new_year"
+   ],
+   [
+    [
+     "paste"
+    ],
+    "easter"
+   ],
+   [
+    [
+     "pasti"
+    ],
+    "easter"
+   ],
+   [
+    [
+     "pastele"
+    ],
+    "easter"
+   ],
+   [
+    [
+     "easter"
+    ],
+    "easter"
+   ],
+   [
+    [
+     "inviere"
+    ],
+    "easter"
+   ],
+   [
+    [
+     "florii"
+    ],
+    "palm_sunday"
+   ],
+   [
+    [
+     "rusalii"
+    ],
+    "pentecost"
+   ],
+   [
+    [
+     "1",
+     "mai"
+    ],
+    "may_day"
+   ],
+   [
+    [
+     "1",
+     "iunie"
+    ],
+    "children"
+   ],
+   [
+    [
+     "ziua",
+     "copilului"
+    ],
+    "children"
+   ],
+   [
+    [
+     "1",
+     "decembrie"
+    ],
+    "national"
+   ],
+   [
+    [
+     "ziua",
+     "nationala"
+    ],
+    "national"
+   ],
+   [
+    [
+     "8",
+     "martie"
+    ],
+    "women"
+   ],
+   [
+    [
+     "ziua",
+     "femeii"
+    ],
+    "women"
+   ],
+   [
+    [
+     "martisor"
+    ],
+    "martisor"
+   ],
+   [
+    [
+     "1",
+     "martie"
+    ],
+    "martisor"
+   ],
+   [
+    [
+     "sf",
+     "nicolae"
+    ],
+    "nicholas"
+   ],
+   [
+    [
+     "sfantul",
+     "nicolae"
+    ],
+    "nicholas"
+   ],
+   [
+    [
+     "mos",
+     "nicolae"
+    ],
+    "nicholas"
+   ],
+   [
+    [
+     "boboteaza"
+    ],
+    "epiphany"
+   ],
+   [
+    [
+     "sf",
+     "maria"
+    ],
+    "assumption"
+   ],
+   [
+    [
+     "sfanta",
+     "maria"
+    ],
+    "assumption"
+   ],
+   [
+    [
+     "halloween"
+    ],
+    "halloween"
+   ],
+   [
+    [
+     "valentine"
+    ],
+    "valentine"
+   ],
+   [
+    [
+     "valentines"
+    ],
+    "valentine"
+   ],
+   [
+    [
+     "dragobete"
+    ],
+    "dragobete"
+   ]
+  ],
+  "fixed_holidays": {
+   "christmas": [
+    [
+     12,
+     24
+    ],
+    [
+     12,
+     26
+    ]
+   ],
+   "may_day": [
+    [
+     5,
+     1
+    ],
+    [
+     5,
+     1
+    ]
+   ],
+   "children": [
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     1
+    ]
+   ],
+   "national": [
+    [
+     12,
+     1
+    ],
+    [
+     12,
+     1
+    ]
+   ],
+   "women": [
+    [
+     3,
+     8
+    ],
+    [
+     3,
+     8
+    ]
+   ],
+   "martisor": [
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "nicholas": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     6
+    ]
+   ],
+   "epiphany": [
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     6
+    ]
+   ],
+   "assumption": [
+    [
+     8,
+     15
+    ],
+    [
+     8,
+     15
+    ]
+   ],
+   "halloween": [
+    [
+     10,
+     31
+    ],
+    [
+     10,
+     31
+    ]
+   ],
+   "valentine": [
+    [
+     2,
+     14
+    ],
+    [
+     2,
+     14
+    ]
+   ],
+   "dragobete": [
+    [
+     2,
+     24
+    ],
+    [
+     2,
+     24
+    ]
+   ]
+  },
+  "easter_offsets": {
+   "easter": [
+    -1,
+    1
+   ],
+   "palm_sunday": [
+    -7,
+    -7
+   ],
+   "pentecost": [
+    49,
+    50
+   ]
+  },
+  "hint_precisions": [
+   "day",
+   "days",
+   "month",
+   "season",
+   "year",
+   "years"
+  ],
+  "label_max": 60,
+  "label_trim": " \t-_.,/;:+&()[]{}'\"–—",
+  "edited_suffixes": [
+   "-edited",
+   "-bearbeitet",
+   "-modifié",
+   "-modificato",
+   "-editado",
+   "-bewerkt"
+  ],
+  "supplemental": ".supplemental-metadata"
+ }
+}

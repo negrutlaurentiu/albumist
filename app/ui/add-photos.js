@@ -1,0 +1,341 @@
+// Add photos (#/album/<id>/add): the three ways in (the gallery picker, the files picker, Share from another app on
+// Android) and the import itself, with its progress and what came of it. The import runs through
+// import/ingest.js in batches of 50; it keeps going if the user leaves this screen, and coming back shows it again.
+// The store and import modules are loaded when needed, so the helpers below can be tested without a browser.
+import { t } from '../i18n.js';
+import {
+  el, add, icon, appBar, button, stepper, loadingBlock, stateBlock, errorText, progressBar, setProgress, toast, need,
+  sharedCount,
+} from '../app.js';
+import { albumSummary } from './home.js';
+
+// The gallery input opens the system photo picker (Android: Google Photos cloud items too; iOS: iCloud Photos).
+export const GALLERY_ACCEPT = 'image/*';
+// An extension list makes Android open the document picker (Drive, OneDrive, Downloads, the WhatsApp folder).
+// The desktop's library.SUPPORTED_EXT; what the phone cannot decode is counted by ingest as undecodable.
+export const FILES_ACCEPT = '.jpg,.jpeg,.png,.heic,.heif,.webp,.tif,.tiff';
+const BIG_PICK = 150;                // above this, say the import takes a little longer (the UI suggests ~100)
+
+let running = null;                  // the import in progress (one at a time), kept across screens
+
+/** A count from ingest's result: a number or a list of photos. */
+export function countOf(v) {
+  if (Array.isArray(v)) return v.length;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
+}
+
+/** ingest() -> {added, duplicates, undecodable}, each a count or a list (spec §6). */
+export function importSummary(result) {
+  const r = result && typeof result === 'object' ? result : {};
+  return { added: countOf(r.added), duplicates: countOf(r.duplicates), undecodable: countOf(r.undecodable) };
+}
+
+// Reasons ingest gives for a file it did not add (the HEIC/unsupported ones stay in the album as placeholders).
+const NOT_ADDED = new Set(['corrupt', 'not_image', 'failed']);
+const PROBLEMS_SHOWN = 5;
+
+/** The files ingest left out, [{name, reason}], from its result's `problems`. */
+export function notAdded(result) {
+  const list = result && Array.isArray(result.problems) ? result.problems : [];
+  return list.filter((p) => p && typeof p.name === 'string' && NOT_ADDED.has(p.reason)).map((p) => ({ name: p.name, reason: p.reason }));
+}
+
+/** ingest's onProgress may send ({done, total}) or (done, total); total falls back to the files picked. */
+export function progressOf(a, b, fallbackTotal) {
+  const done = a && typeof a === 'object' ? Number(a.done) : Number(a);
+  const total = a && typeof a === 'object' ? Number(a.total) : Number(b);
+  const tot = Number.isFinite(total) && total > 0 ? total : fallbackTotal;
+  return { done: Math.max(0, Math.min(tot, Number.isFinite(done) ? done : 0)), total: tot };
+}
+
+export function isAndroid(ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '') {
+  return /Android/i.test(ua);
+}
+
+/** Installed on the home screen (PWA) or running inside the Android APK (a WebView shell that bundles the app and
+ *  receives shares itself): only then is Albumist a share target. `env` is the window; tests pass a stand-in. */
+export function isInstalled(env = globalThis) {
+  if (env.AlbumistAndroid || (env.location && env.location.hostname === 'appassets.androidplatform.net')) return true;
+  try {
+    return env.matchMedia('(display-mode: standalone)').matches;
+  } catch (err) {
+    console.warn('[albumist] display mode unknown', err);
+    return false;
+  }
+}
+
+async function requestPersist() {
+  try {
+    if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch (err) {
+    console.warn('[albumist] persistent storage not granted', err);
+  }
+}
+
+/** Keep the screen on while the import runs (a locked phone can stop the page); taken again after a return. */
+function wakeLockFor(job) {
+  let lock = null;
+  const take = async () => {
+    if (job.finished || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    try { lock = await navigator.wakeLock.request('screen'); } catch (err) { console.info('[albumist] no wake lock', err && err.message); }
+  };
+  const onVis = () => { if (document.visibilityState === 'visible') take(); };
+  document.addEventListener('visibilitychange', onVis);
+  take();
+  return () => {
+    document.removeEventListener('visibilitychange', onVis);
+    if (lock) lock.release().catch((err) => console.info('[albumist] wake lock release', err && err.message));
+  };
+}
+
+function notify(job) { for (const fn of job.listeners) fn(job); }
+
+/** Start importing `files` into the album; returns the job, or null while another import runs. */
+function startImport(project, files) {
+  if (running && !running.finished) return null;
+  const wasEmpty = albumSummary(project).photos === 0;
+  const job = {
+    id: String(project.id), name: String(project.name || ''), done: 0, total: files.length,
+    finished: false, result: null, error: null, listeners: new Set(),
+  };
+  running = job;
+  const release = wakeLockFor(job);
+  const guard = (e) => { e.preventDefault(); };
+  window.addEventListener('beforeunload', guard);
+  job.promise = (async () => {
+    try {
+      const ingest = need(await import('../import/ingest.js'), 'ingest', 'import/ingest.js');
+      const res = await ingest(files, project, (a, b) => {
+        const p = progressOf(a, b, job.total);
+        job.done = p.done;
+        job.total = p.total;
+        notify(job);
+      });
+      job.result = importSummary(res);
+      job.notAdded = notAdded(res);
+      if (wasEmpty && job.result.added > 0) await requestPersist();
+    } catch (err) {
+      console.error('[albumist] import failed', job.id, err);
+      job.error = err;
+    } finally {
+      job.finished = true;
+      release();
+      window.removeEventListener('beforeunload', guard);
+      if (job.listeners.size) {
+        notify(job);
+      } else {
+        // nobody is looking at the screen: say it in a toast, and forget the job
+        toast(job.error ? t('add.error') : t('add.done_toast', { n: job.result.added, name: job.name }), job.error ? 'error' : 'ok');
+        if (running === job) running = null;
+      }
+    }
+  })();
+  return job;
+}
+
+export async function mount(root, ctx) {
+  const id = ctx.params.id;
+  const main = el('main', 'content add');
+  const bar = appBar({ title: t('add.title'), back: () => ctx.goBack('#/') });
+  add(root, bar, main);
+  main.append(loadingBlock());
+
+  let project, shared;
+  try {
+    const store = await import('../store/project.js');
+    [project, shared] = await Promise.all([need(store, 'loadProject', 'store/project.js')(id), sharedCount()]);
+  } catch (err) {
+    console.error('[albumist] album not loaded', id, err);
+    if (!ctx.alive()) return undefined;
+    main.textContent = '';
+    main.append(stateBlock({
+      iconName: 'alert', tone: 'error', title: t('add.load_error'), text: errorText(err),
+      actions: [{ label: t('common.retry'), kind: 'primary', iconName: 'refresh', fn: ctx.retry }],
+    }));
+    return undefined;
+  }
+  if (!ctx.alive()) return undefined;
+  main.textContent = '';
+  if (!project) {
+    main.append(stateBlock({
+      iconName: 'info', title: t('add.not_found'), text: t('add.not_found_text'),
+      actions: [{ label: t('route.home'), kind: 'primary', fn: () => ctx.go('#/', { replace: true }) }],
+    }));
+    return undefined;
+  }
+
+  const albumHash = '#/album/' + encodeURIComponent(id);
+  const first = albumSummary(project).photos === 0;
+  bar.replaceWith(appBar({ title: project.name || t('add.title'), back: () => ctx.goBack(first ? '#/' : albumHash) }));
+
+  let watching = null;
+  const unwatch = () => { if (watching) { watching.listeners.delete(onJob); watching = null; } };
+  function onJob(job) {
+    if (!ctx.alive()) return;
+    if (job.finished) showResult(job); else updateProgress(job);
+  }
+  function watch(job) {
+    unwatch();
+    watching = job;
+    job.listeners.add(onJob);
+    showProgress(job);
+  }
+
+  let prog = null;
+  function showProgress(job) {
+    main.textContent = '';
+    const bar2 = progressBar(job.total ? job.done / job.total : 0, t('add.importing'));
+    const count = el('p', 'import-count', t('add.progress', { done: job.done, total: job.total }));
+    const box = el('section', 'import');
+    add(box, el('h1', 'screen-title', t('add.importing')), bar2, count,
+      job.total > BIG_PICK ? el('p', 'screen-lead', t('add.big_pick', { n: job.total })) : null,
+      el('p', 'import-note', t('add.keep_on')));
+    main.append(box);
+    prog = { bar: bar2, count };
+  }
+  function updateProgress(job) {
+    if (!prog) return;
+    setProgress(prog.bar, job.total ? job.done / job.total : 0);
+    prog.count.textContent = t('add.progress', { done: job.done, total: job.total });
+  }
+
+  function showResult(job) {
+    prog = null;
+    unwatch();
+    if (running === job) running = null;
+    main.textContent = '';
+    const open = { label: t('add.open'), kind: 'primary', iconName: 'book', fn: () => ctx.go(albumHash, { replace: true }) };
+    const more = { label: t('add.more'), kind: 'secondary', iconName: 'imagePlus', fn: ctx.retry };
+    if (job.error) {
+      main.append(stateBlock({
+        iconName: 'alert', tone: 'error', title: t('add.error'), text: errorText(job.error) + ' ' + t('add.error_partial'),
+        actions: [more, open],
+      }));
+      return;
+    }
+    const r = job.result;
+    const box = stateBlock({ iconName: r.added ? 'check' : 'info', tone: r.added ? 'ok' : '', title: t('add.done_title', { n: r.added }) });
+    const lines = el('div', 'result-lines');
+    if (r.duplicates) lines.append(el('p', 'state-text', t('add.dups', { n: r.duplicates })));
+    if (r.undecodable) {
+      lines.append(el('p', 'state-text warn', t('add.undecodable', { n: r.undecodable })));
+      lines.append(el('p', 'state-text subtle', t('add.undecodable_hint')));
+    }
+    const left = job.notAdded || [];
+    if (left.length) {
+      lines.append(el('p', 'state-text warn', t('add.not_added', { n: left.length })));
+      const list = el('ul', 'result-problems');
+      for (const p of left.slice(0, PROBLEMS_SHOWN)) list.append(el('li', 'state-text subtle', `${p.name}: ${t('ingest.reason.' + p.reason)}`));
+      if (left.length > PROBLEMS_SHOWN) list.append(el('li', 'state-text subtle', t('add.not_added_more', { n: left.length - PROBLEMS_SHOWN })));
+      lines.append(list);
+    }
+    if (lines.childNodes.length) box.append(lines);
+    const row = el('div', 'state-actions');
+    const acts = r.added || !first ? [open, more] : [more];
+    for (const a of acts) row.append(button(a.label, { kind: a.kind, iconName: a.iconName, onClick: a.fn }));
+    box.append(row);
+    main.append(box);
+  }
+
+  function begin(files) {
+    if (!files.length) return;
+    if (running && !running.finished && running.id !== String(project.id)) {
+      toast(t('add.busy', { name: running.name }), 'error');
+      return;
+    }
+    let job;
+    try {
+      job = startImport(project, files);
+    } catch (err) {
+      console.error('[albumist] import not started', err);
+      toast(t('add.error') + '. ' + errorText(err), 'error');
+      return;
+    }
+    if (job) watch(job);
+    else if (running) watch(running);
+  }
+
+  if (running && running.id === String(project.id)) {
+    if (running.finished) showResult(running); else watch(running);
+    return unwatch;
+  }
+
+  // ---- the ways in
+  if (first) main.append(stepper(3));
+  add(main, el('h1', 'screen-title', t('add.title')), el('p', 'screen-lead', t(first ? 'add.lead_first' : 'add.lead')));
+
+  if (shared > 0) {
+    const banner = el('section', 'banner');
+    const ic = el('div', 'banner-icon');
+    ic.append(icon('share', 22));
+    const text = el('div', 'banner-text');
+    text.append(el('p', 'banner-title', t('add.shared_banner', { n: shared })));
+    const take = button(t('add.shared_add', { n: shared }), {
+      kind: 'primary',
+      onClick: async () => {
+        take.disabled = true;
+        try {
+          const picker = await import('../import/picker.js');
+          const files = await need(picker, 'takeSharedFiles', 'import/picker.js')();
+          begin(Array.isArray(files) ? files : Array.from(files || []));
+        } catch (err) {
+          console.error('[albumist] shared photos not read', err);
+          take.disabled = false;
+          toast(errorText(err), 'error');
+        }
+      },
+    });
+    text.append(take);
+    add(banner, ic, text);
+    main.append(banner);
+  }
+
+  const list = el('ul', 'entries');
+  const gallery = entry('image', t('add.gallery'), t('add.gallery_sub'), GALLERY_ACCEPT);
+  const files = entry('folder', t('add.files'), t('add.files_sub'), FILES_ACCEPT);
+  for (const input of [gallery.input, files.input]) {
+    input.addEventListener('change', () => {
+      const picked = Array.from(input.files || []);
+      input.value = '';           // picking the same photos again must fire "change" again
+      begin(picked);
+    });
+  }
+  add(list, gallery.li, files.li);
+  if (isAndroid()) {
+    const li = el('li');
+    const box = el('div', 'entry info');
+    const ic = el('span', 'entry-icon');
+    ic.append(icon('share', 26));
+    const text2 = el('span', 'entry-text');
+    add(text2, el('span', 'entry-title', t('add.share')), el('span', 'entry-sub', isInstalled() ? t('add.share_sub') : t('add.share_install')));
+    add(box, ic, text2);
+    li.append(box);
+    list.append(li);
+  }
+  main.append(list);
+  main.append(el('p', 'hint', t('add.batch_hint')));
+  const note = el('p', 'privacy-note');
+  add(note, icon('info', 18), el('span', '', t('add.quality_note')));
+  main.append(note);
+  return unwatch;
+}
+
+/** One way in: a whole-row label around a visually hidden file input, so a tap opens the picker on every phone. */
+function entry(iconName, title, sub, accept) {
+  const li = el('li');
+  const label = el('label', 'entry');
+  const input = el('input', 'visually-hidden');
+  input.type = 'file';
+  input.multiple = true;
+  input.accept = accept;
+  const ic = el('span', 'entry-icon');
+  ic.append(icon(iconName, 26));
+  const text = el('span', 'entry-text');
+  add(text, el('span', 'entry-title', title), el('span', 'entry-sub', sub));
+  const go = el('span', 'entry-go');
+  go.append(icon('chevronRight', 20));
+  add(label, input, ic, text, go);
+  li.append(label);
+  return { li, input };
+}
