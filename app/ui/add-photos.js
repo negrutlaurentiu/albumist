@@ -1,5 +1,6 @@
-// Add photos (#/album/<id>/add): the three ways in (the gallery picker, the files picker, Share from another app on
-// Android) and the import itself, with its progress and what came of it. The import runs through
+// Add photos (#/album/<id>/add): the ways in and the import itself, with its progress and what came of it. The ways in
+// are the Gallery (ui/gallery.js, the Android app only: the phone's photos in groups), the phone's own picker, the files
+// picker and Share from another app (Android). The import runs through
 // import/ingest.js in batches of 50; it keeps going if the user leaves this screen, and coming back shows it again.
 // The store and import modules are loaded when needed, so the helpers below can be tested without a browser.
 import { t } from '../i18n.js';
@@ -8,6 +9,8 @@ import {
   sharedCount,
 } from '../app.js';
 import { albumSummary } from './home.js';
+import { freeSpace } from '../import/gallery.js';
+import './gallery-strings.js';       // the words of the Gallery's entry
 
 // The gallery input opens the system photo picker (Android: Google Photos cloud items too; iOS: iCloud Photos).
 export const GALLERY_ACCEPT = 'image/*';
@@ -15,6 +18,8 @@ export const GALLERY_ACCEPT = 'image/*';
 // The desktop's library.SUPPORTED_EXT; what the phone cannot decode is counted by ingest as undecodable.
 export const FILES_ACCEPT = '.jpg,.jpeg,.png,.heic,.heif,.webp,.tif,.tiff';
 const BIG_PICK = 150;                // above this, say the import takes a little longer (the UI suggests ~100)
+
+export const IMPORTED_EVENT = 'albumist:imported';   // on window, {detail: {id}}: an import into this album is over
 
 let running = null;                  // the import in progress (one at a time), kept across screens
 
@@ -25,20 +30,34 @@ export function countOf(v) {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
 }
 
-/** ingest() -> {added, duplicates, undecodable}, each a count or a list (spec §6). */
+/** ingest() -> {added, duplicates, undecodable, restored}, each a count or a list (spec §6). */
 export function importSummary(result) {
   const r = result && typeof result === 'object' ? result : {};
-  return { added: countOf(r.added), duplicates: countOf(r.duplicates), undecodable: countOf(r.undecodable) };
+  return { added: countOf(r.added), duplicates: countOf(r.duplicates), undecodable: countOf(r.undecodable), restored: countOf(r.restored) };
 }
 
 // Reasons ingest gives for a file it did not add (the HEIC/unsupported ones stay in the album as placeholders).
-const NOT_ADDED = new Set(['corrupt', 'not_image', 'failed']);
+const NOT_ADDED = new Set(['corrupt', 'not_image', 'failed', 'gone']);
 const PROBLEMS_SHOWN = 5;
 
 /** The files ingest left out, [{name, reason}], from its result's `problems`. */
 export function notAdded(result) {
   const list = result && Array.isArray(result.problems) ? result.problems : [];
   return list.filter((p) => p && typeof p.name === 'string' && NOT_ADDED.has(p.reason)).map((p) => ({ name: p.name, reason: p.reason }));
+}
+
+/**
+ * How many files were left out: ingest names at most a few hundred, `skipped` counts them all (without the album's own
+ * photos that could not be read again, which are only named).
+ */
+export function leftOutCount(result) {
+  return Math.max(notAdded(result).length, countOf(result && result.skipped));
+}
+
+/** Which of `files` another try may still bring in, from the places ingest gives in `failed`. */
+export function failedOf(files, result) {
+  const at = result && Array.isArray(result.failed) ? result.failed : [];
+  return at.filter((i) => i in files).map((i) => files[i]);
 }
 
 /** ingest's onProgress may send ({done, total}) or (done, total); total falls back to the files picked. */
@@ -91,13 +110,18 @@ function wakeLockFor(job) {
 
 function notify(job) { for (const fn of job.listeners) fn(job); }
 
-/** Start importing `files` into the album; returns the job, or null while another import runs. */
-function startImport(project, files) {
+/**
+ * Start importing `files` (Files, or the PhotoSources of the Gallery and of Share) into the album; returns the job, or
+ * null while another import runs. `onDone(job)` is called once when it is over, before any screen shows the result;
+ * job.error is null when the import went through. Single photos may still have been left out: job.failed has those of
+ * `files` worth another try, so whoever offered them must go on offering them.
+ */
+export function startImport(project, files, { onDone = null } = {}) {
   if (running && !running.finished) return null;
   const wasEmpty = albumSummary(project).photos === 0;
   const job = {
     id: String(project.id), name: String(project.name || ''), done: 0, total: files.length,
-    finished: false, result: null, error: null, listeners: new Set(),
+    finished: false, result: null, error: null, notAdded: [], leftOut: 0, failed: [], listeners: new Set(),
   };
   running = job;
   const release = wakeLockFor(job);
@@ -111,9 +135,11 @@ function startImport(project, files) {
         job.done = p.done;
         job.total = p.total;
         notify(job);
-      });
+      }, { room: freeSpace });
       job.result = importSummary(res);
       job.notAdded = notAdded(res);
+      job.leftOut = leftOutCount(res);
+      job.failed = failedOf(files, res);
       if (wasEmpty && job.result.added > 0) await requestPersist();
     } catch (err) {
       console.error('[albumist] import failed', job.id, err);
@@ -122,12 +148,18 @@ function startImport(project, files) {
       job.finished = true;
       release();
       window.removeEventListener('beforeunload', guard);
+      if (onDone) {
+        try { onDone(job); } catch (err) { console.error('[albumist] after the import', err); }
+      }
+      window.dispatchEvent(new CustomEvent(IMPORTED_EVENT, { detail: { id: job.id } }));
       if (job.listeners.size) {
         notify(job);
       } else {
-        // nobody is looking at the screen: say it in a toast, and forget the job
-        toast(job.error ? t('add.error') : t('add.done_toast', { n: job.result.added, name: job.name }), job.error ? 'error' : 'ok');
-        if (running === job) running = null;
+        // nobody is looking at the screen: say it in a toast. When photos were left out the job is kept, so the next
+        // visit to the screen shows which ones and why; otherwise it is forgotten.
+        const done = job.error ? t('add.error') : t('add.done_toast', { n: job.result.added, name: job.name });
+        toast(job.leftOut ? `${done} ${t('add.left_toast', { n: job.leftOut })}` : done, job.error || job.leftOut ? 'error' : 'ok');
+        if (running === job && !job.leftOut) running = null;
       }
     }
   })();
@@ -141,10 +173,10 @@ export async function mount(root, ctx) {
   add(root, bar, main);
   main.append(loadingBlock());
 
-  let project, shared;
+  let project, shared, grouped;
   try {
     const store = await import('../store/project.js');
-    [project, shared] = await Promise.all([need(store, 'loadProject', 'store/project.js')(id), sharedCount()]);
+    [project, shared, grouped] = await Promise.all([need(store, 'loadProject', 'store/project.js')(id), sharedCount(), hasGallery()]);
   } catch (err) {
     console.error('[albumist] album not loaded', id, err);
     if (!ctx.alive()) return undefined;
@@ -217,17 +249,18 @@ export async function mount(root, ctx) {
     const r = job.result;
     const box = stateBlock({ iconName: r.added ? 'check' : 'info', tone: r.added ? 'ok' : '', title: t('add.done_title', { n: r.added }) });
     const lines = el('div', 'result-lines');
+    if (r.restored) lines.append(el('p', 'state-text', t('add.restored', { n: r.restored })));
     if (r.duplicates) lines.append(el('p', 'state-text', t('add.dups', { n: r.duplicates })));
     if (r.undecodable) {
       lines.append(el('p', 'state-text warn', t('add.undecodable', { n: r.undecodable })));
       lines.append(el('p', 'state-text subtle', t('add.undecodable_hint')));
     }
-    const left = job.notAdded || [];
-    if (left.length) {
-      lines.append(el('p', 'state-text warn', t('add.not_added', { n: left.length })));
+    if (job.leftOut) {
+      const named = job.notAdded.slice(0, PROBLEMS_SHOWN), more = job.leftOut - named.length;
+      lines.append(el('p', 'state-text warn', t('add.not_added', { n: job.leftOut })));
       const list = el('ul', 'result-problems');
-      for (const p of left.slice(0, PROBLEMS_SHOWN)) list.append(el('li', 'state-text subtle', `${p.name}: ${t('ingest.reason.' + p.reason)}`));
-      if (left.length > PROBLEMS_SHOWN) list.append(el('li', 'state-text subtle', t('add.not_added_more', { n: left.length - PROBLEMS_SHOWN })));
+      for (const p of named) list.append(el('li', 'state-text subtle', `${p.name}: ${t('ingest.reason.' + p.reason)}`));
+      if (more > 0) list.append(el('li', 'state-text subtle', t('add.not_added_more', { n: more })));
       lines.append(list);
     }
     if (lines.childNodes.length) box.append(lines);
@@ -238,15 +271,18 @@ export async function mount(root, ctx) {
     main.append(box);
   }
 
-  function begin(files) {
-    if (!files.length) return;
-    if (running && !running.finished && running.id !== String(project.id)) {
-      toast(t('add.busy', { name: running.name }), 'error');
-      return;
-    }
+  /** Another album's import is still running: say so. */
+  function busyElsewhere() {
+    if (!running || running.finished || running.id === String(project.id)) return false;
+    toast(t('add.busy', { name: running.name }), 'error');
+    return true;
+  }
+
+  function begin(files, opts) {
+    if (!files.length || busyElsewhere()) return;
     let job;
     try {
-      job = startImport(project, files);
+      job = startImport(project, files, opts);
     } catch (err) {
       console.error('[albumist] import not started', err);
       toast(t('add.error') + '. ' + errorText(err), 'error');
@@ -274,11 +310,14 @@ export async function mount(root, ctx) {
     const take = button(t('add.shared_add', { n: shared }), {
       kind: 'primary',
       onClick: async () => {
+        if (busyElsewhere()) return;         // before taking them: what the service worker hands over is given once
         take.disabled = true;
         try {
           const picker = await import('../import/picker.js');
           const files = await need(picker, 'takeSharedFiles', 'import/picker.js')();
-          begin(Array.isArray(files) ? files : Array.from(files || []));
+          // the Android app keeps offering the photos until every one of them had its chance: after an error, or when
+          // some could not be read, it still has them, and the next import skips those already in the album
+          begin(files, { onDone: (job) => { if (!job.error && !job.failed.length) picker.releaseSharedFiles(files); } });
         } catch (err) {
           console.error('[albumist] shared photos not read', err);
           take.disabled = false;
@@ -292,7 +331,8 @@ export async function mount(root, ctx) {
   }
 
   const list = el('ul', 'entries');
-  const gallery = entry('image', t('add.gallery'), t('add.gallery_sub'), GALLERY_ACCEPT);
+  if (grouped) list.append(galleryEntry(() => ctx.go(albumHash + '/gallery')));
+  const gallery = entry('image', t('add.gallery'), t(grouped ? 'add.gallery_sub_apk' : 'add.gallery_sub'), GALLERY_ACCEPT);
   const files = entry('folder', t('add.files'), t('add.files_sub'), FILES_ACCEPT);
   for (const input of [gallery.input, files.input]) {
     input.addEventListener('change', () => {
@@ -314,11 +354,39 @@ export async function mount(root, ctx) {
     list.append(li);
   }
   main.append(list);
-  main.append(el('p', 'hint', t('add.batch_hint')));
+  main.append(el('p', 'hint', t(grouped ? 'add.batch_hint_apk' : 'add.batch_hint')));
   const note = el('p', 'privacy-note');
-  add(note, icon('info', 18), el('span', '', t('add.quality_note')));
+  add(note, icon('info', 18), el('span', '', t(grouped ? 'add.quality_note_apk' : 'add.quality_note')));
   main.append(note);
   return unwatch;
+}
+
+/** Whether this is the Android app with a Gallery. Without it, or when it cannot tell, the pickers do the job. */
+async function hasGallery() {
+  try {
+    return (await import('../import/gallery.js')).available();
+  } catch (err) {
+    console.warn('[albumist] the gallery could not be loaded', err);
+    return false;
+  }
+}
+
+/** The way in through the Gallery: a button that looks like the other entries, first in the list. */
+function galleryEntry(open) {
+  const li = el('li');
+  const b = el('button', 'entry');
+  b.type = 'button';
+  b.dataset.key = 'gallery';
+  const ic = el('span', 'entry-icon');
+  ic.append(icon('book', 26));
+  const text = el('span', 'entry-text');
+  add(text, el('span', 'entry-title', t('gal.entry')), el('span', 'entry-sub', t('gal.entry_sub')));
+  const go = el('span', 'entry-go');
+  go.append(icon('chevronRight', 20));
+  add(b, ic, text, go);
+  b.addEventListener('click', open);
+  li.append(b);
+  return li;
 }
 
 /** One way in: a whole-row label around a visually hidden file input, so a tap opens the picker on every phone. */

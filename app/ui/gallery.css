@@ -1,0 +1,229 @@
+/* Albumist Mobile: the Gallery (ui/gallery.js, ui/gallery-grid.js), the phone's photos in groups. Built on the tokens
+   of ../styles.css only, so light and dark follow it. The photos are the colour here: everything around them is quiet,
+   and the one thing repeated on every level (group, year, day, photo) is the round check at the right edge. */
+
+/* ------------------------------------------------------------ shell: the photos scroll, the bars stay */
+
+.gal-view { height: 100vh; height: 100dvh; overflow: hidden; }
+/* the tabs belong to the top bar: one line under both */
+.gal-view.has-tabs .appbar { border-bottom-color: transparent; }
+.gal-view .appbar-sub { color: var(--ink-2); }              /* it is a count, not a detail */
+.gal-scroll {
+  position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+.gal-tabs { flex: none; padding: 2px var(--pad-r) 10px var(--pad-l); border-bottom: 1px solid var(--line); }
+.gal-tabs .seg { max-width: var(--content-max); margin: 0 auto; }
+/* the words differ in length: each tab is as wide as its word needs, so "Evenimente" fits on a 360 px phone. With a
+   large system font they no longer fit in one screen, and the row scrolls sideways instead of losing the last one */
+.gal-tabs .seg { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.gal-tabs .seg::-webkit-scrollbar { display: none; }
+.gal-tabs .btn.seg-btn { flex: 1 0 auto; padding: 0 6px; }
+/* these tabs are the way around the screen: the open one must be plain in the dark theme too */
+.gal-tabs .btn.seg-btn.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.gal-list { max-width: calc(var(--content-max) + var(--pad-l) + var(--pad-r)); margin: 0 auto; padding: 12px var(--pad-r) 32px var(--pad-l); }
+
+/* ------------------------------------------------------------ filters, scan, notes */
+
+.gal-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gal-filter-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; width: 100%; }
+.btn.chip.gal-range { max-width: 100%; min-width: 0; padding: 0 12px 0 14px; }
+.gal-range .ico { flex: none; }
+.gal-range .btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gal-line { display: flex; align-items: center; gap: 4px 12px; width: 100%; min-height: var(--tap); font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gal-line-text { min-width: 0; }
+.btn.gal-link { flex: none; margin-left: auto; padding: 0 10px; margin-right: -10px; color: var(--accent); font-size: 14px; }
+.gal-scan { padding-bottom: 8px; }
+/* in an open place it stands under the top bar, so it is seen wherever the photos are scrolled to */
+.gal-scan.under-bar { flex: none; padding: 0 var(--pad-r) 8px var(--pad-l); border-bottom: 1px solid var(--line); }
+.gal-note { padding: 4px 0 8px; font-size: 14px; color: var(--ink-2); max-width: 34em; }
+.gal-credit { margin-top: 28px; font-size: 12px; color: var(--ink-2); }
+
+.gal-partial { margin: 0 0 14px; padding: 14px; border-radius: var(--radius-lg); background: var(--sunken); }
+.gal-partial-title { font-weight: 600; }
+.gal-partial-text { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.gal-partial-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gal-partial-actions .btn { flex: 1 1 auto; padding: 0 14px; font-size: 14px; }
+.gal-ask-hint { max-width: 30em; margin-top: 6px; font-weight: 600; }
+
+/* ------------------------------------------------------------ the round check */
+
+.gal-check {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: none;
+}
+.gal-ring {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid var(--ink-3); color: transparent; transition: background-color .12s, border-color .12s;
+}
+.gal-ring .ico { grid-area: 1 / 1; }
+.gal-ring .ico path { stroke-width: 2.6; }
+.gal-ring .gal-dash { display: none; }
+.gal-check:active .gal-ring { transform: scale(.92); }
+.gal-check[aria-checked="true"] .gal-ring { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.gal-check[aria-checked="mixed"] .gal-ring { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.gal-check[aria-checked="mixed"] .gal-dash { display: block; }
+.gal-check[aria-checked="mixed"] .ico-check { display: none; }
+/* everything here is in the album already: a tick that is not a choice */
+.gal-check[aria-disabled="true"] { cursor: default; }
+.gal-check[aria-disabled="true"] .gal-ring { border-color: transparent; background: var(--tint-2); color: var(--ink-2); }
+
+/* ------------------------------------------------------------ the groups */
+
+.gal-section { margin-top: 26px; }
+.gal-filters + .gal-section, .gal-scan + .gal-section { margin-top: 14px; }
+.gal-section-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-right: 5px; }
+.gal-section-title { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.gal-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+
+.gal-open { min-width: 0; display: flex; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.gal-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gal-name { font-family: var(--font-display); font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+.gal-sub, .gal-count { font-size: 14px; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gal-pics { overflow: hidden; background: var(--photo-bg); }
+.gal-cover { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; background: var(--photo-bg); }
+/* a picture that could not be read is an empty frame, not a broken one */
+.gal-cover:not([src]), .gg-img:not([src]) { visibility: hidden; }
+
+/* an event: its photos first, then its name; the check sits under the thumb */
+.gal-card {
+  position: relative; content-visibility: auto; contain-intrinsic-size: auto 252px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm);
+}
+.gal-card .gal-open { width: 100%; flex-direction: column; border-radius: calc(var(--radius-lg) - 1px); }
+.gal-card .gal-pics { width: 100%; height: 172px; display: grid; gap: 3px; background: var(--surface); border-radius: 15px 15px 0 0; }
+.gal-card .gal-pics.n2 { grid-template-columns: 1fr 1fr; }
+.gal-card .gal-pics.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.gal-card .gal-pics.n3 .gal-cover:first-child { grid-row: 1 / 3; }
+.gal-card .gal-text { width: 100%; min-height: 76px; justify-content: center; padding: 12px 60px 14px 14px; }
+.gal-card .gal-check { position: absolute; right: 4px; bottom: 14px; }
+.gal-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-md); }
+.gal-card.on .gal-count, .gal-row.on .gal-count { color: var(--accent); font-weight: 600; }
+.gal-open:active .gal-text { opacity: .7; }
+
+/* months, places, folders and leftovers: plain lines, nothing around them */
+.gal-row { display: flex; align-items: center; padding-right: 5px; content-visibility: auto; contain-intrinsic-size: auto 68px; }
+.gal-row .gal-open { flex: 1; align-items: center; gap: 14px; min-height: 68px; border-radius: var(--radius); }
+/* a long folder path must not push the check away */
+.gal-row .gal-text { flex: 1; }
+.gal-row .gal-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-row .gal-pics { flex: none; width: 68px; height: 68px; border-radius: var(--radius); }
+.gal-row .gal-name { font-family: inherit; font-size: 16px; font-weight: 600; }
+.gal-row + .gal-row { margin-top: -4px; }
+
+.gal-cloud {
+  width: 100%; display: flex; align-items: center; gap: 14px; margin-top: 32px; padding: 14px; min-height: 68px; text-align: left;
+  border: 0; border-radius: var(--radius-lg); background: var(--sunken); color: var(--ink-2);
+}
+.gal-cloud:active { background: var(--tint-2); }
+.gal-cloud-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gal-cloud-title { font-weight: 600; color: var(--ink); }
+.gal-cloud-sub { font-size: 14px; }
+
+/* ------------------------------------------------------------ the photos of a group */
+
+/* the grid places every row itself, so the browser must not correct the scroll position on its own */
+.gal-grid-host { overflow-anchor: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gg { position: relative; margin-bottom: 24px; }
+.gg-section { position: absolute; left: 0; right: 0; }
+.gg-head {
+  position: sticky; top: 0; z-index: 2; height: 56px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 var(--pad-l); background: var(--bg);
+}
+.gg-title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.gg-row { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template: 100% / repeat(var(--gg-cols, 3), minmax(0, 1fr)); gap: 3px; }
+.gg-cell { position: relative; min-width: 0; background: var(--photo-bg); }
+.gg-tile { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: manipulation; }
+.gg-tile:focus-visible { outline-offset: -3px; z-index: 1; position: relative; }
+.gg-img { width: 100%; height: 100%; object-fit: cover; transition: transform .12s ease-out, border-radius .12s ease-out; }
+.gg-mark {
+  position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; display: none; place-items: center;
+  border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--surface);
+}
+.gg-mark .ico path { stroke-width: 2.8; }
+/* chosen: the photo steps back inside a coloured frame and gets a tick, so colour is not the only sign */
+.gg-cell.on { background: var(--accent-soft); }
+.gg-cell.on .gg-img { transform: scale(.86); border-radius: 8px; }
+.gg-cell.on .gg-mark { display: grid; }
+.gg-cell.in-album .gg-img { opacity: .38; }
+.gg-cell.in-album .gg-tile { cursor: default; }
+.gg-badge {
+  position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 10px;
+  background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.4;
+}
+/* looking at a photo: 44 px to touch, a small mark to see */
+.gg-zoom { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; display: grid; place-items: end; padding: 6px; border: 0; background: none; color: var(--tool-ink); }
+.gg-zoom .ico { padding: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--tool-bg); }
+
+.gal-extra { display: flex; align-items: center; gap: 12px; margin: 0 var(--pad-r) 28px var(--pad-l); padding: 14px; border-radius: var(--radius-lg); background: var(--sunken); }
+.gal-extra-text { flex: 1; font-size: 14px; color: var(--ink-2); }
+
+/* ------------------------------------------------------------ the bottom bar */
+
+.gal-bar { position: relative; flex: none; gap: 8px; }
+.gal-bar-info { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.gal-bar-free { color: var(--ink-2); text-align: right; }
+/* over: said by the sign and the weight. The warning colour is too pale for small text on the light paper */
+.gal-bar-free .ico { display: none; vertical-align: -2px; margin-right: 5px; color: var(--warn); }
+.gal-bar.over .gal-bar-free { color: var(--ink); font-weight: 600; }
+.gal-bar.over .gal-bar-free .ico { display: inline-block; }
+.gal-bar-hint { font-size: 13px; color: var(--ink-2); }
+.gal-bar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.gal-bar-actions .btn { flex: 1 1 130px; min-height: 48px; }
+
+/* a phone on its side: the photos need the height, so the bar is one line */
+@media (max-height: 480px) {
+  .gal-bar { flex-direction: row; align-items: center; justify-content: center; gap: 20px; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .gal-bar > * { width: auto; margin: 0; }
+  .gal-bar .gal-bar-info { flex-direction: column; gap: 0; }
+  .gal-bar .gal-bar-free { text-align: left; }
+  .gal-bar .gal-bar-hint { display: none; }
+  .gal-bar .gal-bar-actions { flex: 1; flex-wrap: nowrap; }
+}
+
+/* a toast stands above the bar, not on its buttons */
+body:has(.gal-bar:not([hidden])) .toasts { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+body:has(.gal-bar.over:not([hidden])) .toasts { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+
+/* ------------------------------------------------------------ sheets */
+
+.sheet-body .chips .btn { width: auto; }
+.gal-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.gal-range-fields .input { min-width: 0; padding: 0 8px; font-size: 16px; }
+.gal-range-note { min-height: 1.5em; font-size: 14px; color: var(--ink-2); }
+.gal-range-note.error { color: var(--danger); }
+.gal-steps { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.gal-step { counter-increment: step; display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.gal-step::before {
+  content: counter(step); width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700;
+}
+.gal-steps-or { padding-left: 40px; margin: 4px 0 10px; color: var(--ink-2); }
+.gal-steps-note { font-size: 13px; color: var(--ink-2); text-align: center; }
+
+/* ------------------------------------------------------------ one photo, large: a dark room in both themes */
+
+dialog.gal-preview {
+  width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--screen); color: var(--on-strong); flex-direction: column;
+}
+dialog.gal-preview[open] { display: flex; }
+dialog.gal-preview::backdrop { background: var(--screen); }
+.gal-preview-top { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--bar-h); padding: env(safe-area-inset-top, 0px) var(--pad-r) 0 6px; }
+.gal-preview .btn.icon { color: var(--on-strong); }
+.gal-preview-text { min-width: 0; font-size: 14px; line-height: 1.35; }
+.gal-preview-when { font-weight: 600; }
+.gal-preview-where { color: var(--screen-ink); }
+.gal-preview-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.gal-preview-img { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.gal-preview-problem { flex: none; padding: 8px var(--gutter); text-align: center; font-size: 14px; color: var(--screen-ink); }
+.gal-preview-bottom {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px max(10px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+
+.btn.gal-preview-pick, .btn.gal-preview-pick:active:not(:disabled) { min-width: 150px; min-height: 48px; background: transparent; border-color: var(--screen-ink); color: var(--on-strong); }
+/* as strong as the shell's own pressed state, which would turn it pale under the finger */
+.btn.gal-preview-pick.on, .btn.gal-preview-pick.on:active:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.gal-preview-pick:not(.on):not(:disabled) .ico { display: none; }

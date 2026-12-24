@@ -11,6 +11,8 @@ import {
   el, add, appBar, button, bottomBar, loadingBlock, stateBlock, errorText, progressBar, setProgress, toast,
   ensureFormats, need,
 } from '../app.js';
+import { onAccess } from '../import/gallery.js';
+import { missingBanners } from './missing-photos.js';
 
 export const SECONDS_CHOICES = [2, 3, 4, 5, 6, 8, 10];
 export const SETTINGS_KEY_PREFIX = 'slideshow:';
@@ -313,9 +315,9 @@ export async function mount(root, ctx) {
   const backToAlbum = () => ctx.goBack(albumHash);
   root.append(appBar({ title: t('video.title'), back: backToAlbum }), loadingBlock());
 
-  const [, core, video, store, db, opfs, save] = await Promise.all([
+  const [, core, video, store, db, pictures, save] = await Promise.all([
     ensureFormats(), import('../core/slideshow-core.js'), import('../export/video.js'), import('../store/project.js'),
-    import('../store/db.js'), import('../store/opfs.js'), import('../export/save.js'),
+    import('../store/db.js'), import('../store/photos.js'), import('../export/save.js'),
   ]);
   const project = await need(store, 'loadProject', 'store/project.js')(id);
   if (!ctx.alive()) return undefined;
@@ -323,7 +325,6 @@ export async function mount(root, ctx) {
   let disposed = false;
   let painter = null;
   let abort = null;
-  let previewSeq = 0;
   const cleanups = [];
   const teardown = () => {
     disposed = true;
@@ -361,7 +362,7 @@ export async function mount(root, ctx) {
   const getSource = async (photoId) => {
     const p = photos.get(photoId);
     if (p && p.undecodable) return null; // this phone cannot open it: a placeholder frame, as on the desktop
-    return opfs.readMaster(project.id, photoId);
+    return pictures.readMaster(project, photoId);
   };
   const settingsKey = SETTINGS_KEY_PREFIX + project.id;
   let saved = null;
@@ -377,6 +378,29 @@ export async function mount(root, ctx) {
 
   let tl = null;
   let previewT = 0;
+
+  let why = {};                        // photos without a picture now (store/photos.js)
+  /** Check them again. True when one went missing since the last time. */
+  async function checkMissing() {
+    const before = why;
+    try {
+      ({ why } = await pictures.checkPhotos(project));
+    } catch (err) {
+      console.warn('[albumist] stored photos not checked', err);
+    }
+    return Object.keys(why).some((pid) => !before[pid]);
+  }
+  await checkMissing();
+  if (!ctx.alive()) return undefined;
+  let settingsShown = false;
+  /** The app is back on the screen (the settings, Google Photos), or the user asks again. */
+  async function refresh() {
+    if (!settingsShown) return;
+    const before = JSON.stringify(why);
+    await checkMissing();
+    if (!disposed && settingsShown && JSON.stringify(why) !== before) drawSettings();
+  }
+  cleanups.push(onAccess(refresh));
 
   function persist() {
     db.setSetting(settingsKey, settings).catch((err) => {
@@ -394,6 +418,7 @@ export async function mount(root, ctx) {
   // ---- the settings screen
 
   function drawSettings() {
+    settingsShown = true;
     rebuild();
     const main = el('main', 'content');
     if (!tl.clips.length) {
@@ -403,6 +428,10 @@ export async function mount(root, ctx) {
       })));
       return;
     }
+
+    main.append(...missingBanners(why, tl.clips.map((c) => c.photo), project.photos, {
+      pickAgain: () => ctx.go(albumHash + '/add'), retry: refresh,
+    }));
 
     // preview: one still frame at the scrub bar's time, drawn small
     const fig = el('figure', 'video-preview');
@@ -434,16 +463,26 @@ export async function mount(root, ctx) {
 
     painter = new video.FramePainter(tl, { getSource, width: canvas.width });
     const g = canvas.getContext('2d', { alpha: false });
+    // one at a time, then the newest place of the bar: a photo of the Gallery is read from the phone at each stop
+    let drawing = false, again = false;
     const drawPreview = async () => {
-      const seq = ++previewSeq;
+      again = drawing;
+      if (drawing) return;
+      drawing = true;
       const p = painter;
       try {
-        await p.prepare(previewT);
-        if (seq !== previewSeq || disposed || p !== painter) return;
-        p.paint(g, previewT);
-        p.retain(previewT);
+        do {
+          again = false;
+          const at = previewT;
+          await p.prepare(at);
+          if (disposed || p !== painter) return;
+          p.paint(g, at);
+          p.retain(at);
+        } while (again);
       } catch (err) {
         console.error('[albumist] slideshow preview failed', err);
+      } finally {
+        drawing = false;
       }
     };
     let frameReq = 0;
@@ -523,13 +562,24 @@ export async function mount(root, ctx) {
       photos: t('video.n_photos', { n: facts.photos }), length: clockText(facts.seconds),
       size: sizeText(video.estimateBytes(tl.width, tl.height, tl.fps, facts.seconds)),
     }));
-    const make = button(t('video.make'), { kind: 'primary', cls: 'wide big', onClick: () => runExport() });
+    const make = button(t('video.make'), { kind: 'primary', cls: 'wide big', onClick: () => start() });
+    make.disabled = tl.clips.every((c) => why[c.photo]);
     show(appBar({ title: t('video.title'), sub, back: backToAlbum }), main, bottomBar(summary, make));
   }
 
   // ---- the export
 
+  /** Photos deleted since the settings were drawn: say so before minutes of work, not after. */
+  async function start() {
+    if (await checkMissing()) {
+      if (!disposed) drawSettings();
+    } else if (!disposed && settingsShown) {
+      runExport();
+    }
+  }
+
   async function runExport() {
+    settingsShown = false;
     if (painter) painter.close(); // the preview's photos are not needed while the film is made
     painter = null;
     const film = tl;

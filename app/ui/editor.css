@@ -74,6 +74,7 @@
 .ed-badges { position: absolute; left: 4px; bottom: 4px; right: 4px; display: flex; flex-wrap: wrap; gap: 3px; pointer-events: none; }
 .ed-badge { font-size: 10px; line-height: 1.35; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap; box-shadow: var(--shadow-sm); }
 .ed-badge.crop { background: var(--badge-crop-bg); color: var(--badge-crop-ink); }
+.ed-badge.away { background: var(--badge-crop-bg); color: var(--badge-crop-ink); }
 .ed-badge.low { background: var(--badge-low-bg); color: var(--badge-low-ink); }
 .ed-badge.date { background: var(--badge-date-bg); color: var(--badge-date-ink); }
 
@@ -230,7 +231,6 @@ body:has(.ed-dock) .toasts { bottom: calc(var(--ed-dock-h, 160px) + 12px); }
 .xp-note.warn .ico { color: var(--warn); }
 .xp-note.ok .ico { color: var(--ok); }
 .xp-note-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.btn.xp-inline { align-self: flex-start; }
 
 .xp-how { margin-bottom: 20px; }
 .xp-h2 { font-size: 17px; margin-bottom: 10px; }

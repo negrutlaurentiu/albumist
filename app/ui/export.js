@@ -12,7 +12,9 @@ import {
   el, add, appBar, button, bottomBar, loadingBlock, stateBlock, errorText, progressBar, setProgress, toast, need, isScreen,
   formatName,
 } from '../app.js';
+import { onAccess } from '../import/gallery.js';
 import { edIcon } from './cell-sheet.js';
+import { missingBanners } from './missing-photos.js';
 
 export const STRINGS = {
   ro: {
@@ -27,9 +29,7 @@ export const STRINGS = {
     'exp.note_lowres': { one: 'O poză are rezoluție mică și poate ieși neclară.', few: '{n} poze au rezoluție mică și pot ieși neclare.', other: '{n} de poze au rezoluție mică și pot ieși neclare.' },
     'exp.note_crop': { one: 'Dintr-o poză se taie mult (peste 20%).', few: 'Din {n} poze se taie mult (peste 20%).', other: 'Din {n} de poze se taie mult (peste 20%).' },
     'exp.note_undecodable': { one: 'O poză nu se poate deschide pe acest telefon (de obicei HEIC) și rămâne pe dinafară.', few: '{n} poze nu se pot deschide pe acest telefon (de obicei HEIC) și rămân pe dinafară.', other: '{n} de poze nu se pot deschide pe acest telefon (de obicei HEIC) și rămân pe dinafară.' },
-    'exp.note_missing': { one: 'Copia unei poze s-a pierdut. Alege-o din nou la „Adaugă poze”, altfel rămâne pe dinafară.', few: 'Copiile a {n} poze s-au pierdut. Alege-le din nou la „Adaugă poze”, altfel rămân pe dinafară.', other: 'Copiile a {n} de poze s-au pierdut. Alege-le din nou la „Adaugă poze”, altfel rămân pe dinafară.' },
     'exp.note_ok': 'Toate pozele din album sunt gata de tipar.',
-    'exp.add_again': 'Alege pozele din nou',
     'exp.nothing_title': 'Nu am ce exporta încă',
     'exp.nothing_text': 'Albumul nu are nicio poză pusă pe pagini.',
     'exp.back': 'Înapoi la album',
@@ -39,7 +39,7 @@ export const STRINGS = {
     'exp.mode_share': 'Trimite cu Partajează',
     'exp.mode_share_sub': 'Pozele merg direct în Fotografii, Fișiere, WhatsApp sau Drive, câte 20 odată.',
     'exp.quality_title': 'Calitatea, față de calculator',
-    'exp.quality': 'Pe telefon, exportul pornește de la copia păstrată de Albumist, de cel mult 3000 de pixeli pe latura lungă. Pozele ies clare la tipar până la 20×30 cm. Pentru pagini de fotocarte mai mari, Albumist pe calculator folosește pozele originale și păstrează mai multe detalii.',
+    'exp.quality': 'Pe telefon, exportul folosește cel mult 3000 de pixeli pe latura lungă a fiecărei poze. Pozele ies clare la tipar până la 20×30 cm. Pentru pagini de fotocarte mai mari, Albumist pe calculator folosește pozele originale și păstrează mai multe detalii.',
     'exp.start': 'Exportă {files}',
     'exp.running': 'Pregătesc fișierele…',
     'exp.progress': '{done} din {total}',
@@ -67,7 +67,7 @@ export const STRINGS = {
     'exp.lowres_item_screen': 'Ecranul {page}, locul {slot}: {name} ({pct}% din pixeli)',
     'exp.skipped_head': { one: 'O poză lăsată pe dinafară', few: '{n} poze lăsate pe dinafară', other: '{n} de poze lăsate pe dinafară' },
     'exp.skipped_item': 'Pagina {page}, locul {slot}: {name} ({why})',
-    'exp.why_missing': 'copia s-a pierdut',
+    'exp.why_missing': 'lipsește de pe telefon',
     'exp.why_unreadable': 'nu se deschide pe acest telefon',
     'exp.reduced_head': { one: 'Un fișier făcut mai mic', few: '{n} fișiere făcute mai mici', other: '{n} de fișiere făcute mai mici' },
     'exp.reduced_note': 'Telefonul nu poate desena fișiere atât de mari, așa că le-am făcut la o rezoluție mai mică (aceeași mărime la tipar).',
@@ -92,9 +92,7 @@ export const STRINGS = {
     'exp.note_lowres': { one: '1 photo has a low resolution and may come out blurry.', other: '{n} photos have a low resolution and may come out blurry.' },
     'exp.note_crop': { one: '1 photo is heavily cropped (over 20%).', other: '{n} photos are heavily cropped (over 20%).' },
     'exp.note_undecodable': { one: '1 photo cannot be opened on this phone (usually HEIC) and is left out.', other: '{n} photos cannot be opened on this phone (usually HEIC) and are left out.' },
-    'exp.note_missing': { one: 'The copy of 1 photo was lost. Pick it again in "Add photos", or it is left out.', other: 'The copies of {n} photos were lost. Pick them again in "Add photos", or they are left out.' },
     'exp.note_ok': 'Every photo in the album is ready to print.',
-    'exp.add_again': 'Pick the photos again',
     'exp.nothing_title': 'Nothing to export yet',
     'exp.nothing_text': 'The album has no photos on its pages yet.',
     'exp.back': 'Back to the album',
@@ -104,7 +102,7 @@ export const STRINGS = {
     'exp.mode_share': 'Send with Share',
     'exp.mode_share_sub': 'The images go straight to Photos, Files, WhatsApp or Drive, 20 at a time.',
     'exp.quality_title': 'Quality, compared with the computer',
-    'exp.quality': 'On the phone, the export starts from the copy Albumist keeps, at most 3000 pixels on the long side. Prints up to 20×30 cm come out sharp. For larger photobook pages, Albumist on the computer uses the original photos and keeps more detail.',
+    'exp.quality': 'On the phone, the export uses at most 3000 pixels on the long side of each photo. Prints up to 20×30 cm come out sharp. For larger photobook pages, Albumist on the computer uses the original photos and keeps more detail.',
     'exp.start': 'Export {files}',
     'exp.running': 'Preparing the files…',
     'exp.progress': '{done} of {total}',
@@ -132,7 +130,7 @@ export const STRINGS = {
     'exp.lowres_item_screen': 'Screen {page}, slot {slot}: {name} ({pct}% of the pixels)',
     'exp.skipped_head': { one: '1 photo left out', other: '{n} photos left out' },
     'exp.skipped_item': 'Page {page}, slot {slot}: {name} ({why})',
-    'exp.why_missing': 'its copy was lost',
+    'exp.why_missing': 'missing from the phone',
     'exp.why_unreadable': 'cannot be opened on this phone',
     'exp.reduced_head': { one: '1 file made smaller', other: '{n} files made smaller' },
     'exp.reduced_note': 'The phone cannot draw files this large, so I made them at a lower resolution (the same print size).',
@@ -165,7 +163,7 @@ export function placedIds(project) {
  * What the export will make and leave out, before any photo is drawn:
  *   {files, unplaced, undecodable, missing}
  * files counts the files of exportJobs (geometry.js) that keep at least one photo the phone can draw; undecodable
- * and missing count placed photos that will be skipped (this phone cannot open them / their stored copy is gone).
+ * and missing count placed photos that will be skipped (this phone cannot open them / their picture is gone, store/photos.js).
  */
 export function exportPlanSummary(jobs, project, missingIds = []) {
   const photos = (project && project.photos) || {};
@@ -224,7 +222,7 @@ let running = null;
 function notify(job) { for (const fn of job.listeners) fn(job); }
 
 async function startExport({ project, mode, mods }) {
-  const { render, save, opfs } = mods;
+  const { render, save, pictures } = mods;
   const job = {
     id: String(project.id), name: String(project.name || ''), mode, phase: 'render', done: 0, total: 0,
     result: null, zips: [], files: [], error: null, saved: new Set(), shared: new Set(), autoSaved: false,
@@ -242,7 +240,7 @@ async function startExport({ project, mode, mods }) {
       job.result = await render.exportAlbum(project, {
         lang: getLang(),
         signal,
-        getMaster: (pid) => opfs.readMaster(project.id, pid),
+        getMaster: (pid) => pictures.readMaster(project, pid),
         onFile: async (f) => {
           if (parts) await parts.add(f.name, f.blob, { signal });
           else if (f.kind !== 'text') job.files.push({ name: f.name, blob: f.blob });
@@ -299,24 +297,17 @@ export async function mount(root, ctx) {
   add(root, bar, main);
   main.append(loadingBlock());
 
-  let mods, project, layout, plan, stats;
+  let mods, project, layout, plan, stats, why = {};
   try {
-    const [store, opfs, render, save, geometry] = await Promise.all([
-      import('../store/project.js'), import('../store/opfs.js'), import('../export/render.js'),
+    const [store, pictures, render, save, geometry] = await Promise.all([
+      import('../store/project.js'), import('../store/photos.js'), import('../export/render.js'),
       import('../export/save.js'), import('../core/geometry.js'),
     ]);
-    mods = { store, opfs, render, save, geometry };
+    mods = { store, pictures, render, save, geometry };
     layout = await need(store, 'getLayout', 'store/project.js')();
     project = await need(store, 'loadProject', 'store/project.js')(id);
     if (project) {
-      let missingIds = [];
-      try {
-        missingIds = (await opfs.checkPhotos(project)).missing;
-      } catch (err) {
-        console.warn('[albumist] stored photos not checked', err);
-      }
-      const jobs = geometry.exportJobs(project, project.photos, getLang());
-      plan = exportPlanSummary(jobs, project, missingIds);
+      await checkMissing();
       stats = layout.stats(
         { pages: project.pages, unplaced: project.unplaced || [], excluded: project.excluded || [] },
         new Map(Object.entries(project.photos || {})), project.format,
@@ -365,11 +356,25 @@ export async function mount(root, ctx) {
     if (job.phase === 'render') showProgress(job); else showResult(job);
   }
 
+  /** Which photos have a picture right now, and what the export makes of it. True when a photo went missing since. */
+  async function checkMissing() {
+    const before = why;
+    try {
+      ({ why } = await mods.pictures.checkPhotos(project));
+    } catch (err) {
+      console.warn('[albumist] stored photos not checked', err);
+    }
+    plan = exportPlanSummary(mods.geometry.exportJobs(project, project.photos, getLang()), project, Object.keys(why));
+    return Object.keys(why).some((pid) => !before[pid]);
+  }
+
   // ---- before
+  let setupShown = false;
   function showSetup() {
+    setupShown = true;
     main.textContent = '';
     setFooter(null);
-    if (!plan.files) {
+    if (!plan.files && !plan.missing) {
       main.append(stateBlock({
         iconName: 'info', title: t('exp.nothing_title'), text: t('exp.nothing_text'),
         actions: [{ label: t('exp.back'), kind: 'primary', fn: () => ctx.go(base, { replace: true }) }],
@@ -386,26 +391,21 @@ export async function mount(root, ctx) {
     add(big, el('span', 'xp-num', nf(plan.files)), el('span', 'xp-unit', t('exp.files_big', { n: plan.files })));
     card.append(big);
     const notes = el('ul', 'xp-notes');
-    const note = (tone, text, extra = null) => {
+    const note = (tone, text) => {
       const li = el('li', 'xp-note ' + tone);
       li.append(edIcon(tone === 'ok' ? 'check' : tone === 'info' ? 'info' : 'alert', 18));
       const body = el('div', 'xp-note-body');
       body.append(el('span', '', text));
-      if (extra) body.append(extra);
       li.append(body);
       notes.append(li);
     };
-    if (plan.missing) {
-      note('warn', t('exp.note_missing', { n: plan.missing }),
-        button(t('exp.add_again'), { kind: 'secondary', iconName: 'imagePlus', cls: 'xp-inline', onClick: () => ctx.go(base + '/add') }));
-    }
     if (plan.undecodable) note('warn', t('exp.note_undecodable', { n: plan.undecodable }));
     if (stats.low_res) note('warn', t('exp.note_lowres', { n: stats.low_res }));
     if (stats.cropped_heavy) note('info', t('exp.note_crop', { n: stats.cropped_heavy }));
     if (plan.unplaced) note('info', t('exp.note_unplaced', { n: plan.unplaced }));
-    if (!notes.childNodes.length) note('ok', t('exp.note_ok'));
-    card.append(notes);
-    main.append(card);
+    if (!notes.childNodes.length && !plan.missing) note('ok', t('exp.note_ok'));
+    if (notes.childNodes.length) card.append(notes);
+    main.append(...missingBanners(why, placedIds(project), project.photos, { pickAgain: () => ctx.go(base + '/add'), retry: refresh }), card);
 
     // how
     let canShare = false;
@@ -464,16 +464,28 @@ export async function mount(root, ctx) {
           return;
         }
         go.disabled = true;
+        // photos deleted since this screen was drawn: say so before minutes of work, not after
+        if (await checkMissing()) { if (ctx.alive()) showSetup(); return; }
+        if (!ctx.alive()) return;
         const job = await startExport({ project, mode, mods });
         if (ctx.alive()) watch(job);
       },
     });
+    go.disabled = !plan.files;
     setFooter(bottomBar(go));
+  }
+  /** The app is back on the screen (the settings, Google Photos), or the user asks again. */
+  async function refresh() {
+    if (!setupShown) return;
+    const before = JSON.stringify(why);
+    await checkMissing();
+    if (ctx.alive() && setupShown && JSON.stringify(why) !== before) showSetup();
   }
 
   // ---- during
   let prog = null;
   function showProgress(job) {
+    setupShown = false;
     main.textContent = '';
     const pb = progressBar(job.total ? job.done / job.total : 0, t('exp.running'));
     const count = el('p', 'import-count', t('exp.progress', { done: job.done, total: job.total || plan.files }));
@@ -493,6 +505,7 @@ export async function mount(root, ctx) {
   // ---- after
   function showResult(job) {
     prog = null;
+    setupShown = false;
     main.textContent = '';
     setFooter(null);
     const again = { label: t('exp.again'), kind: 'secondary', iconName: 'refresh', fn: () => { forget(job); showSetup(); } };
@@ -627,5 +640,6 @@ export async function mount(root, ctx) {
 
   if (running && running.id === String(project.id)) watch(running);
   else showSetup();
-  return () => { unwatch(); if (footer) footer.remove(); };
+  const off = onAccess(refresh);
+  return () => { off(); unwatch(); if (footer) footer.remove(); };
 }

@@ -2,8 +2,9 @@
 //
 // A project record (IndexedDB "projects", store/db.js):
 //   {id, name, format, pages, unplaced, excluded, photos: {id: Photo}, version, created, updated, lang_names}
-// `photos` is the album's photo index (SPEC §3.1 with the phone's additions: src_w/src_h, kind, undecodable, added),
-// in import order. Image bytes live in store/opfs.js under the same ids.
+// `photos` is the album's photo index (SPEC §3.1 with the phone's additions: src_w/src_h, kind, undecodable, added, and
+// ref, where the original is on the phone: store/photos.js), in import order. Image bytes live in store/opfs.js under the
+// same ids.
 //
 // Edits go through core/layout.js's applyOp, exactly like the desktop's api_op, inside one IndexedDB transaction that
 // also records the undo snapshot (the desktop's project.mutate). Undo/redo keep at most HISTORY_DEPTH snapshots of
@@ -399,6 +400,20 @@ export async function addPhotos(target, entries, prepare = null) {
     if (prepare) prepare(p.photos, assignedIds(p));
     return true;
   }, { history: false });
+}
+
+/**
+ * Where the originals of some photos are now, {photo id: ref} (store/photos.js). Not an edit: no undo step, and the
+ * version stays, so an editor that has the album open goes on.
+ */
+export async function saveRefs(target, refs) {
+  const pid = idOf(target);
+  await transact([STORE.projects], 'readwrite', async (t) => {
+    const project = await t.get(STORE.projects, pid);
+    if (!project) return;
+    for (const [id, ref] of Object.entries(refs)) if (project.photos[id]) project.photos[id].ref = ref;
+    await t.put(STORE.projects, project);
+  });
 }
 
 /**

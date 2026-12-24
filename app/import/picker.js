@@ -12,9 +12,13 @@
 //      then redirects to ./?shared=1 (app.js clears that flag).
 //    - the Android app's WebView shell: a JavaScript interface `window.AlbumistAndroid` with
 //        sharedFiles(): string   JSON [{url, name, type, size, lastModified}] of the files shared into the app,
-//                                each url served by the shell on the app's own origin (WebViewAssetLoader)
-//        clearShared(): void     forget them once the page has read them
-// takeSharedFiles() reads every waiting file as a File and empties both sources.
+//                                each url served by the shell on the app's own origin (WebViewAssetLoader);
+//                                lastModified is the time of the share when the sending app gave no date
+//        clearShared(): void     forget them once the page has imported them
+// takeSharedFiles() gives the shell's files as sources that ingest opens one at a time (hundreds of originals do not
+// fit in memory together) and the worker's as Files. The shell keeps its list until releaseSharedFiles(), so an app
+// that dies during the import still has the photos to offer; the worker's cache is emptied at once, as its Files hold
+// the bytes.
 
 export const GALLERY_ACCEPT = 'image/*';
 // The desktop's library.SUPPORTED_EXT. An extension list makes Android open the document picker, not the gallery.
@@ -90,31 +94,54 @@ export function shellList(raw, origin = globalThis.location && globalThis.locati
       url: url.href,
       name: typeof item.name === 'string' && item.name ? item.name : url.pathname.split('/').pop() || 'photo.jpg',
       type: typeof item.type === 'string' ? item.type : '',
-      lastModified: Number.isFinite(Number(item.lastModified)) && Number(item.lastModified) > 0 ? Number(item.lastModified) : Date.now(),
+      size: Number(item.size) > 0 ? Number(item.size) : 0,   // 0: the sending app did not say; ingest then opens it
+      // Never "now": the photo's id is made from it, and a photo shared once must be the same photo at the next import.
+      // The shell always gives a date; 0 (no date) only stands in for a broken one.
+      lastModified: Number.isFinite(Number(item.lastModified)) && Number(item.lastModified) > 0 ? Number(item.lastModified) : 0,
     });
   }
   return out;
 }
 
-async function takeFromShell(s) {
-  const list = shellList(s.sharedFiles());
-  const files = [];
-  for (const item of list) {
-    try {
-      const res = await fetch(item.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      files.push(new File([blob], item.name, { type: item.type || blob.type, lastModified: item.lastModified }));
-    } catch (err) {
-      console.error('[albumist] a shared file could not be read from the Android shell', item.name, err);
-    }
-  }
-  try {
-    s.clearShared();
-  } catch (err) {
-    console.error('[albumist] the Android shell did not clear its shared files', err);
-  }
-  return files;
+async function readShared(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const blob = await res.blob();
+  if (!blob.size) throw new Error('the shared file is empty');
+  return blob;
+}
+
+/** One shared file as ingest's PhotoSource: nothing is read before open(). */
+function sharedSource(item) {
+  return {
+    name: item.name,
+    size: item.size,
+    lastModified: item.lastModified,
+    async open() {
+      let blob = await readShared(item.url);
+      if (blob.size < item.size) {
+        // cut short, or the sending app gave a wrong size: a second read tells which (a photo cut in the middle would
+        // still decode, half grey, so it must not go in unnoticed)
+        const again = await readShared(item.url);
+        if (again.size !== blob.size && again.size < item.size) {
+          throw new Error(`the shared file was cut short: ${again.size} of ${item.size} bytes`);
+        }
+        console.warn('[albumist] shared file shorter than announced', item.name, again.size, item.size);
+        blob = again;
+      }
+      return new File([blob], item.name, { type: item.type || blob.type, lastModified: item.lastModified });
+    },
+  };
+}
+
+const shellUrls = new WeakMap();   // a source takeSharedFiles gave -> its url in the shell's list
+
+function takeFromShell(s) {
+  return shellList(s.sharedFiles()).map((item) => {
+    const source = sharedSource(item);
+    shellUrls.set(source, item.url);
+    return source;
+  });
 }
 
 // ---------------------------------------------------------------- shared files: the service worker
@@ -186,11 +213,34 @@ export async function countShared() {
   return Math.min(n, MAX_SHARED);
 }
 
-/** Every waiting shared file as a File, in share order; both sources are emptied. */
+/**
+ * Every waiting shared file, in share order: a PhotoSource (ingest.js) from the Android shell, a File from the service
+ * worker, whose cache is emptied here. Call releaseSharedFiles() with this list once it is imported.
+ */
 export async function takeSharedFiles() {
   const files = [];
   const s = shell();
-  if (s) files.push(...(await takeFromShell(s)));
+  if (s) files.push(...takeFromShell(s));
   files.push(...(await takeFromWorker()));
   return files.slice(0, MAX_SHARED);
+}
+
+/**
+ * After the import: let the shell forget the files `taken` (takeSharedFiles' list). It can only forget all of them, so
+ * nothing is cleared when its list is no longer the one taken: photos shared during the import wait for the next one,
+ * where those already in the album are skipped. Returns whether the list was cleared.
+ */
+export function releaseSharedFiles(taken) {
+  const urls = Array.from(taken || []).map((f) => shellUrls.get(f)).filter(Boolean);
+  const s = shell();
+  if (!s || !urls.length) return false;
+  try {
+    const now = shellList(s.sharedFiles());
+    if (now.length !== urls.length || now.some((item, i) => item.url !== urls[i])) return false;
+    s.clearShared();
+    return true;
+  } catch (err) {
+    console.error('[albumist] the Android shell did not clear its shared files', err);
+    return false;
+  }
 }
