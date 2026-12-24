@@ -420,13 +420,32 @@ i18n: `web/i18n.js` exports `STRINGS = {ro:{…}, en:{…}}` and `t(key, params)
 
 ## 7. Site (site/)
 
-Static marketing site, opened locally (`site/serve.sh` → http://127.0.0.1:8090). RO default + EN toggle (stored in
-localStorage). Sections: hero (headline, sub, download buttons macOS/Windows → `downloads/<file>` (the build scripts copy the dmg / setup.exe into
-`site/downloads/`, gitignored; a missing file shows a "not available yet" note), a product mockup
-drawn in HTML/SVG, no real personal photos), "Cum funcționează" (3 steps), formats (the preset drawings), features
-(local & private, dates from everything, any album size/format, print-ready export, undo, Mac+Windows),
-FAQ (Gatekeeper/SmartScreen first-open note, where photos stay, supported formats), footer. No pricing section for
-now (removed on the owner's request, 2026-12-23): nothing is sold, so the site promises no plans, prices or limits.
+Static site (GitHub Pages, also opened locally with `site/serve.sh` → http://127.0.0.1:8090). Four pages: `index.html`,
+`telefon.html` (phone install guide), `cloud.html` (photos from cloud services), `privacy.html`. RO default + EN toggle
+(stored in localStorage). One stylesheet, one script, no framework, no build step, no request to another host
+(`default-src 'self'`); fonts and photos are self-hosted. One light look, no dark mode.
+
+- **Idea**: a sunlit table of loose prints that become an album. Colours, type and shared objects are the tokens and the
+  "Base" block at the top of `styles.css`.
+- **Home page**, in order: `#top` the table (the visitor's own download in the hero, then ten prints fly into the ten
+  pockets of preset `pockets-10x15-2v3h`), `#gallery` (a print of the sea grows to the whole screen and back, then the
+  Android Gallery's piles by event, place, date and folder, one tap picks a pile), `#dates` (prints turn over: where each
+  date was found), `#formats` (a shelf of presets at one scale, with their real geometry, and the MP4 film), `#download`
+  (the photo-lab envelope with all four systems, their versions and requirements), `#faq`, and the photo credits
+  (`#photos`, in the footer).
+- **Text**: short texts are in `STRINGS` (site.js, RO + EN) and the Romanian ones also in the HTML, so every page is whole
+  without JavaScript; `test_site.py` checks they are the same. Long guides and the policy are in the HTML in both
+  languages (`data-tr`).
+- **Downloads**: every address and version comes from `RELEASE` in site.js, with one version line per platform (the
+  Windows installer can be older). The APK is linked straight from the GitHub release. The hero button follows the
+  device; an iPhone or iPad opens `app/`. Served from localhost, the links go to `site/downloads/` (gitignored; a missing
+  file shows a "not available yet" note).
+- **Motion**: CSS scroll timelines, transform and opacity only. site.js puts `motion` on `<html>` before the first paint and
+  moves the same keyframes by hand where there are no timelines (`?fb` in the address forces that, for testing). Without
+  JavaScript, with reduced motion and in windows under 480 px high the page is still and complete.
+- **Claims**: only what the apps do. Places, dates and counts in the piles are labelled as an example. No testimonials,
+  no download counts, and no pricing section (removed on the owner's request, 2026-12-23): nothing is sold, so the site
+  promises no plans, prices or limits.
 
 ## 8. Packaging
 
@@ -640,7 +659,7 @@ not change (id = rel, size, mtime). `taken`/`date_source` of existing albums may
      "kind": "shift", "seconds": 16761600,
      "anchor": {"photo": "p0123456789a", "date": "2010-07-14", "time": null}},
     {"lib": "f1a2b3c", "folder": "", "camera": null, "kind": "set", "date": "2015-07", "only": "all"},
-    {"lib": "", "folder": "2016 Diverse alina", "camera": "Canon PowerShot A480", "kind": "keep"}
+    {"lib": "", "folder": "2016 Diverse mare", "camera": "Canon PowerShot A480", "kind": "keep"}
   ],
   "photos": {
     "p0aa11bb22cc": {"taken": "2012-08-03T12:00:04", "prec": "day", "how": "set"},
@@ -807,7 +826,7 @@ Check values: 2010 → 4 Apr, 2013 → 5 May, 2016 → 1 May, 2019 → 28 Apr, 2
 | years | 1 July of the first year 12:00:00 | year |
 
 Required results: `2010 Munte Rucar` → year 2010; `2015 - 07 - Neptun` → July 2015, label `Neptun`;
-`2016 Diverse alina` → 2016; `2018 - 12 Craciun Revelion Bacau` → 2018-12-24..2019-01-01 (days);
+`2016 Diverse mare` → 2016; `2018 - 12 Craciun Revelion Bacau` → 2018-12-24..2019-01-01 (days);
 `Poze telefon 24 mai 2019` → 2019-05-24 (day); `12.07.2015`, `20150712` → day; `201507`, `07.2015` → month;
 `12-18 iulie 2015 Mamaia` → days; `Vară 2012 mare` → season; `Paste 2016` → 2016-04-30..05-02; `Rusalii 2019` →
 2019-06-16..17; `Revelion 2019` → 2018-12-31..2019-01-01; `2018-2019 Gradinita` → years; `Nunta Ioana 2014` → year;

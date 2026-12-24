@@ -758,9 +758,7 @@ class SiteTest(unittest.TestCase):
             with self.subTest(screen=s["id"]):  # drawn either way up
                 self.assertEqual(sorted(s["px"].values()), sorted(formats.preset(s["id"])["page"].values()))
 
-    def test_capacities(self):
-        caps = re.search(r"const CAPACITIES = (\[[^\]]*\])", self.src).group(1)
-        self.assertEqual(json.loads(caps), formats.CAPACITIES)
+
 
 
 if __name__ == "__main__":

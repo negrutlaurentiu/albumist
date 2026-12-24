@@ -40,7 +40,8 @@ process.stdout.write(JSON.stringify({
   phone: get('PHONE_APP'),
   apk: get('RELEASE.apk'),
   apkReady: get('RELEASE.apkReady'),
-  release: get('({ version: RELEASE.version, published: RELEASE.published })'),
+  release: get('({ version: RELEASE.version, versions: RELEASE.versions, published: RELEASE.published })'),
+  ro: get('STRINGS.ro'),
 }));
 """
 
@@ -74,12 +75,14 @@ DEVICE_CASES = [
 ]
 
 # Keys site.js points elements at while it runs (device-specific buttons, the APK note); the pages do not name them.
-DYNAMIC_KEYS = ("hero.subPhone", "hero.phoneFine", "hero.guideAndroid", "hero.guideIos",
+DYNAMIC_KEYS = ("hero.dlAndroid", "hero.dlMac", "hero.dlWin", "hero.openIphone", "hero.openIpad", "hero.openApp",
+                "hero.fineAndroid", "hero.fineMac", "hero.fineWin", "hero.phoneFine", "hero.guideAndroid",
+                "hero.guideIos", "hero.othersAndroid", "hero.othersIos", "hero.othersMac", "hero.othersWin",
                 "platforms.soon", "apk.missing", "apk.missingLink", "hero.missing")
 
 
 class Page(HTMLParser):
-    """Tags (with attributes, in document order), ids and scripts of one page."""
+    """Tags (with attributes, in document order), ids, scripts and data-i18n texts of one page."""
 
     def __init__(self, text: str):
         super().__init__(convert_charrefs=True)
@@ -87,6 +90,8 @@ class Page(HTMLParser):
         self.ids: set[str] = set()
         self.scripts: list[tuple[dict, str]] = []
         self._script = None
+        self.texts: list[tuple[str, str]] = []  # (string key, the text the page holds for it)
+        self._keyed = None
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
@@ -96,6 +101,11 @@ class Page(HTMLParser):
             self.ids.add(a["id"])
         if tag == "script":
             self._script = [a, ""]
+        if a.get("data-i18n"):
+            self._keyed = [tag, a["data-i18n"], ""]
+        for pair in filter(None, (a.get("data-i18n-attr") or "").split(";")):
+            attr, key = pair.split(":", 1)
+            self.texts.append((key.strip(), a.get(attr.strip()) or ""))
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -103,11 +113,16 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self._script is not None:
             self._script[1] += data
+        if self._keyed is not None:
+            self._keyed[2] += data
 
     def handle_endtag(self, tag):
         if tag == "script" and self._script is not None:
             self.scripts.append((self._script[0], self._script[1]))
             self._script = None
+        if self._keyed is not None and tag == self._keyed[0]:
+            self.texts.append((self._keyed[1], self._keyed[2]))
+            self._keyed = None
 
 
 def load(name: str) -> Page:
@@ -216,6 +231,18 @@ class SiteScriptTest(unittest.TestCase):
         used.update(re.findall(r"\bt\('([\w.-]+)'\s*[,)]", SITE_JS.read_text(encoding="utf-8")))
         self.assertEqual(sorted(used - known), [])
 
+    def test_the_pages_hold_the_romanian_strings(self):
+        """The pages are whole without JavaScript, and Romanian visitors never see the text change under them: every
+        text the script would write is already there, letter for letter (versions included)."""
+        versions = self.out["release"]["versions"]
+        for name in PAGES:
+            page = load(name)
+            self.assertTrue(page.texts)
+            for key, text in page.texts:
+                with self.subTest(page=name, key=key):
+                    want = re.sub(r"\{(\w+)\}", lambda m: versions.get(m[1], m[0]), self.out["ro"][key])
+                    self.assertEqual(text, want)
+
     def test_phone_app_and_apk_addresses(self):
         phone = self.out["phone"]
         self.assertEqual(phone["url"], "https://negrutlaurentiu.github.io/albumist/" + phone["path"])
@@ -230,7 +257,7 @@ class SiteScriptTest(unittest.TestCase):
         release = self.out["release"]
         init = (SITE.parent / "app" / "albumist" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn(f'__version__ = "{release["version"]}"', init)
-        published = set(release["published"].values())
+        published = {*release["published"].values(), self.out["apk"]}
         for name in PAGES:
             for tag, attrs in load(name).tags:
                 href = attrs.get("href") or ""

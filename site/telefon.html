@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFB7C5">
   <title>Albumist pe telefon: instalare pe Android și iPhone</title>
-  <meta name="description" content="Cum instalezi Albumist pe Android (din Chrome sau ca APK) și pe iPhone sau iPad (Adaugă pe ecranul principal). Fără cont, pozele rămân pe telefon." data-i18n-attr="content:meta.description.telefon">
+  <meta name="description" content="Cum instalezi Albumist pe Android (ca APK sau din Chrome) și pe iPhone sau iPad (Adaugă pe ecranul principal). Fără cont, pozele rămân pe telefon." data-i18n-attr="content:meta.description.telefon">
   <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="preload" href="fonts/sansita-black-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/radio-canada-big.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
   <script src="site.js"></script>
@@ -20,56 +21,57 @@
   <a class="skip-link" href="#main" data-i18n="nav.skip">Sari la conținut</a>
 
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span class="brand-name">Albumist</span>
-      </a>
-      <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
-        <a href="./#download" data-i18n="nav.download">Descarcă</a>
-        <a href="telefon.html" aria-current="page" data-i18n="nav.phone">Pe telefon</a>
-        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
-        <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
-      </nav>
-      <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
-        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
-        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
-      </div>
+    <a class="brand" href="./">
+      <img src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="36" height="36" alt="">
+      <span>Albumist</span>
+    </a>
+    <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
+      <a href="telefon.html" aria-current="page" data-i18n="nav.phone">Pe telefon</a>
+      <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+      <a href="./#formats" data-i18n="nav.formats">Formate</a>
+      <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
     </div>
+    <a class="btn btn-small" href="./#download" data-i18n="nav.download">Descarcă</a>
   </header>
 
   <main id="main">
-    <section class="doc-hero" aria-labelledby="page-title">
-      <div class="wrap doc-hero-inner">
-        <div class="doc-hero-text">
-          <p class="eyebrow" data-i18n="nav.phone">Pe telefon</p>
-          <h1 id="page-title">
-            <span data-tr lang="ro">Albumist pe telefon, instalat în două minute</span>
-            <span data-tr lang="en">Albumist on your phone, installed in two minutes</span>
-          </h1>
-          <p class="lead">
-            <span data-tr lang="ro">Pe telefon, Albumist este o aplicație web: o deschizi din browser, o pui pe ecranul principal și apoi pornește ca orice aplicație, chiar și fără internet. Nu ai nevoie de cont și nici de magazinul de aplicații, iar pozele rămân pe telefon.</span>
-            <span data-tr lang="en">On a phone, Albumist is a web app: open it in the browser, add it to your Home Screen, and from then on it starts like any other app, even offline. No account and no app store needed, and your photos stay on your phone.</span>
-          </p>
-          <div class="downloads">
-            <a class="btn btn-primary" href="app/">
-              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5" y="2" width="10" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <span data-i18n="hero.openApp">Deschide Albumist</span>
-            </a>
+    <section class="band band-pink" aria-labelledby="page-title" data-timeline="exit" data-bar="pink">
+      <div class="band-cloth" aria-hidden="true"><div class="cloth"></div></div>
+      <figure class="print p1 sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/03-pasi-pe-plaja-480.webp"><img src="photos/03-pasi-pe-plaja-640.webp" width="419" height="640" alt="" decoding="async"></picture></figure>
+      <figure class="print p2 sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/20-catelul-roscat-480.webp"><img src="photos/20-catelul-roscat-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
+      <figure class="print p3 sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/21-la-carusel-480.webp"><img src="photos/21-la-carusel-640.webp" width="427" height="640" alt="" loading="lazy" decoding="async"></picture></figure>
+      <div class="wrap">
+        <h1 id="page-title">
+          <span data-tr lang="ro">Albumist pe telefon, instalat în două minute</span>
+          <span data-tr lang="en">Albumist on your phone, installed in two minutes</span>
+        </h1>
+        <p class="lead">
+          <span data-tr lang="ro">Pe Android descarci fișierul APK. Pe iPhone și iPad deschizi Albumist în Safari și îl pui pe ecranul principal. Apoi pornește ca orice aplicație, chiar și fără internet. Nu ai nevoie de cont, iar pozele rămân pe telefon.</span>
+          <span data-tr lang="en">On Android you download the APK file. On an iPhone or iPad you open Albumist in Safari and add it to your Home Screen. From then on it starts like any other app, even offline. No account needed, and your photos stay on your phone.</span>
+        </p>
+        <div class="band-row">
+          <div>
+            <!-- site.js puts the second link first on an iPhone or iPad, which cannot use an APK. -->
+            <p class="cta" id="guide-actions">
+              <a class="btn" data-os="android" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-android.apk" data-i18n="hero.dlAndroid">Descarcă pentru Android</a>
+              <a class="more" data-role="open-app" href="app/" data-i18n="hero.openBrowser">Deschide în browser</a>
+            </p>
+            <p class="fine" data-i18n="hero.fineAndroid" id="guide-fine">Fișier APK, Android 8 sau mai nou. Versiunea 0.6.0.</p>
+            <ul class="jump">
+              <li><a href="#android">Android</a></li>
+              <li><a href="#iphone"><span data-tr lang="ro">iPhone și iPad</span><span data-tr lang="en">iPhone and iPad</span></a></li>
+              <li><a href="#what"><span data-tr lang="ro">Ce face pe telefon</span><span data-tr lang="en">What it does on a phone</span></a></li>
+            </ul>
           </div>
-          <ul class="jump">
-            <li><a href="#android">Android</a></li>
-            <li><a href="#iphone"><span data-tr lang="ro">iPhone și iPad</span><span data-tr lang="en">iPhone and iPad</span></a></li>
-            <li><a href="#what"><span data-tr lang="ro">Ce face pe telefon</span><span data-tr lang="en">What it does on a phone</span></a></li>
-          </ul>
+          <figure class="qr-card">
+            <img src="assets/qr-app.svg" width="132" height="132" alt="Cod QR care deschide Albumist pe telefon" data-i18n-attr="alt:phone.qrAlt">
+            <figcaption><span data-i18n="phone.qrCaption">Scanează cu camera telefonului</span><span class="qr-url">negrutlaurentiu.github.io/<wbr>albumist/<wbr>app</span></figcaption>
+          </figure>
         </div>
-        <figure class="qr-card">
-          <img class="qr" src="assets/qr-app.svg" width="164" height="164" alt="Cod QR care deschide Albumist pe telefon" data-i18n-attr="alt:phone.qrAlt">
-          <figcaption>
-            <span class="qr-caption" data-i18n="phone.qrCaption">Scanează cu camera telefonului</span>
-            <span class="qr-url">negrutlaurentiu.github.io/albumist/app</span>
-          </figcaption>
-        </figure>
       </div>
     </section>
 
@@ -79,192 +81,50 @@
       <div class="wrap">
         <div class="guide-head">
           <h2 id="android-title">Android</h2>
-          <p class="section-sub">
-            <span data-tr lang="ro">Două variante. Prima e cea recomandată: nu cere nicio setare.</span>
-            <span data-tr lang="en">Two ways. The first is the recommended one: it needs no settings.</span>
+          <p>
+            <span data-tr lang="ro">Două variante, aceeași aplicație. Fișierul APK are în plus Galeria.</span>
+            <span data-tr lang="en">Two ways, the same app. The APK file also has the Gallery.</span>
           </p>
         </div>
 
-        <h3 class="variant"><span class="variant-num" aria-hidden="true">1</span>
-          <span data-tr lang="ro">Din Chrome (recomandat)</span>
-          <span data-tr lang="en">From Chrome (recommended)</span>
-        </h3>
-        <ol class="gsteps">
-          <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-bar" x="10" y="22" width="100" height="20"/>
-              <rect class="g-pill" x="16" y="26" width="76" height="12" rx="6"/>
-              <rect class="g-line" x="23" y="30.5" width="44" height="3" rx="1.5"/>
-              <circle class="g-dot" cx="102" cy="28.5" r="1.4"/><circle class="g-dot" cx="102" cy="32" r="1.4"/><circle class="g-dot" cx="102" cy="35.5" r="1.4"/>
-              <rect class="g-line" x="18" y="52" width="40" height="5" rx="2.5"/>
-              <rect class="g-card" x="18" y="64" width="84" height="62" rx="3"/>
-              <rect class="g-t1" x="23" y="69" width="34" height="52"/>
-              <rect class="g-t2" x="61" y="69" width="36" height="24"/>
-              <rect class="g-t3" x="61" y="97" width="36" height="24"/>
-              <rect class="g-line-soft" x="18" y="136" width="70" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="18" y="144" width="54" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="18" y="158" width="44" height="12" rx="6"/>
-              <rect class="g-ring" x="13" y="23" width="82" height="18" rx="9"/>
-            </svg>
-            <div class="gstep-text" data-tr lang="ro">
-              <h4>Deschide Albumist în Chrome</h4>
-              <p>Pe telefon, deschide în Chrome adresa <span class="addr">negrutlaurentiu.github.io/<wbr>albumist/<wbr>app</span>. De pe calculator, cel mai simplu e să scanezi codul QR de mai sus cu camera telefonului.</p>
-            </div>
-            <div class="gstep-text" data-tr lang="en">
-              <h4>Open Albumist in Chrome</h4>
-              <p>On your phone, open <span class="addr">negrutlaurentiu.github.io/<wbr>albumist/<wbr>app</span> in Chrome. If you are reading this on a computer, the easiest way is to scan the QR code above with the phone’s camera.</p>
-            </div>
-          </li>
-          <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-bar" x="10" y="22" width="100" height="20"/>
-              <rect class="g-pill" x="16" y="26" width="76" height="12" rx="6"/>
-              <rect class="g-line" x="18" y="52" width="40" height="5" rx="2.5"/>
-              <rect class="g-card" x="18" y="64" width="84" height="44" rx="3"/>
-              <rect class="g-t1" x="23" y="69" width="34" height="34"/>
-              <rect class="g-t4" x="61" y="69" width="36" height="34"/>
-              <rect class="g-scrim" x="10" y="8" width="100" height="184" rx="14"/>
-              <path class="g-sheet" d="M10 128a10 10 0 0 1 10-10h80a10 10 0 0 1 10 10v50a14 14 0 0 1-14 14H24a14 14 0 0 1-14-14z"/>
-              <rect class="g-line-soft" x="51" y="123" width="18" height="3" rx="1.5"/>
-              <rect class="g-hi" x="20" y="134" width="20" height="20" rx="5"/>
-              <path class="g-on" d="M24 138.5h5.4v11H24zM30.6 138.5H36v5h-5.4zM30.6 144.5H36v5h-5.4z"/>
-              <rect class="g-line" x="46" y="137" width="44" height="4" rx="2"/>
-              <rect class="g-line-soft" x="46" y="146" width="30" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="22" y="171" width="22" height="3" rx="1.5"/>
-              <rect class="g-hi" x="58" y="166" width="42" height="13" rx="6.5"/>
-              <rect class="g-ring" x="54.5" y="162.5" width="49" height="20" rx="10"/>
-            </svg>
-            <div class="gstep-text" data-tr lang="ro">
-              <h4>Apasă <q>Instalează</q></h4>
-              <p>Apasă butonul <b class="ui">Instalează</b> pe care ți-l arată Albumist. Dacă nu apare, deschide meniul Chrome (cele trei puncte, sus în dreapta) și alege <b class="ui">Instalează aplicația</b> sau <b class="ui">Adaugă pe ecranul de pornire</b> (<i lang="en">Install app</i>, <i lang="en">Add to Home screen</i>), apoi confirmă.</p>
-            </div>
-            <div class="gstep-text" data-tr lang="en">
-              <h4>Tap <q>Install</q></h4>
-              <p>Tap the <b class="ui">Install</b> button Albumist shows you. If it does not appear, open Chrome’s menu (the three dots, top right) and choose <b class="ui">Install app</b> or <b class="ui">Add to Home screen</b>, then confirm.</p>
-            </div>
-          </li>
-          <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-wall" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-app" x="19" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="41" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="63" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="85" y="32" width="16" height="16" rx="4.5"/>
-              <rect class="g-app" x="19" y="58" width="16" height="16" rx="4.5"/><rect class="g-app" x="41" y="58" width="16" height="16" rx="4.5"/><rect class="g-app" x="63" y="58" width="16" height="16" rx="4.5"/><rect class="g-app" x="85" y="58" width="16" height="16" rx="4.5"/>
-              <rect class="g-app" x="19" y="84" width="16" height="16" rx="4.5"/><rect class="g-app" x="41" y="84" width="16" height="16" rx="4.5"/>
-              <rect class="g-hi" x="63" y="84" width="16" height="16" rx="4.5"/>
-              <path class="g-on" d="M66.5 87.5h4.2v9h-4.2zM71.8 87.5H76v4h-4.2zM71.8 92.5H76v4h-4.2z"/>
-              <rect class="g-ring" x="59.5" y="80.5" width="23" height="23" rx="7"/>
-              <rect class="g-dock" x="15" y="158" width="90" height="26" rx="11"/>
-              <rect class="g-app" x="22" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="44" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="66" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="88" y="163" width="10" height="16" rx="4.5"/>
-            </svg>
-            <div class="gstep-text" data-tr lang="ro">
-              <h4>Pornește-l de pe ecran</h4>
-              <p>Albumist apare printre aplicațiile telefonului. Se deschide fără bara browserului, merge și fără internet, iar versiunile noi vin singure.</p>
-            </div>
-            <div class="gstep-text" data-tr lang="en">
-              <h4>Start it from the Home screen</h4>
-              <p>Albumist now sits with your other apps. It opens without the browser bar, works offline, and new versions arrive on their own.</p>
-            </div>
-          </li>
-        </ol>
-
-        <h3 class="variant" id="apk"><span class="variant-num" aria-hidden="true">2</span>
-          <span data-tr lang="ro">Fișierul APK</span>
-          <span data-tr lang="en">The APK file</span>
+        <h3 id="apk">
+          <span data-tr lang="ro">Cu fișierul APK, are și Galeria</span>
+          <span data-tr lang="en">With the APK file, Gallery included</span>
         </h3>
         <p class="guide-intro">
-          <span data-tr lang="ro">Pentru cine vrea un fișier de instalare. Este aceeași aplicație, cu toate fișierele ei în APK, așa că merge fără internet de la prima pornire. În plus, îți grupează pozele de pe telefon după eveniment, loc și dată. Nu se actualizează singură: pentru o versiune nouă descarci APK-ul nou de aici. Android cere câteva confirmări, pentru că fișierul nu vine din Google Play.</span>
-          <span data-tr lang="en">For anyone who wants an install file. It is the same app with all its files inside the APK, so it works offline from the first launch. It also groups the photos on your phone by event, place and date. It does not update itself: for a new version, download the new APK from here. Android asks for a few confirmations because the file does not come from Google Play.</span>
+          <span data-tr lang="ro">Toate fișierele aplicației sunt în APK, așa că merge fără internet de la prima pornire. Galeria ei strânge pozele de pe telefon după eveniment, loc, dată sau folder, iar o atingere alege tot grupul. Pozele aflate doar în Google Photos le alegi din lista de poze a telefonului, care le arată și pe ele. Nu se actualizează singură: pentru o versiune nouă descarci APK-ul nou de aici. Android cere câteva confirmări, pentru că fișierul nu vine din Google Play.</span>
+          <span data-tr lang="en">All the app’s files are inside the APK, so it works offline from the first launch. Its Gallery gathers the photos on your phone by event, place, date or folder, and one tap picks the whole group. Pick photos that are only in Google Photos from the phone’s own photo list, which shows them too. It does not update itself: for a new version, download the new APK from here. Android asks for a few confirmations because the file does not come from Google Play.</span>
         </p>
-        <div class="downloads">
-          <a class="btn btn-secondary" data-os="android" href="#android">
-            <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span data-i18n="apk.download">Descarcă APK-ul</span>
-          </a>
-        </div>
+        <p class="guide-actions">
+          <a class="btn" data-os="android" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-android.apk" data-i18n="apk.download">Descarcă APK-ul</a>
+          <span data-i18n="apk.version">Versiunea 0.6.0, Android 8 sau mai nou.</span>
+        </p>
         <p class="notice" id="dl-missing" role="status" hidden></p>
         <ol class="gsteps">
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-bar" x="10" y="22" width="100" height="20"/>
-              <rect class="g-pill" x="16" y="26" width="76" height="12" rx="6"/>
-              <rect class="g-line-soft" x="18" y="52" width="70" height="4" rx="2"/>
-              <rect class="g-line-soft" x="18" y="62" width="56" height="4" rx="2"/>
-              <rect class="g-scrim" x="10" y="8" width="100" height="184" rx="14"/>
-              <rect class="g-sheet" x="18" y="62" width="84" height="76" rx="10"/>
-              <circle class="g-warn-bg" cx="33" cy="79" r="8"/>
-              <path class="g-warn" d="M33 75v5M33 83.2v.3"/>
-              <rect class="g-line" x="26" y="94" width="66" height="4" rx="2"/>
-              <rect class="g-line-soft" x="26" y="102" width="56" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="26" y="109" width="40" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="27" y="124" width="20" height="3" rx="1.5"/>
-              <rect class="g-hi" x="58" y="119" width="38" height="12" rx="6"/>
-              <rect class="g-ring" x="54.5" y="115.5" width="45" height="19" rx="9.5"/>
-            </svg>
+            <div class="gstep-art" aria-hidden="true"><img data-tr lang="ro" src="assets/ecran-apk-1-ro.webp" width="600" height="656" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-apk-1-en.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
             <div class="gstep-text" data-tr lang="ro">
               <h4>Descarcă fișierul</h4>
-              <p>Apasă <b class="ui">Descarcă APK-ul</b>, mai sus. Chrome poate avertiza că fișierul ar putea dăuna dispozitivului: alege <b class="ui">Descarcă oricum</b> (<i lang="en">Download anyway</i>).</p>
+              <p>Apasă <b class="ui">Descarcă APK-ul</b>, mai sus, iar când descărcarea s-a terminat, apasă <b class="ui">Deschide</b>. Chrome poate avertiza că fișierul ar putea dăuna dispozitivului: alege <b class="ui">Descarcă oricum</b> (<i lang="en">Download anyway</i>).</p>
             </div>
             <div class="gstep-text" data-tr lang="en">
               <h4>Download the file</h4>
-              <p>Tap <b class="ui">Download the APK</b> above. Chrome may warn that the file could harm your device: choose <b class="ui">Download anyway</b>.</p>
+              <p>Tap <b class="ui">Download the APK</b> above and, when the download is done, tap <b class="ui">Open</b>. Chrome may warn that the file could harm your device: choose <b class="ui">Download anyway</b>.</p>
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <path class="g-stroke" d="M23 27.5 19 31l4 3.5M19 31h10"/>
-              <rect class="g-line" x="35" y="28.5" width="50" height="5" rx="2.5"/>
-              <circle class="g-t3" cx="27" cy="58" r="9"/>
-              <rect class="g-line" x="42" y="53" width="40" height="4" rx="2"/>
-              <rect class="g-line-soft" x="42" y="61" width="26" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="18" y="76" width="84" height="1"/>
-              <rect class="g-line" x="18" y="89" width="50" height="4" rx="2"/>
-              <rect class="g-line-soft" x="18" y="97" width="40" height="3" rx="1.5"/>
-              <rect class="g-hi" x="80" y="88" width="22" height="12" rx="6"/>
-              <circle class="g-on" cx="96" cy="94" r="4.2"/>
-              <rect class="g-ring" x="76.5" y="84.5" width="29" height="19" rx="9.5"/>
-              <rect class="g-line-soft" x="18" y="116" width="84" height="1"/>
-              <rect class="g-line-soft" x="18" y="128" width="64" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="18" y="136" width="50" height="3" rx="1.5"/>
-            </svg>
+            <div class="gstep-art" aria-hidden="true"><img data-tr lang="ro" src="assets/ecran-apk-2-ro.webp" width="600" height="656" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-apk-2-en.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
             <div class="gstep-text" data-tr lang="ro">
               <h4>Permite instalarea din Chrome</h4>
-              <p>Deschide fișierul descărcat (din notificare sau din aplicația Fișiere, la Descărcări). Android spune că, din motive de securitate, nu instalează aplicații din această sursă: apasă <b class="ui">Setări</b>, pornește <b class="ui">Permite din această sursă</b> (<i lang="en">Allow from this source</i>), apoi revino.</p>
+              <p>Dacă n-ai apucat să apeși Deschide, fișierul e în notificări și în aplicația Fișiere, la Descărcări. Android spune că, din motive de securitate, nu instalează aplicații din această sursă: apasă <b class="ui">Setări</b>, pornește <b class="ui">Permite din această sursă</b> (<i lang="en">Allow from this source</i>), apoi revino.</p>
             </div>
             <div class="gstep-text" data-tr lang="en">
               <h4>Allow installs from Chrome</h4>
-              <p>Open the downloaded file (from the notification, or from the Files app under Downloads). Android says that, for your security, it cannot install apps from this source: tap <b class="ui">Settings</b>, turn on <b class="ui">Allow from this source</b>, then go back.</p>
+              <p>If you missed the Open button, the file is in your notifications and in the Files app, under Downloads. Android says that, for your security, it cannot install apps from this source: tap <b class="ui">Settings</b>, turn on <b class="ui">Allow from this source</b>, then go back.</p>
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-line-soft" x="18" y="32" width="70" height="4" rx="2"/>
-              <rect class="g-line-soft" x="18" y="42" width="50" height="4" rx="2"/>
-              <rect class="g-scrim" x="10" y="8" width="100" height="184" rx="14"/>
-              <rect class="g-sheet" x="16" y="56" width="88" height="94" rx="10"/>
-              <path class="g-shield" d="M60 64.5 70 68v7.5c0 6.6-4.4 11-10 13-5.6-2-10-6.4-10-13V68z"/>
-              <rect class="g-line" x="28" y="96" width="64" height="4" rx="2"/>
-              <rect class="g-line-soft" x="32" y="104" width="56" height="3" rx="1.5"/>
-              <rect class="g-line-soft" x="38" y="115" width="36" height="3" rx="1.5"/>
-              <path class="g-stroke-soft" d="M78 115l2.5 2.5L83 115"/>
-              <rect class="g-hi" x="34" y="128" width="52" height="12" rx="6"/>
-              <rect class="g-ring" x="30.5" y="124.5" width="59" height="19" rx="9.5"/>
-            </svg>
+            <div class="gstep-art" aria-hidden="true"><img data-tr lang="ro" src="assets/ecran-apk-3-ro.webp" width="600" height="656" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-apk-3-en.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
             <div class="gstep-text" data-tr lang="ro">
               <h4>Instalează</h4>
               <p>Apasă <b class="ui">Instalează</b>. Dacă Play Protect spune că nu cunoaște aplicația, apasă <b class="ui">Mai multe detalii</b>, apoi <b class="ui">Instalează oricum</b> (<i lang="en">More details</i>, <i lang="en">Install anyway</i>). Pe telefoanele Samsung cu <b class="ui">Blocare automată</b> (<i lang="en">Auto Blocker</i>) pornită, oprește-o din Setări, la Securitate și confidențialitate, instalează, apoi o poți porni la loc.</p>
@@ -275,18 +135,7 @@
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
-              <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
-              <rect class="g-wall" x="10" y="8" width="100" height="184" rx="14"/>
-              <circle class="g-cam" cx="60" cy="15" r="2.5"/>
-              <rect class="g-app" x="19" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="41" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="63" y="32" width="16" height="16" rx="4.5"/><rect class="g-app" x="85" y="32" width="16" height="16" rx="4.5"/>
-              <rect class="g-app" x="19" y="58" width="16" height="16" rx="4.5"/><rect class="g-app" x="41" y="58" width="16" height="16" rx="4.5"/>
-              <rect class="g-hi" x="63" y="58" width="16" height="16" rx="4.5"/>
-              <path class="g-on" d="M66.5 61.5h4.2v9h-4.2zM71.8 61.5H76v4h-4.2zM71.8 66.5H76v4h-4.2z"/>
-              <rect class="g-ring" x="59.5" y="54.5" width="23" height="23" rx="7"/>
-              <rect class="g-dock" x="15" y="158" width="90" height="26" rx="11"/>
-              <rect class="g-app" x="22" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="44" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="66" y="163" width="16" height="16" rx="4.5"/><rect class="g-app" x="88" y="163" width="10" height="16" rx="4.5"/>
-            </svg>
+            <div class="gstep-art" aria-hidden="true"><img src="assets/ecran-apk-4.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
             <div class="gstep-text" data-tr lang="ro">
               <h4>Gata</h4>
               <p>Albumist apare printre aplicații. Pentru siguranță, poți opri din nou <b class="ui">Permite din această sursă</b> pentru Chrome.</p>
@@ -301,29 +150,69 @@
           <span data-tr lang="ro">Google a anunțat că, din 2027, aplicațiile instalate din afara Google Play vor trebui să vină de la dezvoltatori înregistrați, iar instalarea unui APK poate deveni mai complicată. Varianta din Chrome nu este afectată.</span>
           <span data-tr lang="en">Google has announced that from 2027, apps installed from outside Google Play must come from registered developers, so installing an APK may get harder. The Chrome install is not affected.</span>
         </p>
+
+        <h3>
+          <span data-tr lang="ro">Direct din Chrome, fără setări</span>
+          <span data-tr lang="en">Straight from Chrome, no settings</span>
+        </h3>
+        <ol class="gsteps">
+          <li class="gstep">
+            <div class="gstep-art" aria-hidden="true"><img data-tr lang="ro" src="assets/ecran-web-1-ro.webp" width="600" height="656" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-web-1-en.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
+            <div class="gstep-text" data-tr lang="ro">
+              <h4>Deschide Albumist în Chrome</h4>
+              <p>Pe telefon, deschide în Chrome adresa <span class="addr">negrutlaurentiu.github.io/<wbr>albumist/<wbr>app</span>. De pe calculator, cel mai simplu e să scanezi codul QR de mai sus cu camera telefonului.</p>
+            </div>
+            <div class="gstep-text" data-tr lang="en">
+              <h4>Open Albumist in Chrome</h4>
+              <p>On your phone, open <span class="addr">negrutlaurentiu.github.io/<wbr>albumist/<wbr>app</span> in Chrome. If you are reading this on a computer, the easiest way is to scan the QR code above with the phone’s camera.</p>
+            </div>
+          </li>
+          <li class="gstep">
+            <div class="gstep-art" aria-hidden="true"><img data-tr lang="ro" src="assets/ecran-web-2-ro.webp" width="600" height="656" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-web-2-en.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
+            <div class="gstep-text" data-tr lang="ro">
+              <h4>Apasă <q>Instalează</q></h4>
+              <p>Apasă butonul <b class="ui">Instalează</b> pe care ți-l arată Albumist. Dacă nu apare, deschide meniul Chrome (cele trei puncte, sus în dreapta) și alege <b class="ui">Instalează aplicația</b> sau <b class="ui">Adaugă pe ecranul de pornire</b> (<i lang="en">Install app</i>, <i lang="en">Add to Home screen</i>), apoi confirmă.</p>
+            </div>
+            <div class="gstep-text" data-tr lang="en">
+              <h4>Tap <q>Install</q></h4>
+              <p>Tap the <b class="ui">Install</b> button Albumist shows you. If it does not appear, open Chrome’s menu (the three dots, top right) and choose <b class="ui">Install app</b> or <b class="ui">Add to Home screen</b>, then confirm.</p>
+            </div>
+          </li>
+          <li class="gstep">
+            <div class="gstep-art" aria-hidden="true"><img src="assets/ecran-web-3.webp" width="600" height="656" alt="" loading="lazy" decoding="async"></div>
+            <div class="gstep-text" data-tr lang="ro">
+              <h4>Pornește-l de pe ecran</h4>
+              <p>Albumist apare printre aplicațiile telefonului. Se deschide fără bara browserului, merge și fără internet, iar versiunile noi vin singure.</p>
+            </div>
+            <div class="gstep-text" data-tr lang="en">
+              <h4>Start it from the Home screen</h4>
+              <p>Albumist now sits with your other apps. It opens without the browser bar, works offline, and new versions arrive on their own.</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section class="guide guide-band" id="iphone" aria-labelledby="iphone-title">
+    <section class="guide" id="iphone" aria-labelledby="iphone-title">
       <div class="wrap">
         <div class="guide-head">
           <h2 id="iphone-title"><span data-tr lang="ro">iPhone și iPad</span><span data-tr lang="en">iPhone and iPad</span></h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Nu ai nevoie de App Store: Albumist se adaugă pe ecranul principal din Safari și apoi se deschide ca o aplicație.</span>
             <span data-tr lang="en">No App Store needed: add Albumist to your Home Screen from Safari and it then opens like an app.</span>
           </p>
         </div>
         <ol class="gsteps">
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
+            <svg class="gstep-art is-drawn" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
               <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
               <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
               <rect class="g-cam" x="48" y="13" width="24" height="7" rx="3.5"/>
               <rect class="g-line" x="18" y="34" width="40" height="5" rx="2.5"/>
               <rect class="g-card" x="18" y="46" width="84" height="62" rx="3"/>
-              <rect class="g-t2" x="23" y="51" width="34" height="52"/>
-              <rect class="g-t1" x="61" y="51" width="36" height="24"/>
-              <rect class="g-t3" x="61" y="79" width="36" height="24"/>
+              <image href="photos/24-sub-magnolie-480.webp" x="23" y="51" width="34" height="52" preserveAspectRatio="xMidYMid slice"/>
+              <image href="photos/20-catelul-roscat-480.webp" x="61" y="51" width="36" height="24" preserveAspectRatio="xMidYMid slice"/>
+              <image href="photos/17-masa-cu-prieteni-480.webp" x="61" y="79" width="36" height="24" preserveAspectRatio="xMidYMid slice"/>
               <rect class="g-line-soft" x="18" y="118" width="70" height="3" rx="1.5"/>
               <rect class="g-line-soft" x="18" y="126" width="54" height="3" rx="1.5"/>
               <path class="g-bar" d="M10 150h100v28a14 14 0 0 1-14 14H24a14 14 0 0 1-14-14z"/>
@@ -342,15 +231,15 @@
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
+            <svg class="gstep-art is-drawn" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
               <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
               <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
               <rect class="g-cam" x="48" y="13" width="24" height="7" rx="3.5"/>
               <rect class="g-line" x="18" y="34" width="40" height="5" rx="2.5"/>
               <rect class="g-card" x="18" y="46" width="84" height="62" rx="3"/>
-              <rect class="g-t2" x="23" y="51" width="34" height="52"/>
-              <rect class="g-t1" x="61" y="51" width="36" height="24"/>
-              <rect class="g-t3" x="61" y="79" width="36" height="24"/>
+              <image href="photos/24-sub-magnolie-480.webp" x="23" y="51" width="34" height="52" preserveAspectRatio="xMidYMid slice"/>
+              <image href="photos/20-catelul-roscat-480.webp" x="61" y="51" width="36" height="24" preserveAspectRatio="xMidYMid slice"/>
+              <image href="photos/17-masa-cu-prieteni-480.webp" x="61" y="79" width="36" height="24" preserveAspectRatio="xMidYMid slice"/>
               <rect class="g-line-soft" x="18" y="118" width="70" height="3" rx="1.5"/>
               <path class="g-bar" d="M10 150h100v28a14 14 0 0 1-14 14H24a14 14 0 0 1-14-14z"/>
               <rect class="g-pill" x="17" y="155" width="86" height="13" rx="6.5"/>
@@ -369,7 +258,7 @@
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
+            <svg class="gstep-art is-drawn" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
               <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
               <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
               <rect class="g-cam" x="48" y="13" width="24" height="7" rx="3.5"/>
@@ -399,7 +288,7 @@
             </div>
           </li>
           <li class="gstep">
-            <svg class="gstep-art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
+            <svg class="gstep-art is-drawn" viewBox="0 0 120 200" aria-hidden="true" focusable="false">
               <rect class="g-phone" x="4" y="2" width="112" height="196" rx="20"/>
               <rect class="g-screen" x="10" y="8" width="100" height="184" rx="14"/>
               <rect class="g-cam" x="48" y="13" width="24" height="7" rx="3.5"/>
@@ -432,29 +321,31 @@
       </div>
     </section>
 
-    <section class="guide" id="what" aria-labelledby="what-title">
+    <section class="guide what" id="what" aria-labelledby="what-title" data-bar="sky" data-timeline="cover">
+      <div class="band-cloth" aria-hidden="true"><div class="cloth"></div></div>
       <div class="wrap">
+        <div class="screens" aria-hidden="true">
+          <figure class="print x1 sd"><img data-tr lang="ro" src="assets/ecran-galerie-ro.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-galerie-en.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"></figure>
+          <figure class="print x2 sd"><img data-tr lang="ro" src="assets/ecran-album-ro.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-album-en.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"></figure>
+          <figure class="print x3 sd"><img data-tr lang="ro" src="assets/ecran-export-ro.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"><img data-tr lang="en" src="assets/ecran-export-en.webp" width="600" height="1169" alt="" loading="lazy" decoding="async"></figure>
+        </div>
         <div class="guide-head">
           <h2 id="what-title"><span data-tr lang="ro">Ce face Albumist pe telefon</span><span data-tr lang="en">What Albumist does on a phone</span></h2>
         </div>
         <ul class="what-list">
           <li>
-            <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-            <p data-tr lang="ro"><b>Pozele, de oriunde sunt.</b> Le alegi din galerie, inclusiv cele din Google Photos pe Android și din iCloud pe iPhone, sau din Fișiere (Google Drive, OneDrive, WhatsApp). Pe Android le poți și trimite din Galerie, cu Partajează › Albumist. În APK le alegi și după eveniment, loc sau dată: o atingere ia toată excursia.</p>
-            <p data-tr lang="en"><b>Photos from wherever they are.</b> Pick them from your gallery, including Google Photos on Android and iCloud on iPhone, or from Files (Google Drive, OneDrive, WhatsApp). On Android you can also send them from your Gallery with Share › Albumist. In the APK you can also choose them by event, place or date: one tap takes the whole trip.</p>
+            <p data-tr lang="ro"><b>Pozele, de oriunde sunt.</b> Le alegi din galerie, inclusiv cele din Google Photos pe Android și din iCloud pe iPhone, sau din Fișiere (Google Drive, OneDrive, WhatsApp). Pe Android le poți și trimite din Galerie, cu Partajează › Albumist. În APK le alegi și după eveniment, loc, dată sau folder: o atingere ia toată excursia.</p>
+            <p data-tr lang="en"><b>Photos from wherever they are.</b> Pick them from your gallery, including Google Photos on Android and iCloud on iPhone, or from Files (Google Drive, OneDrive, WhatsApp). On Android you can also send them from your Gallery with Share › Albumist. In the APK you can also choose them by event, place, date or folder: one tap takes the whole trip.</p>
           </li>
           <li>
-            <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="7.5" height="15" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4.5" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             <p data-tr lang="ro"><b>Același album ca pe calculator.</b> Aceleași formate (albume cu buzunare, fotocărți, ecrane), iar pozele se așază singure, în ordinea zilelor. Le schimbi între ele, le rotești, alegi ce parte rămâne și poți anula orice pas.</p>
             <p data-tr lang="en"><b>The same album as on the computer.</b> The same formats (slip-in albums, photobooks, screens), and the photos lay themselves out in date order. Swap them, rotate them, choose which part stays in the frame, and undo any step.</p>
           </li>
           <li>
-            <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 18.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <p data-tr lang="ro"><b>Fișiere pentru tipar.</b> Exporți JPEG la 300 dpi, ca arhivă ZIP sau prin Partajează, în Poze, Fișiere, WhatsApp sau Drive. Pe telefon, Albumist folosește din fiecare poză cel mult 3000 de pixeli: pozele tipărite până la 20×30 cm ies clare, iar pentru fotocărți mari aplicația de calculator păstrează mai multe detalii.</p>
             <p data-tr lang="en"><b>Files for print.</b> Export JPEGs at 300 dpi, as a ZIP archive or through Share, to Photos, Files, WhatsApp or Drive. On a phone, Albumist uses at most 3000 pixels of each photo: prints up to 20×30 cm come out sharp, and for large photobooks the desktop app keeps more detail.</p>
           </li>
           <li>
-            <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             <p data-tr lang="ro"><b>Totul rămâne pe telefon.</b> Nu există cont și nici server: pozele și albumele stau în memoria telefonului. Detalii în <a href="privacy.html">politica de confidențialitate</a>.</p>
             <p data-tr lang="en"><b>Everything stays on the phone.</b> There is no account and no server: your photos and albums are kept in the phone’s storage. Details in the <a href="privacy.html">privacy policy</a>.</p>
           </li>
@@ -465,21 +356,19 @@
         </p>
       </div>
     </section>
+  
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p class="footer-brand">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span>© 2026 Albumist</span>
-      </p>
+  <footer class="site-footer" data-bar="plum">
+    <div class="wrap">
       <nav class="footer-nav" aria-label="Linkuri de subsol" data-i18n-attr="aria-label:footer.navLabel">
-        <a href="./#download" data-i18n="footer.download">Descarcă</a>
-        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+        <a href="telefon.html" aria-current="page" data-i18n="footer.phone">Ghidul pentru telefon</a>
         <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
         <a href="privacy.html" data-i18n="nav.privacy">Confidențialitate</a>
+        <a href="https://github.com/negrutlaurentiu/albumist" data-i18n="footer.code">Codul sursă</a>
+        <a href="./#photos" data-i18n="footer.photos">Cine a făcut pozele</a>
       </nav>
-      <p class="footer-note" data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</p>
+      <p class="footer-note"><span>© 2026 Albumist.</span> <span data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</span></p>
     </div>
   </footer>
 </body>

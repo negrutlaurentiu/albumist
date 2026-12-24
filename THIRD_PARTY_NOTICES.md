@@ -91,3 +91,16 @@ Gradle to build the APK.
 The video export uses FFmpeg built with x264/x265 (from the PyAV wheels). A build that avoids GPL code would
 need FFmpeg compiled with only LGPL components and the operating system's own H.264 encoders (VideoToolbox on
 macOS, Media Foundation on Windows).
+
+## The website
+
+The site (`site/`) serves these files from its own address. None of them is part of the apps.
+
+| Component | License | Files | Source |
+|---|---|---|---|
+| Sansita (Black Italic) | OFL-1.1 | `site/fonts/sansita-black-italic.woff2` (subset) | https://fonts.google.com/specimen/Sansita |
+| Radio Canada Big | OFL-1.1 | `site/fonts/radio-canada-big.woff2` (subset) | https://github.com/googlefonts/radiocanadadisplay |
+| Playwrite RO | OFL-1.1 | `site/fonts/playwrite-ro.woff2` (subset) | https://github.com/TypeTogether/Playwrite |
+| 29 photographs from Wikimedia Commons | CC0-1.0 | `site/photos/` | authors and pages: `site/photos/CREDITS.md` |
+
+The font license texts are next to the fonts (`site/fonts/OFL-*.txt`).

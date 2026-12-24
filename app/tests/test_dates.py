@@ -132,7 +132,7 @@ class FolderHintTest(unittest.TestCase):
         # name, (start, end, precision, label) or None
         ("2010 Munte Rucar", ("2010-01-01", "2010-12-31", "year", "Munte Rucar")),
         ("2015 - 07 - Neptun", ("2015-07-01", "2015-07-31", "month", "Neptun")),
-        ("2016 Diverse alina", ("2016-01-01", "2016-12-31", "year", "Diverse alina")),
+        ("2016 Diverse mare", ("2016-01-01", "2016-12-31", "year", "Diverse mare")),
         ("2018 - 12 Craciun Revelion Bacau", ("2018-12-24", "2019-01-01", "days", "Bacau")),
         ("Poze telefon 24 mai 2019", ("2019-05-24", "2019-05-24", "day", "Poze telefon")),
         ("24-mai-2019", ("2019-05-24", "2019-05-24", "day", "")),
