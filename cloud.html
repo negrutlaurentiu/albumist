@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#BFE4F1">
   <title>Albumist: pozele din cloud, pas cu pas</title>
   <meta name="description" content="Cum aduci în Albumist pozele din Google Photos, iCloud, OneDrive, Samsung Galerie și WhatsApp, fără cont nou." data-i18n-attr="content:meta.description.cloud">
   <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="preload" href="fonts/sansita-black-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/radio-canada-big.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
   <script src="site.js"></script>
@@ -20,28 +21,29 @@
   <a class="skip-link" href="#main" data-i18n="nav.skip">Sari la conținut</a>
 
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span class="brand-name">Albumist</span>
-      </a>
-      <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
-        <a href="./#download" data-i18n="nav.download">Descarcă</a>
-        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
-        <a href="cloud.html" aria-current="page" data-i18n="nav.cloud">Poze din cloud</a>
-        <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
-      </nav>
-      <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
-        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
-        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
-      </div>
+    <a class="brand" href="./">
+      <img src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="36" height="36" alt="">
+      <span>Albumist</span>
+    </a>
+    <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
+      <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+      <a href="cloud.html" aria-current="page" data-i18n="nav.cloud">Poze din cloud</a>
+      <a href="./#formats" data-i18n="nav.formats">Formate</a>
+      <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
     </div>
+    <a class="btn btn-small" href="./#download" data-i18n="nav.download">Descarcă</a>
   </header>
 
   <main id="main">
-    <section class="doc-hero" aria-labelledby="page-title">
+    <section class="band band-sky" aria-labelledby="page-title" data-timeline="exit" data-bar="sky">
+      <div class="band-cloth" aria-hidden="true"><div class="cloth"></div></div>
+      <figure class="print p1 sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/11-duba-la-apus-480.webp"><img src="photos/11-duba-la-apus-640.webp" width="428" height="640" alt="" decoding="async"></picture></figure>
+      <figure class="print p2 sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/07-casa-din-pestera-480.webp"><img src="photos/07-casa-din-pestera-640.webp" width="640" height="422" alt="" loading="lazy" decoding="async"></picture></figure>
       <div class="wrap">
-        <p class="eyebrow" data-i18n="nav.cloud">Poze din cloud</p>
         <h1 id="page-title">
           <span data-tr lang="ro">Pozele sunt în cloud? Așa ajung în Albumist.</span>
           <span data-tr lang="en">Photos in the cloud? This is how they get into Albumist.</span>
@@ -50,54 +52,36 @@
           <span data-tr lang="ro">Albumist lucrează cu poze aflate pe calculator sau în galeria telefonului. Pentru fiecare serviciu, mai jos e drumul cel mai scurt până acolo. Niciunul nu cere un cont nou.</span>
           <span data-tr lang="en">Albumist works with photos on your computer or in your phone’s gallery. For each service, the shortest route there is below. None of them needs a new account.</span>
         </p>
+      </div>
+    </section>
+
+    <section class="guide" id="services">
+      <div class="wrap">
         <p class="callout">
-          <span data-tr lang="ro"><b>Pe telefon, de obicei nu ai nimic de făcut.</b> În <a href="telefon.html">Albumist pe telefon</a>, galeria arată deja pozele din Google Photos (pe Android) și din iCloud (pe iPhone): le alegi și se descarcă singure.</span>
-          <span data-tr lang="en"><b>On a phone there is usually nothing to do.</b> In <a href="telefon.html">Albumist on your phone</a>, the gallery already shows your Google Photos (on Android) and iCloud photos (on iPhone): pick them and they download on their own.</span>
+          <span data-tr lang="ro"><b>Pe telefon, de obicei nu ai nimic de făcut.</b> În <a href="telefon.html">Albumist pe telefon</a>, lista de poze a telefonului arată deja și pozele din Google Photos (pe Android) sau din iCloud (pe iPhone): le alegi și se descarcă singure.</span>
+          <span data-tr lang="en"><b>On a phone there is usually nothing to do.</b> In <a href="telefon.html">Albumist on your phone</a>, the phone’s own photo list already shows your Google Photos (on Android) or iCloud photos (on iPhone): pick them and they download on their own.</span>
         </p>
-        <ul class="source-grid">
-          <li><a class="source-card" href="#google-photos">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 8.5 12 4l7.5 4.5v8L12 21l-7.5-4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 8.5 12 13l7.5-4.5M12 13v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-            <span class="source-name">Google Photos</span>
-            <span class="source-how"><span data-tr lang="ro">arhivă Google Takeout</span><span data-tr lang="en">a Google Takeout archive</span></span>
-          </a></li>
-          <li><a class="source-card" href="#icloud-web">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18.5h10.2a3.8 3.8 0 0 0 .6-7.6 5.6 5.6 0 0 0-10.9 1.2A3.2 3.2 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v5m0 0-2-2m2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="source-name">iCloud</span>
-            <span class="source-how"><span data-tr lang="ro">de pe icloud.com, orice calculator</span><span data-tr lang="en">from icloud.com, any computer</span></span>
-          </a></li>
-          <li><a class="source-card" href="#icloud-windows">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 20h7M12 17v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <span class="source-name"><span data-tr lang="ro">iCloud pentru Windows</span><span data-tr lang="en">iCloud for Windows</span></span>
-            <span class="source-how"><span data-tr lang="ro">folderul de pe PC</span><span data-tr lang="en">the folder on your PC</span></span>
-          </a></li>
-          <li><a class="source-card" href="#mac-photos">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="8.5" r="1.4" fill="currentColor"/></svg>
-            <span class="source-name"><span data-tr lang="ro">Poze pe Mac</span><span data-tr lang="en">Photos on a Mac</span></span>
-            <span class="source-how"><span data-tr lang="ro">aplicația Poze</span><span data-tr lang="en">the Photos app</span></span>
-          </a></li>
-          <li><a class="source-card" href="#onedrive">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5A1.5 1.5 0 0 1 5.5 8h4.5l2 2.5h6.5A1.5 1.5 0 0 1 20 12v6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 15.5a2.5 2.5 0 0 0 4.6 1.2M14.5 14a2.5 2.5 0 0 0-4.6-1.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="source-name"><span data-tr lang="ro">OneDrive și Samsung</span><span data-tr lang="en">OneDrive and Samsung</span></span>
-            <span class="source-how"><span data-tr lang="ro">folderul OneDrive</span><span data-tr lang="en">the OneDrive folder</span></span>
-          </a></li>
-          <li><a class="source-card" href="#whatsapp">
-            <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 18.5 6 15a7.5 7.5 0 1 1 3 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 10.5h5M9.5 13.5h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <span class="source-name">WhatsApp</span>
-            <span class="source-how"><span data-tr lang="ro">cu cablul, de pe telefon</span><span data-tr lang="en">over a cable, from the phone</span></span>
-          </a></li>
+        <ul class="sources">
+          <li><a href="#google-photos"><b>Google Photos</b> <span><span data-tr lang="ro">arhivă Google Takeout</span><span data-tr lang="en">a Google Takeout archive</span></span></a></li>
+          <li><a href="#icloud-web"><b>iCloud</b> <span><span data-tr lang="ro">de pe icloud.com, orice calculator</span><span data-tr lang="en">from icloud.com, any computer</span></span></a></li>
+          <li><a href="#icloud-windows"><b><span data-tr lang="ro">iCloud pentru Windows</span><span data-tr lang="en">iCloud for Windows</span></b> <span><span data-tr lang="ro">folderul de pe PC</span><span data-tr lang="en">the folder on your PC</span></span></a></li>
+          <li><a href="#mac-photos"><b><span data-tr lang="ro">Poze pe Mac</span><span data-tr lang="en">Photos on a Mac</span></b> <span><span data-tr lang="ro">aplicația Poze</span><span data-tr lang="en">the Photos app</span></span></a></li>
+          <li><a href="#onedrive"><b><span data-tr lang="ro">OneDrive și Samsung</span><span data-tr lang="en">OneDrive and Samsung</span></b> <span><span data-tr lang="ro">folderul OneDrive</span><span data-tr lang="en">the OneDrive folder</span></span></a></li>
+          <li><a href="#whatsapp"><b>WhatsApp</b> <span><span data-tr lang="ro">cu cablul, de pe telefon</span><span data-tr lang="en">over a cable, from the phone</span></span></a></li>
         </ul>
         <p class="doc-note">
-          <span data-tr lang="ro">Butonul <b class="ui">Adaugă din cloud</b> vine în Albumist 0.5 pentru calculator. Până atunci, fiecare ghid are și varianta cu folderul, care merge în orice versiune: aduci pozele într-un folder și îl adaugi în album.</span>
-          <span data-tr lang="en">The <b class="ui">Add from cloud</b> button arrives in Albumist 0.5 for the computer. Until then, every guide also has the folder route, which works in any version: bring the photos into a folder and add it to the album.</span>
+          <span data-tr lang="ro">Butonul <b class="ui">Adaugă din cloud</b> e în Albumist pentru calculator, de la versiunea 0.5. Fiecare ghid are și varianta cu folderul, care merge în orice versiune: aduci pozele într-un folder și îl adaugi în album.</span>
+          <span data-tr lang="en">The <b class="ui">Add from cloud</b> button is in Albumist for the computer, from version 0.5. Every guide also has the folder route, which works in any version: bring the photos into a folder and add it to the album.</span>
         </p>
       </div>
     </section>
 
-    <section class="guide" id="google-photos" aria-labelledby="gp-title">
+    <section class="guide" id="google-photos" aria-labelledby="gp-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/05-ponton-cu-mama-480.webp"><img src="photos/05-ponton-cu-mama-640.webp" width="640" height="428" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="gp-title">Google Photos</h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Google Photos nu are un folder pe calculator. Pozele se iau cu Google Takeout, serviciul Google de export: primești originalele și, lângă fiecare, un fișier cu data la care a fost făcută.</span>
             <span data-tr lang="en">Google Photos has no folder on your computer. You get the photos with Google Takeout, Google’s export service: you receive the originals and, next to each one, a file with the date it was taken.</span>
           </p>
@@ -107,23 +91,24 @@
           <li>Apasă <b class="ui">Toate albumele foto incluse</b> și lasă bifate doar albumele sau anii pe care îi vrei (anii apar ca <q>Photos from 2024</q>). Apoi <b class="ui">Pasul următor</b>.</li>
           <li>Alege <b class="ui">Exportă o dată</b>, tipul <b class="ui">.zip</b> și o mărime de 2 GB sau mai mare, apoi <b class="ui">Creează exportul</b>. Google îți trimite un e-mail când e gata: de la câteva minute la o zi.</li>
           <li>Descarcă toate părțile (<span class="addr">takeout-…-001.zip</span>, <span class="addr">-002.zip</span> și așa mai departe) în cel mult 7 zile, cât sunt disponibile.</li>
-          <li>În Albumist 0.5: <b class="ui">Adaugă din cloud</b> › <b class="ui">Google Takeout (arhive zip)</b> și alegi toate părțile odată. În versiunile mai vechi: dezarhivează toate părțile în același folder și adaugă folderul în album. Datele pozelor vin din fișierele JSON de lângă ele, chiar dacă o poză și fișierul ei au ajuns în părți diferite.</li>
+          <li>În Albumist 0.5 sau mai nou: <b class="ui">Adaugă din cloud</b> › <b class="ui">Google Takeout (arhive zip)</b> și alegi toate părțile odată. În versiunile mai vechi: dezarhivează toate părțile în același folder și adaugă folderul în album. Datele pozelor vin din fișierele JSON de lângă ele, chiar dacă o poză și fișierul ei au ajuns în părți diferite.</li>
         </ol>
         <ol class="tsteps" data-tr lang="en">
           <li>Open <a href="https://takeout.google.com/">takeout.google.com</a>, click <b class="ui">Deselect all</b>, then tick only <b class="ui">Google Photos</b>.</li>
           <li>Click <b class="ui">All photo albums included</b> and keep only the albums or years you want ticked (years show up as <q>Photos from 2024</q>). Then <b class="ui">Next step</b>.</li>
           <li>Choose <b class="ui">Export once</b>, type <b class="ui">.zip</b> and a size of 2 GB or more, then <b class="ui">Create export</b>. Google emails you when it is ready: anywhere from a few minutes to a day.</li>
           <li>Download every part (<span class="addr">takeout-…-001.zip</span>, <span class="addr">-002.zip</span> and so on) within 7 days, while they are available.</li>
-          <li>In Albumist 0.5: <b class="ui">Add from cloud</b> › <b class="ui">Google Takeout (zip archives)</b> and pick all the parts at once. In older versions: unzip every part into the same folder and add that folder to the album. Dates come from the JSON files next to the photos, even when a photo and its file ended up in different parts.</li>
+          <li>In Albumist 0.5 or later: <b class="ui">Add from cloud</b> › <b class="ui">Google Takeout (zip archives)</b> and pick all the parts at once. In older versions: unzip every part into the same folder and add that folder to the album. Dates come from the JSON files next to the photos, even when a photo and its file ended up in different parts.</li>
         </ol>
       </div>
     </section>
 
-    <section class="guide" id="icloud-web" aria-labelledby="icw-title">
+    <section class="guide" id="icloud-web" aria-labelledby="icw-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/18-bicicleta-in-flori-480.webp"><img src="photos/18-bicicleta-in-flori-640.webp" width="640" height="474" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="icw-title"><span data-tr lang="ro">iCloud, de pe icloud.com</span><span data-tr lang="en">iCloud, from icloud.com</span></h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Merge pe orice calculator, fără nimic instalat. Iei câte cel mult 1.000 de poze o dată.</span>
             <span data-tr lang="en">Works on any computer, with nothing to install. You take at most 1,000 photos at a time.</span>
           </p>
@@ -132,22 +117,23 @@
           <li>Deschide <a href="https://www.icloud.com/photos/">icloud.com/photos</a> și intră cu contul tău Apple.</li>
           <li>Selectează pozele: dai click pe prima, apoi Shift + click pe ultima. Cel mult 1.000 o dată.</li>
           <li>Ține apăsat butonul de descărcare (norul cu săgeată) și alege <b class="ui">Cele mai compatibile</b> (<i lang="en">Most Compatible</i>, JPEG, merge peste tot) sau <b class="ui">Originale nemodificate</b> (<i lang="en">Unmodified Originals</i>). Primești o arhivă .zip.</li>
-          <li>În Albumist 0.5: <b class="ui">Adaugă din cloud</b> › <b class="ui">iCloud.com (zip)</b>. În versiunile mai vechi: dezarhivează și adaugă folderul. Pentru mai mult de 1.000 de poze, repetă cu următoarele: Albumist le pune pe toate în același album.</li>
+          <li>În Albumist 0.5 sau mai nou: <b class="ui">Adaugă din cloud</b> › <b class="ui">iCloud.com (zip)</b>. În versiunile mai vechi: dezarhivează și adaugă folderul. Pentru mai mult de 1.000 de poze, repetă cu următoarele: Albumist le pune pe toate în același album.</li>
         </ol>
         <ol class="tsteps" data-tr lang="en">
           <li>Open <a href="https://www.icloud.com/photos/">icloud.com/photos</a> and sign in with your Apple Account.</li>
           <li>Select the photos: click the first one, then Shift-click the last. At most 1,000 at a time.</li>
           <li>Click and hold the download button (the cloud with an arrow) and choose <b class="ui">Most Compatible</b> (JPEG, works everywhere) or <b class="ui">Unmodified Originals</b>. You get a .zip archive.</li>
-          <li>In Albumist 0.5: <b class="ui">Add from cloud</b> › <b class="ui">iCloud.com (zip)</b>. In older versions: unzip it and add the folder. For more than 1,000 photos, repeat with the next ones: Albumist puts them all in the same album.</li>
+          <li>In Albumist 0.5 or later: <b class="ui">Add from cloud</b> › <b class="ui">iCloud.com (zip)</b>. In older versions: unzip it and add the folder. For more than 1,000 photos, repeat with the next ones: Albumist puts them all in the same album.</li>
         </ol>
       </div>
     </section>
 
-    <section class="guide" id="icloud-windows" aria-labelledby="icwin-title">
+    <section class="guide" id="icloud-windows" aria-labelledby="icwin-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/16-cos-de-picnic-480.webp"><img src="photos/16-cos-de-picnic-640.webp" width="640" height="640" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="icwin-title"><span data-tr lang="ro">iCloud pentru Windows</span><span data-tr lang="en">iCloud for Windows</span></h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Cu aplicația Apple pentru Windows, pozele din iCloud apar într-un folder pe PC. La început sunt doar în cloud; le descarci o dată și rămân acolo.</span>
             <span data-tr lang="en">With Apple’s app for Windows, your iCloud photos appear in a folder on the PC. At first they are only in the cloud; download them once and they stay there.</span>
           </p>
@@ -156,22 +142,23 @@
           <li>Instalează <b class="ui">iCloud</b> din Microsoft Store, intră cu contul Apple și bifează <b class="ui">Poze</b> (<i lang="en">Photos</i>).</li>
           <li>În File Explorer apare <b class="ui">iCloud Photos</b>, în Imagini (<i lang="en">Pictures</i>).</li>
           <li>Click dreapta pe folder › <b class="ui">Păstrează întotdeauna pe acest dispozitiv</b> (<i lang="en">Always keep on this device</i>) și aștepți să se descarce.</li>
-          <li>În Albumist 0.5, folderul apare singur la <b class="ui">Găsite pe acest calculator</b>, iar Albumist îți spune câte poze sunt încă doar în cloud înainte să descarce ceva. În versiunile mai vechi: adaugă folderul după ce s-a terminat descărcarea.</li>
+          <li>În Albumist 0.5 sau mai nou, folderul apare singur la <b class="ui">Găsite pe acest calculator</b>, iar Albumist îți spune câte poze sunt încă doar în cloud înainte să descarce ceva. În versiunile mai vechi: adaugă folderul după ce s-a terminat descărcarea.</li>
         </ol>
         <ol class="tsteps" data-tr lang="en">
           <li>Install <b class="ui">iCloud</b> from the Microsoft Store, sign in with your Apple Account and tick <b class="ui">Photos</b>.</li>
           <li><b class="ui">iCloud Photos</b> appears in File Explorer, under Pictures.</li>
           <li>Right-click the folder › <b class="ui">Always keep on this device</b> and wait for the download.</li>
-          <li>In Albumist 0.5, the folder shows up on its own under <b class="ui">Found on this computer</b>, and Albumist tells you how many photos are still only in the cloud before it downloads anything. In older versions: add the folder once the download has finished.</li>
+          <li>In Albumist 0.5 or later, the folder shows up on its own under <b class="ui">Found on this computer</b>, and Albumist tells you how many photos are still only in the cloud before it downloads anything. In older versions: add the folder once the download has finished.</li>
         </ol>
       </div>
     </section>
 
-    <section class="guide" id="mac-photos" aria-labelledby="mac-title">
+    <section class="guide" id="mac-photos" aria-labelledby="mac-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/12-tort-cu-lumanari-480.webp"><img src="photos/12-tort-cu-lumanari-640.webp" width="640" height="388" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="mac-title"><span data-tr lang="ro">Aplicația Poze pe Mac</span><span data-tr lang="en">The Photos app on a Mac</span></h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Pozele din aplicația Poze (și cele din iCloud, pe un Mac conectat) se exportă într-un folder obișnuit.</span>
             <span data-tr lang="en">Photos in the Photos app (and your iCloud photos, on a signed-in Mac) export to an ordinary folder.</span>
           </p>
@@ -187,17 +174,18 @@
           <li>Add the folder to Albumist.</li>
         </ol>
         <p class="doc-note">
-          <span data-tr lang="ro">În Albumist 0.5 pe Mac e mai scurt: <b class="ui">Adaugă din cloud</b> › <b class="ui">Poze de pe Mac</b>, alegi un album sau un an, iar Albumist exportă originalele într-un folder separat, <span class="addr">Imagini/Albumist Imports</span>. Prima dată, macOS te întreabă dacă Albumist poate accesa pozele.</span>
-          <span data-tr lang="en">In Albumist 0.5 on a Mac it is shorter: <b class="ui">Add from cloud</b> › <b class="ui">Photos on this Mac</b>, pick an album or a year, and Albumist exports the originals to a separate folder, <span class="addr">Pictures/Albumist Imports</span>. The first time, macOS asks whether Albumist may access your photos.</span>
+          <span data-tr lang="ro">În Albumist 0.5 sau mai nou pe Mac e mai scurt: <b class="ui">Adaugă din cloud</b> › <b class="ui">Poze de pe Mac</b>, alegi un album sau un an, iar Albumist exportă originalele într-un folder separat, <span class="addr">Imagini/Albumist Imports</span>. Prima dată, macOS te întreabă dacă Albumist poate accesa pozele.</span>
+          <span data-tr lang="en">In Albumist 0.5 or later on a Mac it is shorter: <b class="ui">Add from cloud</b> › <b class="ui">Photos on this Mac</b>, pick an album or a year, and Albumist exports the originals to a separate folder, <span class="addr">Pictures/Albumist Imports</span>. The first time, macOS asks whether Albumist may access your photos.</span>
         </p>
       </div>
     </section>
 
-    <section class="guide" id="onedrive" aria-labelledby="od-title">
+    <section class="guide" id="onedrive" aria-labelledby="od-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/10-drum-prafuit-480.webp"><img src="photos/10-drum-prafuit-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="od-title"><span data-tr lang="ro">OneDrive și Galeria Samsung</span><span data-tr lang="en">OneDrive and Samsung Gallery</span></h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">Pe telefoanele Samsung, Galeria s-a sincronizat ani la rând cu OneDrive. Sincronizarea s-a oprit la 30 septembrie 2026, dar pozele copiate până atunci sunt încă în OneDrive.</span>
             <span data-tr lang="en">On Samsung phones, the Gallery synced with OneDrive for years. That sync stopped on 30 September 2026, but the photos copied until then are still in OneDrive.</span>
           </p>
@@ -205,12 +193,12 @@
         <ol class="tsteps" data-tr lang="ro">
           <li>Pe calculator, deschide OneDrive (pe Windows e deja instalat; pe Mac îl iei din App Store) și intră cu contul Microsoft.</li>
           <li>Pozele sunt în folderul OneDrive, la <span class="addr">Imagini/Camera Roll</span> sau <span class="addr">Imagini/Samsung Gallery</span> (<i lang="en">Pictures</i>).</li>
-          <li>În Albumist 0.5, folderul apare singur la <b class="ui">Găsite pe acest calculator</b>. Albumist nu descarcă nimic fără să te întrebe: îți spune câte poze sunt doar în cloud și cât ocupă. În versiunile mai vechi: click dreapta pe folder › <b class="ui">Păstrează întotdeauna pe acest dispozitiv</b>, aștepți descărcarea, apoi adaugi folderul.</li>
+          <li>În Albumist 0.5 sau mai nou, folderul apare singur la <b class="ui">Găsite pe acest calculator</b>. Albumist nu descarcă nimic fără să te întrebe: îți spune câte poze sunt doar în cloud și cât ocupă. În versiunile mai vechi: click dreapta pe folder › <b class="ui">Păstrează întotdeauna pe acest dispozitiv</b>, aștepți descărcarea, apoi adaugi folderul.</li>
         </ol>
         <ol class="tsteps" data-tr lang="en">
           <li>On your computer, open OneDrive (already installed on Windows; on a Mac, get it from the App Store) and sign in with your Microsoft account.</li>
           <li>The photos are in your OneDrive folder, under <span class="addr">Pictures/Camera Roll</span> or <span class="addr">Pictures/Samsung Gallery</span>.</li>
-          <li>In Albumist 0.5, the folder shows up on its own under <b class="ui">Found on this computer</b>. Albumist downloads nothing without asking: it tells you how many photos are only in the cloud and how much space they take. In older versions: right-click the folder › <b class="ui">Always keep on this device</b>, wait for the download, then add the folder.</li>
+          <li>In Albumist 0.5 or later, the folder shows up on its own under <b class="ui">Found on this computer</b>. Albumist downloads nothing without asking: it tells you how many photos are only in the cloud and how much space they take. In older versions: right-click the folder › <b class="ui">Always keep on this device</b>, wait for the download, then add the folder.</li>
         </ol>
         <p class="doc-note">
           <span data-tr lang="ro">Pozele noi de pe un telefon Samsung ajung acum în cloud prin aplicația OneDrive (copierea de rezervă a camerei) sau prin Google Photos. Pe telefoanele Xiaomi, galeria nu se mai sincronizează cu Xiaomi Cloud din 2023: pozele sunt de obicei în Google Photos, deci urmează <a href="#google-photos">ghidul Google Photos</a>.</span>
@@ -219,16 +207,17 @@
       </div>
     </section>
 
-    <section class="guide" id="whatsapp" aria-labelledby="wa-title">
+    <section class="guide" id="whatsapp" aria-labelledby="wa-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/17-masa-cu-prieteni-480.webp"><img src="photos/17-masa-cu-prieteni-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="wa-title">WhatsApp</h2>
-          <p class="section-sub">
+          <p>
             <span data-tr lang="ro">WhatsApp șterge data din fișierul pozei, dar o lasă în nume (<span class="addr">IMG-20240812-WA0001.jpg</span>), iar Albumist o citește de acolo.</span>
             <span data-tr lang="en">WhatsApp strips the date from the photo file but keeps it in the name (<span class="addr">IMG-20240812-WA0001.jpg</span>), and Albumist reads it from there.</span>
           </p>
         </div>
-        <h3 class="variant-plain"><span data-tr lang="ro">De pe Android, pe calculator</span><span data-tr lang="en">From Android to a computer</span></h3>
+        <h3><span data-tr lang="ro">De pe Android, pe calculator</span><span data-tr lang="en">From Android to a computer</span></h3>
         <ol class="tsteps" data-tr lang="ro">
           <li>Conectează telefonul la calculator cu cablul USB și, pe telefon, alege <b class="ui">Transfer de fișiere</b> (<i lang="en">File transfer</i>).</li>
           <li>Pe calculator, deschide telefonul și mergi la <span class="addr">Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images</span>. Copiază folderul pe calculator. Pe Mac e nevoie de o aplicație de transfer pentru Android; mai simplu e să folosești Albumist pe telefon.</li>
@@ -239,7 +228,7 @@
           <li>On the computer, open the phone and go to <span class="addr">Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images</span>. Copy the folder to the computer. A Mac needs an Android file-transfer app for this; it is simpler to use Albumist on the phone.</li>
           <li>Add the copied folder to the album.</li>
         </ol>
-        <h3 class="variant-plain"><span data-tr lang="ro">Alte drumuri</span><span data-tr lang="en">Other routes</span></h3>
+        <h3><span data-tr lang="ro">Alte drumuri</span><span data-tr lang="en">Other routes</span></h3>
         <ul class="tlist" data-tr lang="ro">
           <li><b>Albumist pe telefon (Android):</b> alegi pozele din galerie, din albumul WhatsApp Images, sau le trimiți din WhatsApp cu Partajează › Albumist.</li>
           <li><b>iPhone:</b> cu <b class="ui">Salvează în Poze</b> pornit în setările WhatsApp, pozele ajung în aplicația Poze și apoi în iCloud: le iei ca pe oricare altele.</li>
@@ -253,18 +242,19 @@
       </div>
     </section>
 
-    <section class="guide" id="other" aria-labelledby="other-title">
+    <section class="guide" id="other" aria-labelledby="other-title" data-timeline="cover">
       <div class="wrap">
+        <figure class="print guide-print sd" aria-hidden="true"><picture><source media="(max-width: 800px)" srcset="photos/29-doi-la-apus-480.webp"><img src="photos/29-doi-la-apus-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
         <div class="guide-head">
           <h2 id="other-title"><span data-tr lang="ro">Alte servicii</span><span data-tr lang="en">Other services</span></h2>
         </div>
         <ul class="tlist" data-tr lang="ro">
-          <li><b>Dropbox și Google Drive:</b> aplicațiile lor pentru calculator țin pozele într-un folder (la Dropbox, <span class="addr">Camera Uploads</span>). Albumist 0.5 îl găsește singur; în versiunile mai vechi îl adaugi tu, după ce pozele sunt descărcate pe calculator.</li>
-          <li><b>Facebook, Huawei sau un zip primit de la cineva:</b> dezarhivezi și adaugi folderul. În Albumist 0.5: <b class="ui">Adaugă din cloud</b> › <b class="ui">Altă arhivă zip</b>.</li>
+          <li><b>Dropbox și Google Drive:</b> aplicațiile lor pentru calculator țin pozele într-un folder (la Dropbox, <span class="addr">Camera Uploads</span>). Albumist 0.5 sau mai nou îl găsește singur; în versiunile mai vechi îl adaugi tu, după ce pozele sunt descărcate pe calculator.</li>
+          <li><b>Facebook, Huawei sau un zip primit de la cineva:</b> dezarhivezi și adaugi folderul. În Albumist 0.5 sau mai nou: <b class="ui">Adaugă din cloud</b> › <b class="ui">Altă arhivă zip</b>.</li>
         </ul>
         <ul class="tlist" data-tr lang="en">
-          <li><b>Dropbox and Google Drive:</b> their desktop apps keep your photos in a folder (for Dropbox, <span class="addr">Camera Uploads</span>). Albumist 0.5 finds it on its own; in older versions you add it yourself, once the photos are downloaded to the computer.</li>
-          <li><b>Facebook, Huawei or a zip someone sent you:</b> unzip it and add the folder. In Albumist 0.5: <b class="ui">Add from cloud</b> › <b class="ui">Another zip archive</b>.</li>
+          <li><b>Dropbox and Google Drive:</b> their desktop apps keep your photos in a folder (for Dropbox, <span class="addr">Camera Uploads</span>). Albumist 0.5 or later finds it on its own; in older versions you add it yourself, once the photos are downloaded to the computer.</li>
+          <li><b>Facebook, Huawei or a zip someone sent you:</b> unzip it and add the folder. In Albumist 0.5 or later: <b class="ui">Add from cloud</b> › <b class="ui">Another zip archive</b>.</li>
         </ul>
         <p class="callout">
           <span data-tr lang="ro">Albumist nu modifică, nu mută și nu șterge pozele pe care le citește, iar ce aduce din arhive pune într-un folder separat. Detalii în <a href="privacy.html">politica de confidențialitate</a>.</span>
@@ -272,21 +262,19 @@
         </p>
       </div>
     </section>
+  
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p class="footer-brand">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span>© 2026 Albumist</span>
-      </p>
+  <footer class="site-footer" data-bar="plum">
+    <div class="wrap">
       <nav class="footer-nav" aria-label="Linkuri de subsol" data-i18n-attr="aria-label:footer.navLabel">
-        <a href="./#download" data-i18n="footer.download">Descarcă</a>
-        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
-        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+        <a href="telefon.html" data-i18n="footer.phone">Ghidul pentru telefon</a>
+        <a href="cloud.html" aria-current="page" data-i18n="nav.cloud">Poze din cloud</a>
         <a href="privacy.html" data-i18n="nav.privacy">Confidențialitate</a>
+        <a href="https://github.com/negrutlaurentiu/albumist" data-i18n="footer.code">Codul sursă</a>
+        <a href="./#photos" data-i18n="footer.photos">Cine a făcut pozele</a>
       </nav>
-      <p class="footer-note" data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</p>
+      <p class="footer-note"><span>© 2026 Albumist.</span> <span data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</span></p>
     </div>
   </footer>
 </body>

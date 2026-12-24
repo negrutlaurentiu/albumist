@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFC93C">
   <title>Albumist: politica de confidențialitate</title>
   <meta name="description" content="Albumist lucrează doar pe dispozitivul tău: nu are server, nu colectează date și nu trimite poze nicăieri." data-i18n-attr="content:meta.description.privacy">
-  <link rel="alternate" hreflang="ro" href="https://negrutlaurentiu.github.io/albumist/privacy.html?lang=ro">
-  <link rel="alternate" hreflang="en" href="https://negrutlaurentiu.github.io/albumist/privacy.html?lang=en">
   <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="preload" href="fonts/sansita-black-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/radio-canada-big.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
   <script src="site.js"></script>
@@ -22,23 +21,24 @@
   <a class="skip-link" href="#main" data-i18n="nav.skip">Sari la conținut</a>
 
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span class="brand-name">Albumist</span>
-      </a>
-      <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
-        <a href="./#download" data-i18n="nav.download">Descarcă</a>
-        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
-        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
-        <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
-      </nav>
-      <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
-        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
-        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
-      </div>
+    <a class="brand" href="./">
+      <img src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="36" height="36" alt="">
+      <span>Albumist</span>
+    </a>
+    <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
+      <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+      <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+      <a href="./#formats" data-i18n="nav.formats">Formate</a>
+      <a href="./#faq" data-i18n="nav.faq">Întrebări</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
     </div>
+    <a class="btn btn-small" href="./#download" data-i18n="nav.download">Descarcă</a>
   </header>
+
+  <div class="band band-egg" aria-hidden="true" data-bar="egg"><div class="band-cloth"><div class="cloth"></div></div></div>
 
   <!-- The policy is written out in full in both languages (no JavaScript needed to read it): Google's OAuth review
        and Google Play read this page. Keep the two versions saying the same thing, and update the date when either
@@ -181,19 +181,16 @@
     </article>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p class="footer-brand">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span>© 2026 Albumist</span>
-      </p>
+  <footer class="site-footer" data-bar="plum">
+    <div class="wrap">
       <nav class="footer-nav" aria-label="Linkuri de subsol" data-i18n-attr="aria-label:footer.navLabel">
-        <a href="./#download" data-i18n="footer.download">Descarcă</a>
-        <a href="telefon.html" data-i18n="nav.phone">Pe telefon</a>
+        <a href="telefon.html" data-i18n="footer.phone">Ghidul pentru telefon</a>
         <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
         <a href="privacy.html" aria-current="page" data-i18n="nav.privacy">Confidențialitate</a>
+        <a href="https://github.com/negrutlaurentiu/albumist" data-i18n="footer.code">Codul sursă</a>
+        <a href="./#photos" data-i18n="footer.photos">Cine a făcut pozele</a>
       </nav>
-      <p class="footer-note" data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</p>
+      <p class="footer-note"><span>© 2026 Albumist.</span> <span data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</span></p>
     </div>
   </footer>
 </body>

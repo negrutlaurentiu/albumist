@@ -4,395 +4,345 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
-  <title>Albumist</title>
-  <meta name="description" content="" data-i18n-attr="content:meta.description">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFC93C">
+  <title>Albumist: scoate pozele din telefon și pune-le într-un album</title>
+  <meta name="description" content="Albumist pune pozele din telefon sau din calculator în ordinea zilelor, pe paginile unui album: de printat, pentru tabletă sau ramă foto, ori ca film MP4. Pentru Android, iPhone, Mac și Windows. Gratuit și fără cont." data-i18n-attr="content:meta.description">
   <link rel="icon" href="assets/icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/icon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/icon-128.png">
+  <link rel="preload" href="fonts/sansita-black-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/radio-canada-big.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <!-- Loaded synchronously on purpose: it picks the language before the first paint. -->
   <script src="site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main" data-i18n="nav.skip"></a>
-  <noscript><p class="noscript">Albumist: activează JavaScript ca să vezi pagina. / Please enable JavaScript to view this page.</p></noscript>
+  <a class="skip-link" href="#main" data-i18n="nav.skip">Sari la conținut</a>
 
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span class="brand-name">Albumist</span>
-      </a>
-      <nav class="site-nav" data-i18n-attr="aria-label:nav.label">
-        <a href="#how" data-i18n="nav.how"></a>
-        <a href="#formats" data-i18n="nav.formats"></a>
-        <a href="#features" data-i18n="nav.features"></a>
-        <a href="#phone" data-i18n="nav.phone"></a>
-        <a href="#faq" data-i18n="nav.faq"></a>
-      </nav>
-      <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
-        <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
-        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
-      </div>
+    <a class="brand" href="#top">
+      <img src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="36" height="36" alt="">
+      <span>Albumist</span>
+    </a>
+    <nav class="site-nav" aria-label="Secțiuni" data-i18n-attr="aria-label:nav.label">
+      <a href="#gallery" data-i18n="nav.gallery">Alegi pozele</a>
+      <a href="#dates" data-i18n="nav.dates">Data lor</a>
+      <a href="#formats" data-i18n="nav.formats">Formate</a>
+      <a href="#faq" data-i18n="nav.faq">Întrebări</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Limba site-ului" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="true" title="Română">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
     </div>
+    <a class="btn btn-small" href="#download" data-i18n="nav.download">Descarcă</a>
   </header>
 
   <main id="main">
-    <!-- Hero: the promise, the download, and the app doing the one thing it is for. -->
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="wrap hero-head">
-        <h1 id="hero-title" data-i18n="hero.title"></h1>
-        <div class="hero-side" id="download">
-          <p class="lead" id="hero-lead" data-i18n="hero.sub"></p>
-          <!-- site.js picks the buttons for the device: the desktop downloads on a computer, the phone app on a phone. -->
-          <div class="downloads" id="dl-buttons">
-            <a class="btn btn-primary" data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-0.6.0-mac.dmg">
-              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="hero.dlMac"></span>
-            </a>
-            <a class="btn btn-secondary" data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe">
-              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3v9.5m0 0-4-4m4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="hero.dlWin"></span>
-            </a>
-            <a class="btn btn-primary" data-role="open-app" href="app/" hidden>
-              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5" y="2" width="10" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <span data-i18n="hero.openApp"></span>
-            </a>
-            <a class="btn btn-secondary" data-role="install-guide" href="telefon.html" hidden>
-              <span data-i18n="hero.guideAndroid"></span>
-            </a>
-          </div>
-          <p class="fineprint" id="dl-fineprint" data-i18n="hero.version"></p>
-          <p class="notice" id="dl-missing" role="status" hidden></p>
-          <nav class="platforms" data-i18n-attr="aria-label:platforms.label">
-            <span class="platforms-label" data-i18n="platforms.label"></span>
-            <ul class="platforms-list">
-              <li><a data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-0.6.0-mac.dmg">macOS</a></li>
-              <li><a data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe">Windows</a></li>
-              <li><a data-os="android" href="telefon.html#apk"><span data-i18n="platforms.apk"></span></a></li>
-              <li><a href="app/" data-i18n="platforms.phone"></a></li>
-            </ul>
-          </nav>
-        </div>
+    <!-- The table. Three planes share one grid cell: the cloth with the prints lying on it, the words, and the prints
+         nearest to the eye with the album. The words scroll normally; the planes around them stay and move. Ten prints
+         fly into the ten pockets of the spread (FORMATS[0] in site.js, placed in styles.css). -->
+    <section class="table" id="top" data-timeline="contain" data-bar="egg">
+      <div class="plane cloth-plane" aria-hidden="true">
+        <div class="cloth sd"></div>
+        <div class="light sd"></div>
+        <figure class="print far f1 sd"><picture><source media="(max-width: 800px)" srcset="photos/11-duba-la-apus-480.webp"><img src="photos/11-duba-la-apus-640.webp" width="428" height="640" alt="" decoding="async"></picture></figure>
+        <figure class="print far f2 sd"><picture><source media="(max-width: 800px)" srcset="photos/15-stea-de-brad-480.webp"><img src="photos/15-stea-de-brad-640.webp" width="481" height="640" alt="" decoding="async"></picture></figure>
+        <figure class="print far f3 sd"><picture><source media="(max-width: 800px)" srcset="photos/09-placinta-cu-mere-480.webp"><img src="photos/09-placinta-cu-mere-640.webp" width="550" height="640" alt="" decoding="async"></picture></figure>
+        <figure class="print far f4 sd"><picture><source media="(max-width: 800px)" srcset="photos/28-dans-pe-iarba-480.webp"><img src="photos/28-dans-pe-iarba-640.webp" width="640" height="425" alt="" decoding="async"></picture></figure>
       </div>
 
-      <div class="wrap hero-visual">
-        <div class="mock" role="img" data-i18n-attr="aria-label:mock.label">
-          <div class="mock-bar" aria-hidden="true">
-            <div class="mock-title">
-              <span class="mock-album" data-i18n="mock.album"></span>
-              <span class="mock-chip" id="mock-chip"></span>
-            </div>
-            <div class="mock-tools">
-              <span class="mock-icon"><svg viewBox="0 0 20 20" focusable="false"><path d="M7.5 6 4 9.5 7.5 13M4.5 9.5h7a4 4 0 0 1 0 8H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mock-icon"><svg viewBox="0 0 20 20" focusable="false"><path d="M12.5 6 16 9.5 12.5 13M15.5 9.5h-7a4 4 0 0 0 0 8H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mock-ghost" data-i18n="mock.video"></span>
-              <span class="mock-export" data-i18n="mock.export"></span>
-            </div>
-          </div>
-          <div class="mock-body" aria-hidden="true">
-            <div class="mock-desk">
-              <div class="spread">
-                <div class="page page-left" id="page-left"></div>
-                <div class="page page-right" id="page-right"></div>
-              </div>
-              <div class="page-nums"><span>2</span><span>3</span></div>
-            </div>
-            <div class="drawer">
-              <p class="drawer-head" data-i18n="mock.drawer"></p>
-              <div class="drawer-filter">
-                <span class="pill is-on" data-i18n="mock.unplaced"></span>
-                <span class="pill" data-i18n="mock.all"></span>
-              </div>
-              <p class="drawer-month" id="mock-month"></p>
-              <div class="drawer-grid" id="drawer-grid"></div>
+      <div class="words">
+        <h1 data-i18n="hero.title">Scoate pozele din telefon.</h1>
+        <p class="lead" data-i18n="hero.lead">Albumist le pune în ordine pe pagini de album, gata de printat. E gratuit, nu cere cont, iar pozele rămân la tine.</p>
+        <!-- site.js names the visitor's own system here and points the button at its download. -->
+        <p class="cta">
+          <a class="btn" id="dl-main" href="#download" data-i18n="hero.dlAny">Descarcă Albumist</a>
+          <a class="more" id="dl-guide" href="telefon.html" data-i18n="hero.guideAndroid" hidden>Cum îl instalezi</a>
+          <a class="more" id="dl-others" href="#download" data-i18n="hero.othersAndroid" hidden>Mac, Windows, iPhone</a>
+        </p>
+        <p class="fine" id="dl-fine" data-i18n="hero.fineAny">Pentru Android, iPhone, Mac și Windows.</p>
+      </div>
+
+      <div class="plane album-plane">
+        <div class="caption sd">
+          <h2 data-i18n="album.title">Pune-le într-&#8288;un album.</h2>
+          <p data-i18n="album.text">Fiecare își găsește locul, în ordinea zilelor. Cele verticale merg în buzunare verticale, cele orizontale în buzunare orizontale. Apoi muți, rotești sau scoți ce vrei.</p>
+        </div>
+        <div class="stage">
+        <div class="pan sd" aria-hidden="true">
+          <div class="book sd">
+            <div class="half right-half"><div class="sheet"><i class="pk a"></i><i class="pk b"></i><i class="pk c"></i><i class="pk d"></i><i class="pk e"></i></div></div>
+            <div class="leaf sd">
+              <div class="half left-half sd"><div class="sheet"><i class="pk a"></i><i class="pk b"></i><i class="pk c"></i><i class="pk d"></i><i class="pk e"></i></div></div>
+              <div class="cover sd"><span class="plate" data-i18n="album.cover">Anul nostru</span></div>
             </div>
           </div>
+          <div class="slots">
+            <figure class="print s1 sd"><picture><source media="(max-width: 800px)" srcset="photos/24-sub-magnolie-480.webp"><img src="photos/24-sub-magnolie-640.webp" width="427" height="640" alt="" fetchpriority="high" decoding="async"></picture></figure>
+            <figure class="print s2 sd"><picture><source media="(max-width: 800px)" srcset="photos/20-catelul-roscat-480.webp"><img src="photos/20-catelul-roscat-640.webp" width="640" height="427" alt="" fetchpriority="high" decoding="async"></picture></figure>
+            <figure class="print s3 sd"><picture><source media="(max-width: 800px)" srcset="photos/23-in-carca-480.webp"><img src="photos/23-in-carca-640.webp" width="640" height="427" alt="" fetchpriority="high" decoding="async"></picture></figure>
+            <figure class="print s4 sd"><picture><source media="(max-width: 800px)" srcset="photos/03-pasi-pe-plaja-480.webp"><img src="photos/03-pasi-pe-plaja-640.webp" width="419" height="640" alt="" fetchpriority="high" decoding="async"></picture></figure>
+            <figure class="print s5 sd"><picture><source media="(max-width: 800px)" srcset="photos/04-pepene-pe-prosop-480.webp"><img src="photos/04-pepene-pe-prosop-640.webp" width="640" height="427" alt="" decoding="async"></picture></figure>
+            <figure class="print s6 sd"><picture><source media="(max-width: 800px)" srcset="photos/08-rosii-din-gradina-480.webp"><img src="photos/08-rosii-din-gradina-640.webp" width="640" height="427" alt="" fetchpriority="low" decoding="async"></picture></figure>
+            <figure class="print s7 sd"><picture><source media="(max-width: 800px)" srcset="photos/21-la-carusel-480.webp"><img src="photos/21-la-carusel-640.webp" width="427" height="640" alt="" fetchpriority="low" decoding="async"></picture></figure>
+            <figure class="print s8 sd"><picture><source media="(max-width: 800px)" srcset="photos/26-cinci-in-frunze-480.webp"><img src="photos/26-cinci-in-frunze-640.webp" width="640" height="426" alt="" fetchpriority="low" decoding="async"></picture></figure>
+            <figure class="print s9 sd"><picture><source media="(max-width: 800px)" srcset="photos/14-cadouri-sub-brad-480.webp"><img src="photos/14-cadouri-sub-brad-640.webp" width="513" height="640" alt="" fetchpriority="low" decoding="async"></picture></figure>
+            <figure class="print s10 sd"><picture><source media="(max-width: 800px)" srcset="photos/25-doi-in-zapada-480.webp"><img src="photos/25-doi-in-zapada-640.webp" width="640" height="371" alt="" fetchpriority="low" decoding="async"></picture></figure>
+          </div>
+          <div class="gloss"><i class="sd"></i></div>
+        </div>
+        </div>
+        <div class="near-prints" aria-hidden="true">
+          <figure class="print near n1 sd"><picture><source media="(max-width: 800px)" srcset="photos/22-copil-in-padure-640.webp"><img src="photos/22-copil-in-padure-960.webp" width="960" height="641" alt="" fetchpriority="low" decoding="async"></picture></figure>
+          <figure class="print near n2 sd"><picture><source media="(max-width: 800px)" srcset="photos/13-tort-de-ciocolata-640.webp"><img src="photos/13-tort-de-ciocolata-960.webp" width="640" height="960" alt="" fetchpriority="low" decoding="async"></picture></figure>
+          <figure class="print near n3 sd"><picture><source media="(max-width: 800px)" srcset="photos/19-tricicleta-rosie-640.webp"><img src="photos/19-tricicleta-rosie-960.webp" width="960" height="641" alt="" fetchpriority="low" decoding="async"></picture></figure>
         </div>
       </div>
     </section>
 
-    <!-- How it works: a real sequence, so it is numbered. -->
-    <section class="section how" id="how" aria-labelledby="how-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="how-title" data-i18n="how.title"></h2>
-          <p class="section-sub" data-i18n="how.sub"></p>
+    <!-- The Android Gallery. First one print of the sea: it grows until you stand in it, then it is a print again,
+         next to the words. Then the piles, played with real prints (site.js, PILE_VIEWS). -->
+    <section class="gallery" id="gallery" aria-labelledby="gallery-title" data-bar="pink">
+      <div class="sea" data-timeline="contain">
+        <div class="sea-stage">
+          <div class="wrap sea-words">
+            <h2 id="gallery-title" data-i18n="gallery.title">Alegi toată vacanța dintr-&#8288;o atingere.</h2>
+            <p data-i18n="gallery.text">Ai mii de poze în telefon și nu le bifezi una câte una. Aplicația de Android le strânge singură în teancuri: după eveniment, loc, dată sau folder. Atingi teancul și ai ales tot ce e în el.</p>
+          </div>
+          <div class="sea-print sd" aria-hidden="true">
+            <div class="sea-view">
+              <picture class="sea-layer sea-sky sd"><source media="(max-width: 800px)" srcset="photos/sea-sky-s.webp"><img src="photos/sea-sky.webp" width="1400" height="560" alt="" loading="lazy" decoding="async"></picture>
+              <span class="sea-layer sea-word sd" data-i18n="gallery.sea">Iulie</span>
+              <picture class="sea-layer sea-water sd"><source media="(max-width: 800px)" srcset="photos/sea-water-s.webp"><img src="photos/sea-water.webp" width="1600" height="716" alt="" loading="lazy" decoding="async"></picture>
+              <picture class="sea-layer sea-sand sd"><source media="(max-width: 800px)" srcset="photos/sea-sand-s.webp"><img src="photos/sea-sand.webp" width="1600" height="976" alt="" loading="lazy" decoding="async"></picture>
+            </div>
+          </div>
         </div>
-        <ol class="steps">
-          <li class="step">
-            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
-              <path class="il-folder-back" d="M14 24h40l8 9h84a4 4 0 0 1 4 4v58a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z"/>
-              <rect class="il-print il-t1" x="30" y="20" width="38" height="50" rx="2" transform="rotate(-9 49 45)"/>
-              <rect class="il-print il-t2" x="62" y="22" width="52" height="38" rx="2" transform="rotate(4 88 41)"/>
-              <rect class="il-print il-t3" x="100" y="16" width="36" height="48" rx="2" transform="rotate(10 118 40)"/>
-              <path class="il-folder-front" d="M10 50h140v45a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/>
-              <rect class="il-label" x="64" y="68" width="32" height="5" rx="2.5"/>
-            </svg>
-            <h3><span class="step-num" aria-hidden="true">1</span><span data-i18n="how.s1.title"></span></h3>
-            <p data-i18n="how.s1.text"></p>
-          </li>
-          <li class="step">
-            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
-              <rect class="il-page" x="40" y="12" width="76" height="91" rx="2"/>
-              <rect class="il-slot il-t1" x="43" y="15" width="28" height="42"/>
-              <rect class="il-slot il-t2" x="43" y="59" width="28" height="41"/>
-              <rect class="il-slot il-t3" x="73" y="15" width="40" height="27"/>
-              <rect class="il-slot il-t4" x="73" y="44" width="40" height="27"/>
-              <rect class="il-slot-empty" x="73" y="73" width="40" height="27"/>
-              <path class="il-arc" d="M140 30c6 26-4 46-20 56"/>
-              <rect class="il-print il-t2" x="122" y="8" width="30" height="20" rx="1.5" transform="rotate(12 137 18)"/>
-            </svg>
-            <h3><span class="step-num" aria-hidden="true">2</span><span data-i18n="how.s2.title"></span></h3>
-            <p data-i18n="how.s2.text"></p>
-          </li>
-          <li class="step">
-            <svg class="step-art" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
-              <rect class="il-print il-t3" x="22" y="30" width="62" height="44" rx="2" transform="rotate(-10 53 52)"/>
-              <rect class="il-print il-t4" x="46" y="26" width="62" height="44" rx="2" transform="rotate(-2 77 48)"/>
-              <rect class="il-print il-t1" x="72" y="30" width="62" height="44" rx="2" transform="rotate(8 103 52)"/>
-              <rect class="il-tag" x="96" y="80" width="46" height="18" rx="9"/>
-              <text class="il-tag-text" x="119" y="92.5" text-anchor="middle">300 dpi</text>
-            </svg>
-            <h3><span class="step-num" aria-hidden="true">3</span><span data-i18n="how.s3.title"></span></h3>
-            <p data-i18n="how.s3.text"></p>
-          </li>
-        </ol>
+      </div>
+      <div class="wrap piles">
+        <div class="views" role="group" aria-label="Cum sunt grupate pozele" data-i18n-attr="aria-label:gallery.views">
+          <button type="button" data-view="events" aria-pressed="true" data-i18n="gallery.events">Evenimente</button>
+          <button type="button" data-view="places" aria-pressed="false" data-i18n="gallery.places">Locuri</button>
+          <button type="button" data-view="dates" aria-pressed="false" data-i18n="gallery.dates">Date</button>
+          <button type="button" data-view="folders" aria-pressed="false" data-i18n="gallery.folders">Foldere</button>
+        </div>
+        <div class="board" id="board"></div>
+        <p class="picked" id="picked" role="status"></p>
+        <p class="gallery-cloud" data-i18n="gallery.cloud">Pozele aflate doar în Google Photos nu apar în teancuri. Pe acelea le alegi din lista de poze a telefonului, care le arată și pe ele.</p>
+        <p class="gallery-note" data-i18n="gallery.note">Locurile, datele și numerele sunt un exemplu. Galeria e în aplicația de Android.</p>
       </div>
     </section>
 
-    <!-- Formats: every preset drawn from its slot data, all at the same mm scale. -->
-    <section class="section formats" id="formats" aria-labelledby="formats-title">
+    <!-- Turning prints over: where each date was found. -->
+    <section class="dates" id="dates" aria-labelledby="dates-title" data-bar="plum">
       <div class="wrap">
-        <div class="section-head">
-          <h2 id="formats-title" data-i18n="formats.title"></h2>
-          <p class="section-sub" data-i18n="formats.sub"></p>
-        </div>
-        <fieldset class="capacity">
-          <legend data-i18n="formats.capacity"></legend>
-          <div class="seg">
-            <label><input type="radio" name="capacity" value="50"><span>50</span></label>
-            <label><input type="radio" name="capacity" value="100" checked><span>100</span></label>
-            <label><input type="radio" name="capacity" value="200"><span>200</span></label>
-            <label><input type="radio" name="capacity" value="300"><span>300</span></label>
-            <label><input type="radio" name="capacity" value="500"><span>500</span></label>
-          </div>
-        </fieldset>
-        <div class="fmt-groups" id="format-groups"></div>
-
-        <div class="fmt-sizes">
-          <div class="fmt-group-head">
-            <h3 data-i18n="sizes.title"></h3>
-            <p data-i18n="sizes.sub"></p>
-          </div>
-          <dl class="size-list" id="size-list"></dl>
-          <p class="size-templates" data-i18n="sizes.templates"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features: the privacy promise first, then what the app does. -->
-    <section class="section features" id="features" aria-labelledby="features-title">
-      <div class="wrap">
-        <h2 id="features-title" class="features-title" data-i18n="features.title"></h2>
-
-        <div class="private">
-          <div class="private-text">
-            <h3 data-i18n="private.title"></h3>
-            <p data-i18n="private.text"></p>
-          </div>
-          <ol class="flow">
-            <li class="flow-node">
-              <span class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 9.5A1.5 1.5 0 0 1 6.5 8h6l2.5 3h10.5A1.5 1.5 0 0 1 27 12.5v11a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 23.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 18.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-              <span class="flow-title" data-i18n="private.from"></span>
-              <span class="flow-note" data-i18n="private.fromNote"></span>
-            </li>
-            <li class="flow-node flow-app">
-              <span class="flow-icon"><svg viewBox="0 0 28 24" aria-hidden="true" focusable="false"><rect x="1" y="2.5" width="12.5" height="19" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="14.5" y="2.5" width="12.5" height="19" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.6" y="5.2" width="7.3" height="9.6" rx=".5" fill="currentColor"/><rect x="17.1" y="5.2" width="7.3" height="5" rx=".5" fill="currentColor"/><rect x="17.1" y="11.8" width="7.3" height="5" rx=".5" fill="currentColor"/></svg></span>
-              <span class="flow-title">Albumist</span>
-              <span class="flow-note" data-i18n="private.appNote"></span>
-            </li>
-            <li class="flow-node">
-              <span class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 9.5A1.5 1.5 0 0 1 6.5 8h6l2.5 3h10.5A1.5 1.5 0 0 1 27 12.5v11a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 23.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 14.5v7m-3.5-3.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-              <span class="flow-title" data-i18n="private.to"></span>
-              <span class="flow-note" data-i18n="private.toNote"></span>
-            </li>
-          </ol>
-        </div>
-
-        <ul class="feature-grid">
-          <li class="feature">
-            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="7" width="22" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 13h22M11 4.5v5m10-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M11 18.5h3m4 0h3M11 22.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <h3 data-i18n="feat.dates.title"></h3>
-            <p data-i18n="feat.dates.text"></p>
-          </li>
-          <li class="feature">
-            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 7.5h6l2 2.5h8.5A1.5 1.5 0 0 1 26 11.5v1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12.5A1.5 1.5 0 0 1 5.5 11h6l2.5 3h10.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 4 24.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 17.5v6m-3-3h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <h3 data-i18n="feat.folders.title"></h3>
-            <p data-i18n="feat.folders.text"></p>
-          </li>
-          <li class="feature">
-            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="5" width="9" height="13" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="5" y="21" width="9" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="17" y="5" width="10" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="17" y="15" width="10" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-            <h3 data-i18n="feat.arrange.title"></h3>
-            <p data-i18n="feat.arrange.text"></p>
-          </li>
-          <li class="feature">
-            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="4" y="9" width="12" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/><rect x="14" y="5" width="13" height="17" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(6 20.5 13.5)"/><path d="M8 29c3 0 5-1.5 6-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <h3 data-i18n="feat.edit.title"></h3>
-            <p data-i18n="feat.edit.text"></p>
-          </li>
-          <li class="feature feature-wide">
-            <div class="feature-wide-text">
-              <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 3.5v6M3.5 9h6M23 28.5v-6m5.5.5h-6M9 9h14v14H9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <h3 data-i18n="feat.export.title"></h3>
-              <p data-i18n="feat.export.text"></p>
-            </div>
-            <div class="warn-demo" aria-hidden="true">
-              <div class="warn-tile"><div class="ph s-hills"></div><span class="badge badge-crop" data-i18n="feat.export.crop"></span></div>
-              <div class="warn-tile warn-tile-portrait"><div class="ph s-night"></div><span class="badge badge-low" data-i18n="feat.export.lowres"></span></div>
+        <h2 id="dates-title" data-i18n="dates.title">Pe spate scrie când a fost.</h2>
+        <p class="intro" data-i18n="dates.text">Albumist caută data fiecărei poze peste tot unde poate fi scrisă. Dacă e doar aproximativă, îți spune.</p>
+        <ul class="backs">
+          <li class="flip b1" data-timeline="cover">
+            <div class="turn sd">
+              <div class="front sd"><picture><source media="(max-width: 800px)" srcset="photos/01-mare-la-apus-480.webp"><img src="photos/01-mare-la-apus-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture><span class="stamp" aria-hidden="true">14 07 ’24</span></div>
+              <div class="back sd"><p class="hand" data-i18n="dates.d1">14 iulie 2024, 20:52</p><p data-i18n="dates.s1">scrisă în poză de aparat (EXIF)</p></div>
             </div>
           </li>
-          <li class="feature feature-wide">
-            <div class="feature-wide-text">
-              <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="4" y="7" width="24" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13.5 12.2v7.6l6.2-3.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-              <h3 data-i18n="feat.video.title"></h3>
-              <p data-i18n="feat.video.text"></p>
-            </div>
-            <div class="film-demo" aria-hidden="true">
-              <div class="film-screen">
-                <div class="ph s-sea film-a"></div>
-                <div class="ph s-sunset film-b"></div>
-                <span class="film-chip">MP4 · 1080p</span>
-              </div>
-              <div class="film-strip">
-                <div class="ph s-city"></div>
-                <div class="ph s-sea is-on"></div>
-                <div class="ph s-sunset"></div>
-                <div class="ph s-hills"></div>
-              </div>
+          <li class="flip b2" data-timeline="cover">
+            <div class="turn sd">
+              <div class="front sd"><picture><source media="(max-width: 800px)" srcset="photos/15-stea-de-brad-480.webp"><img src="photos/15-stea-de-brad-640.webp" width="481" height="640" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="back sd"><p class="hand" data-i18n="dates.d2">15 decembrie 2024</p><p><span data-i18n="dates.s2">citită din numele fișierului,</span> <b>IMG_20241215_<wbr>184807</b></p></div>
             </div>
           </li>
-          <li class="feature">
-            <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="7" width="22" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 25.5h27" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <h3 data-i18n="feat.platforms.title"></h3>
-            <p data-i18n="feat.platforms.text"></p>
+          <li class="flip b3" data-timeline="cover">
+            <div class="turn sd">
+              <div class="front sd"><picture><source media="(max-width: 800px)" srcset="photos/02-inima-in-nisip-480.webp"><img src="photos/02-inima-in-nisip-640.webp" width="640" height="432" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="back sd"><p class="hand" data-i18n="dates.d3">iulie 2019</p><p><span data-i18n="dates.s3">citită din numele folderului,</span> <b>2019 - 07 - Neptun</b></p></div>
+            </div>
+          </li>
+          <li class="flip b4" data-timeline="cover">
+            <div class="turn sd">
+              <div class="front sd"><picture><source media="(max-width: 800px)" srcset="photos/09-placinta-cu-mere-480.webp"><img src="photos/09-placinta-cu-mere-640.webp" width="550" height="640" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="back sd"><p class="hand" data-i18n="dates.d4">2 noiembrie 2022</p><p data-i18n="dates.s4">găsită în fișierul .json de la Google Takeout</p></div>
+            </div>
           </li>
         </ul>
+        <p class="outro" data-i18n="dates.clock">În aplicația de calculator pui mai multe foldere în același album. Dacă ceasul aparatului a fost greșit, spui data corectă a unei poze, iar celelalte din folder se mută cu aceeași diferență. Fișierele tale nu se schimbă.</p>
       </div>
     </section>
 
-    <!-- The phone app: what it is, how to get it; a QR code for visitors reading this on a computer. -->
-    <section class="section phone" id="phone" aria-labelledby="phone-title">
-      <div class="wrap phone-layout">
-        <div class="phone-text">
-          <h2 id="phone-title" data-i18n="phone.title"></h2>
-          <p class="section-sub" data-i18n="phone.sub"></p>
-          <ul class="phone-points">
-            <li>
-              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18.5h10.2a3.8 3.8 0 0 0 .6-7.6 5.6 5.6 0 0 0-10.9 1.2A3.2 3.2 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-              <span data-i18n="phone.p1"></span>
-            </li>
-            <li>
-              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="7.5" height="15" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4.5" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13" width="7.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-              <span data-i18n="phone.p2"></span>
-            </li>
-            <li>
-              <svg class="point-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-              <span data-i18n="phone.p3"></span>
-            </li>
-          </ul>
-          <div class="phone-actions">
-            <a class="btn btn-primary" href="app/">
-              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5" y="2" width="10" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <span data-i18n="phone.open"></span>
-            </a>
-            <a class="btn btn-secondary" href="telefon.html" data-i18n="phone.guide"></a>
+    <!-- The shelf: albums and a screen at one scale. site.js draws each from FORMATS and SCREENS. -->
+    <section class="formats" id="formats" aria-labelledby="formats-title" data-bar="sky">
+      <div class="wrap">
+        <h2 id="formats-title" data-i18n="formats.title">Se potrivește cu albumul de pe raft.</h2>
+        <p class="intro" data-i18n="formats.text">34 de formate gata făcute, după albumele care se vând în România, sau mărimea ta. Desenate la aceeași scară.</p>
+      </div>
+      <ul class="shelf" tabindex="0" aria-labelledby="formats-title" data-timeline="cover">
+        <li class="fmt fmt-pocket" data-format="pockets-10x15-2v3h">
+          <h3 data-i18n="fmt.pockets-10x15-2v3h">10×15, 500 de poze</h3>
+          <p data-i18n="fmt.pockets-10x15-2v3h.note">5 pe pagină, în buzunare</p>
+        </li>
+        <li class="fmt fmt-memo" data-format="pockets-10x15-2h-memo">
+          <h3 data-i18n="fmt.pockets-10x15-2h-memo">10×15 cu memo</h3>
+          <p data-i18n="fmt.pockets-10x15-2h-memo.note">2 pe pagină și loc de scris</p>
+        </li>
+        <li class="fmt fmt-glue" data-format="pockets-glue-30x30-4">
+          <h3 data-i18n="fmt.pockets-glue-30x30-4">De lipit, 30×30</h3>
+          <p data-i18n="fmt.pockets-glue-30x30-4.note">4 poze în morișcă</p>
+        </li>
+        <li class="fmt fmt-pocket fmt-pink" data-format="pockets-13x18-1v">
+          <h3 data-i18n="fmt.pockets-13x18-1v">Buzunare 13×18</h3>
+          <p data-i18n="fmt.pockets-13x18-1v.note">o poză pe pagină</p>
+        </li>
+        <li class="fmt fmt-book" data-format="photobook-21x21-4">
+          <h3 data-i18n="fmt.photobook-21x21-4">Fotocarte 21×21</h3>
+          <p data-i18n="fmt.photobook-21x21-4.note">4 poze pe pagină</p>
+        </li>
+        <li class="fmt fmt-book" data-format="photobook-30x20-1">
+          <h3 data-i18n="fmt.photobook-30x20-1">Fotocarte 30×20</h3>
+          <p data-i18n="fmt.photobook-30x20-1.note">o poză cât toată pagina</p>
+        </li>
+        <li class="fmt fmt-frame" data-format="screen-frame-1280x800-1">
+          <h3 data-i18n="fmt.screen-frame-1280x800-1">Ramă foto de 10,1″</h3>
+          <p data-i18n="fmt.screen-frame-1280x800-1.note">imagini de 1280×800 pixeli</p>
+        </li>
+      </ul>
+      <div class="wrap formats-more">
+        <p data-i18n="formats.files">Pentru buzunare primești câte un JPEG la 300 dpi pentru fiecare loc, pentru fotocarte câte un fișier pe pagină, iar pentru ecran imagini la mărimea lui exactă.</p>
+        <p data-i18n="formats.sizes">Poze de la 9×13 la 40×60 cm, coli de la A6 la A3, tablete, rame foto și televizoare.</p>
+      </div>
+      <div class="film" aria-hidden="true" data-timeline="cover">
+        <div class="strip sd">
+          <div class="shot shot-card"><b data-i18n="film.card">Anul nostru</b></div>
+          <div class="shot"><img class="z1 o17" src="photos/17-masa-cu-prieteni-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><span data-i18n="film.d1">14 iulie 2025</span></div>
+          <div class="shot"><img class="z2 o17" src="photos/17-masa-cu-prieteni-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><span data-i18n="film.d1">14 iulie 2025</span></div>
+          <div class="shot"><img class="z1 o23" src="photos/23-in-carca-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><span data-i18n="film.d2">2 august 2025</span></div>
+          <div class="shot"><img class="z2 o23" src="photos/23-in-carca-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><img class="z1 o6 is-next" src="photos/06-doi-pe-creasta-640.webp" width="640" height="425" alt="" loading="lazy" decoding="async"><span data-i18n="film.d2">2 august 2025</span></div>
+          <div class="shot"><img class="z2 o6" src="photos/06-doi-pe-creasta-640.webp" width="640" height="425" alt="" loading="lazy" decoding="async"><span data-i18n="film.d4">4 octombrie 2025</span></div>
+          <div class="shot"><img class="z1 o20" src="photos/20-catelul-roscat-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><span data-i18n="film.d3">19 octombrie 2025</span></div>
+          <div class="shot"><img class="z2 o20" src="photos/20-catelul-roscat-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"><span data-i18n="film.d3">19 octombrie 2025</span></div>
+          <div class="shot"><img class="z1 o25" src="photos/25-doi-in-zapada-640.webp" width="640" height="371" alt="" loading="lazy" decoding="async"><span data-i18n="film.d5">25 decembrie 2025</span></div>
+          <div class="shot"><img class="z2 o25" src="photos/25-doi-in-zapada-640.webp" width="640" height="371" alt="" loading="lazy" decoding="async"><span data-i18n="film.d5">25 decembrie 2025</span></div>
+        </div>
+      </div>
+      <div class="wrap film-words">
+        <h3 data-i18n="film.title">Și un film MP4</h3>
+        <p data-i18n="film.text">Pozele trec una în alta și se apropie încet, cu data pe fiecare și un titlu la început. Până la 4K pe calculator.</p>
+      </div>
+    </section>
+
+    <!-- The photo-lab envelope is the download form. -->
+    <section class="download" id="download" aria-labelledby="download-title" data-bar="egg">
+      <div class="wrap download-in">
+        <div class="download-words">
+          <h2 id="download-title" data-i18n="dl.title">Plicul tău e gata.</h2>
+          <p data-i18n="dl.text">Pozele nu pleacă nicăieri. Aplicația de Android nici nu are permisiune de internet. Albumist doar citește pozele, iar ce face din ele salvează separat.</p>
+          <p class="links">
+            <a href="telefon.html" data-i18n="dl.guide">Ghidul de instalare pe telefon</a>
+            <a href="cloud.html" data-i18n="dl.cloud">Pozele sunt în cloud? Vezi cum le aduci</a>
+          </p>
+          <figure class="qr-card">
+            <img src="assets/qr-app.svg" width="132" height="132" alt="Cod QR care deschide Albumist pe telefon" data-i18n-attr="alt:phone.qrAlt" loading="lazy">
+            <figcaption data-i18n="dl.qr">Scanează și deschizi Albumist pe telefon.</figcaption>
+          </figure>
+        </div>
+        <div class="envelope" data-timeline="cover">
+          <div class="peek" aria-hidden="true">
+            <figure class="print e1 sd"><picture><source media="(max-width: 800px)" srcset="photos/23-in-carca-480.webp"><img src="photos/23-in-carca-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
+            <figure class="print e2 sd"><picture><source media="(max-width: 800px)" srcset="photos/20-catelul-roscat-480.webp"><img src="photos/20-catelul-roscat-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
+            <figure class="print e3 sd"><picture><source media="(max-width: 800px)" srcset="photos/22-copil-in-padure-480.webp"><img src="photos/22-copil-in-padure-640.webp" width="640" height="427" alt="" loading="lazy" decoding="async"></picture></figure>
           </div>
-          <p class="phone-cloud"><a href="cloud.html" data-i18n="phone.cloud"></a></p>
+          <div class="paper">
+            <p class="lab"><img src="assets/icon-64.png" width="34" height="34" alt=""><span>Albumist</span></p>
+            <dl class="form">
+              <div><dt data-i18n="dl.account">Cont</dt><dd class="hand" data-i18n="dl.account.v">nu trebuie</dd></div>
+              <div><dt data-i18n="dl.internet">Internet</dt><dd class="hand" data-i18n="dl.internet.v">doar la descărcare</dd></div>
+              <div><dt data-i18n="dl.code">Codul</dt><dd class="hand" data-i18n="dl.code.v">la vedere, GPL-3.0</dd></div>
+            </dl>
+            <ul class="systems">
+              <li data-for="android"><a data-os="android" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-android.apk"><i class="box" aria-hidden="true"></i><b data-i18n="hero.dlAndroid">Descarcă pentru Android</b><span data-i18n="dl.android.n">Versiunea 0.6.0, fișier APK. Android 8 sau mai nou</span></a></li>
+              <li data-for="mac"><a data-os="mac" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-0.6.0-mac.dmg"><i class="box" aria-hidden="true"></i><b data-i18n="hero.dlMac">Descarcă pentru Mac</b><span data-i18n="dl.mac.n">Versiunea 0.6.0. macOS 14 sau mai nou, cip M1 sau mai nou</span></a></li>
+              <li data-for="win"><a data-os="win" href="https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe"><i class="box" aria-hidden="true"></i><b data-i18n="hero.dlWin">Descarcă pentru Windows</b><span data-i18n="dl.win.n">Versiunea 0.5.0. Windows 10 sau 11, pe 64 de biți</span></a></li>
+              <li data-for="ios"><a href="app/"><i class="box" aria-hidden="true"></i><b data-i18n="dl.ios">Deschide pe iPhone sau iPad</b><span data-i18n="dl.ios.n">iOS 16.4 sau mai nou. În Safari: Partajează, apoi Adaugă pe ecranul principal</span></a></li>
+            </ul>
+            <p class="notice" id="dl-missing" role="status" hidden></p>
+          </div>
         </div>
-        <figure class="qr-card">
-          <img class="qr" src="assets/qr-app.svg" width="164" height="164" data-i18n-attr="alt:phone.qrAlt" alt="">
-          <figcaption>
-            <span class="qr-caption" data-i18n="phone.qrCaption"></span>
-            <span class="qr-url">negrutlaurentiu.github.io/albumist/app</span>
-          </figcaption>
-        </figure>
       </div>
     </section>
 
-    <section class="section faq" id="faq" aria-labelledby="faq-title">
-      <div class="wrap faq-layout">
-        <h2 id="faq-title" data-i18n="faq.title"></h2>
-        <div class="faq-list">
-          <details>
-            <summary><span data-i18n="faq.q1"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a1"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q2"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a2"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q3"></span></summary>
-            <div class="faq-a">
-              <p data-i18n="faq.a3intro"></p>
-              <p><strong>macOS.</strong> <span data-i18n="faq.a3mac"></span></p>
-              <p><strong>Windows.</strong> <span data-i18n="faq.a3win"></span></p>
-            </div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q4"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a4"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q5"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a5"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q6"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a6"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q7"></span></summary>
-            <div class="faq-a"><p data-i18n="faq.a7"></p></div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q8"></span></summary>
-            <div class="faq-a">
-              <p data-i18n="faq.a8"></p>
-              <p><a href="telefon.html" data-i18n="faq.a8link"></a></p>
-            </div>
-          </details>
-          <details>
-            <summary><span data-i18n="faq.q9"></span></summary>
-            <div class="faq-a">
-              <p data-i18n="faq.a9"></p>
-              <p><a href="cloud.html" data-i18n="faq.a9link"></a></p>
-            </div>
-          </details>
-        </div>
+    <section class="faq" id="faq" aria-labelledby="faq-title" data-bar="egg">
+      <div class="wrap">
+        <h2 id="faq-title" data-i18n="faq.title">Întrebări</h2>
+        <details>
+          <summary><span data-i18n="faq.q1">Unde ajung pozele mele?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a1">Nicăieri. Albumist lucrează doar pe telefonul sau pe calculatorul tău: nu are cont, nu trimite nimic pe internet și nu modifică, nu redenumește și nu șterge nimic din folderul cu poze. Fișierele pentru tipar le salvează separat.</p></div>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q3">La prima pornire, sistemul nu mă lasă să deschid aplicația. Ce fac?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a3intro">Aplicația nu este încă semnată cu un certificat de dezvoltator, așa că macOS și Windows cer o confirmare la prima pornire. O faci o singură dată.</p><p><b>macOS.</b> <span data-i18n="faq.a3mac">În folderul Aplicații, dai click dreapta pe Albumist, alegi Deschide, apoi confirmi cu Deschide. Pe macOS 15 sau mai nou, după prima încercare mergi în Setări sistem, la Confidențialitate și securitate, și apeși „Deschide oricum”.</span></p><p><b>Windows.</b> <span data-i18n="faq.a3win">Când apare fereastra SmartScreen, apeși „Mai multe informații” (More info), apoi „Rulează oricum” (Run anyway).</span></p></div>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q4">Pot printa acasă sau trebuie la un laborator foto?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a4">Cum vrei. Pentru albumele cu buzunare primești câte un fișier JPEG pentru fiecare poză, exact la mărimea buzunarului (de exemplu 10×15 cm), la 300 dpi, adică ce cere un laborator foto. Pentru fotocărți primești câte un fișier pe pagină. Le poți printa și acasă, pe hârtie foto de mărimea potrivită.</p></div>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q9">Pozele mele sunt în Google Photos, iCloud sau OneDrive. Cum le aduc?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a9">Pe telefon, lista de poze a telefonului le arată și pe cele din Google Photos sau iCloud. Pe calculator, fiecare serviciu are drumul lui: Google Takeout, icloud.com, iCloud pentru Windows, aplicația Poze pe Mac, folderul OneDrive.</p><p><a href="cloud.html" data-i18n="faq.a9link">Ghidurile pas cu pas</a></p></div>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q2">Ce fișiere poate citi?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a2">JPG, PNG, HEIC (formatul pozelor de pe iPhone), WebP și TIFF. Fișierele ascunse și cele care nu sunt poze sunt ignorate, iar o poză deteriorată e sărită, fără să oprească restul.</p></div>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q5">Are nevoie de internet?</span></summary>
+          <div class="faq-a"><p data-i18n="faq.a5">Nu. Odată instalat, Albumist merge complet fără internet.</p></div>
+        </details>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p class="footer-brand">
-        <img class="brand-mark" src="assets/icon-64.png" srcset="assets/icon-64.png 1x, assets/icon-128.png 2x" width="32" height="32" alt="">
-        <span>© 2026 Albumist</span>
-      </p>
-      <nav class="footer-nav" data-i18n-attr="aria-label:footer.navLabel">
-        <a href="#download" data-i18n="footer.download"></a>
-        <a href="#formats" data-i18n="nav.formats"></a>
-        <a href="#faq" data-i18n="nav.faq"></a>
-        <a href="telefon.html" data-i18n="nav.phone"></a>
-        <a href="cloud.html" data-i18n="nav.cloud"></a>
-        <a href="privacy.html" data-i18n="nav.privacy"></a>
+  <footer class="site-footer" data-bar="plum">
+    <div class="wrap">
+      <nav class="footer-nav" aria-label="Linkuri de subsol" data-i18n-attr="aria-label:footer.navLabel">
+        <a href="telefon.html" data-i18n="footer.phone">Ghidul pentru telefon</a>
+        <a href="cloud.html" data-i18n="nav.cloud">Poze din cloud</a>
+        <a href="privacy.html" data-i18n="nav.privacy">Confidențialitate</a>
+        <a href="https://github.com/negrutlaurentiu/albumist" data-i18n="footer.code">Codul sursă</a>
       </nav>
-      <p class="footer-note" data-i18n="footer.note"></p>
+      <details class="credits" id="photos">
+        <summary data-i18n="footer.photos">Cine a făcut pozele</summary>
+        <p data-i18n="footer.photosText">Pozele de pe site sunt exemple din domeniul public (CC0), luate de pe Wikimedia Commons. Mulțumim autorilor lor:</p>
+        <ul>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Sunsetting_Beach_(Unsplash).jpg">Michal Pechardo</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Love_(Unsplash_SfjmMT4rb7Y).jpg">Jakob Owens</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Brian_Mann_2015-05-01_(Unsplash_Qmbp26bep6k).jpg">Brian Mann</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Beach_Picnic_(Unsplash).jpg">Scott Webb</a> <a href="https://commons.wikimedia.org/wiki/File:Couple_stands_together_on_grass_(Unsplash).jpg">2</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:A_mother_and_her_children_on_a_pier_(Unsplash).jpg">Marco Ceschi</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:David_Marcu_2015-01-23_(Unsplash_wcHCzgo0_mQ).jpg">David Marcu</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Cabin_on_the_mountain_side_(Unsplash).jpg">Felicia Birloi</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Tomato_Garden_(Unsplash).jpg">Elaine Casap</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Baking_a_Pie_(Unsplash).jpg">Andy Chilton</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Road_dust_under_setting_sun_(Unsplash).jpg">Forrest Cavale</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Golden_Hour_Road_Trips_(Unsplash).jpg">Olaf Hüttemann</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Happy_Birthday!_(Unsplash).jpg">Sergei Solovev</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Markus_Spiske_2017-03-21_(Unsplash).jpg">Markus Spiske</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Christmas_Morning_(Unsplash).jpg">Andrew Neel</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Christmas_Star_(Unsplash).jpg">Aaron Burden</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Picnic_basket_(Unsplash).jpg">Bonnie Kittle</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Brunching_with_Friends_(Unsplash).jpg">Ali Inay</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Bicycle_among_buttercups_(Unsplash).jpg">Semih Aydın</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Rodolfo_Mari_2016_(Unsplash).jpg">Rodolfo Mari</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Andrew_Branch_2016-09-21_(Unsplash_INLW_kRdgFw).jpg">Andrew Branch</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Marjorie_Bertrand_2016-07-03_(Unsplash).jpg">Marjorie Bertrand</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Alexander_Dummer_2016_(Unsplash).jpg">Alexander Dummer</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Piggy-back_ride_(Unsplash).jpg">Jenn Evelyn-Ann</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Karl_Fredrickson_2016-03-17_(Unsplash).jpg">Karl Fredrickson</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Together_(Unsplash).jpg">Michal Janek</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Standing_in_autumn_leaves_(Unsplash).jpg">Providence Doucet</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Wedding_shoes_(Unsplash).jpg">Nathan Walker</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Pink_sunset_couple_(Unsplash).jpg">Harli Marten</a></li>
+        </ul>
+      </details>
+      <p class="footer-note"><span>© 2026 Albumist.</span> <span data-i18n="footer.note">Site-ul ține minte doar limba aleasă, în browserul tău. Fără cookie-uri și fără statistici.</span></p>
     </div>
   </footer>
 </body>
