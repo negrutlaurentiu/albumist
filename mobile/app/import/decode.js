@@ -244,9 +244,12 @@ async function decodeBitmap(blob, resizeWidth) {
  * Decode one picked file and make its master, thumbnail and hash.
  * `kind` is sniffKind of its first bytes; `size` the upright pixel size when the header told it (else null).
  * Resolves with {master: Blob, thumb: Blob, w, h (the master's upright size), srcW, srcH (the original's), dhash,
- * kept (the master is the original bytes)}. Rejects with DecodeError when this browser cannot decode the file.
+ * kept (the master is the original bytes)}. `encode: false` leaves the master out (null) and saves its compression: for a
+ * photo whose original stays within reach. The rest is the same. Rejects with DecodeError when this browser cannot decode the file.
  */
-export async function makeImages(file, { kind = 'unknown', size = null, masterEdge = MASTER_EDGE, thumbEdge = THUMB_EDGE } = {}) {
+export async function makeImages(file, {
+  kind = 'unknown', size = null, masterEdge = MASTER_EDGE, thumbEdge = THUMB_EDGE, encode = true,
+} = {}) {
   const target = size ? fitWithin(size.w, size.h, masterEdge) : null;
   const resizeWidth = target && target.scale < 1 ? target.w : 0;
   let dec;
@@ -260,14 +263,14 @@ export async function makeImages(file, { kind = 'unknown', size = null, masterEd
     if (!(dec.width > 0 && dec.height > 0)) throw new DecodeError(reasonFor(kind), 'decoded to an empty image');
     const m = fitWithin(dec.width, dec.height, masterEdge);
     const kept = !resizeWidth && m.scale === 1 && KEEP_KINDS.has(kind);
-    let master;
+    let master = null;
     let base = dec.source, bw = dec.width, bh = dec.height;   // what the thumbnail is drawn from
     if (kept) {
-      master = file.slice(0, file.size, file.type || 'image/jpeg');
+      if (encode) master = file.slice(0, file.size, file.type || 'image/jpeg');
     } else {
       const mc = drawScaled(dec.source, dec.width, dec.height, m.w, m.h);
       canvases.push(mc);
-      master = await toBlob(mc, MASTER_QUALITY);
+      if (encode) master = await toBlob(mc, MASTER_QUALITY);
       base = mc;
       bw = m.w;
       bh = m.h;

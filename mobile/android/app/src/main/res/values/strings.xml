@@ -7,9 +7,14 @@
     <string name="no_picker">This phone has no app that can pick photos.</string>
     <string name="no_app_for_link">No app on this phone can open this link.</string>
     <string name="storage_denied">Without storage access Albumist cannot save to Downloads. Use Share instead.</string>
-    <string name="restarted">Albumist restarted because the phone ran low on memory. Your albums are saved.</string>
+    <string name="restarted">Out of memory: Albumist restarted. Your albums are saved.</string>
+    <!-- Android cuts a toast after two lines: about 70 characters. -->
     <plurals name="shared_waiting">
-        <item quantity="one">You received a photo. Go to the albums list to put it in an album.</item>
-        <item quantity="other">You received %1$d photos. Go to the albums list to put them in an album.</item>
+        <item quantity="one">You received a photo. Pick its album in the albums list.</item>
+        <item quantity="other">You received %1$d photos. Pick their album in the albums list.</item>
+    </plurals>
+    <plurals name="shared_left_out">
+        <item quantity="one">Got %1$d photos. One was left out: share it again after.</item>
+        <item quantity="other">Got %1$d photos. Share the other %2$d again after these.</item>
     </plurals>
 </resources>

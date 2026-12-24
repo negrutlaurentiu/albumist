@@ -8,8 +8,10 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.PermissionRequest;
@@ -46,12 +48,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 /**
  * Albumist on Android: one WebView showing the phone app (mobile/app/), which is bundled in the APK and served from
  * https://appassets.androidplatform.net/app/ by WebViewAssetLoader. Nothing is fetched from the network. The native
  * parts are the ones a WebView lacks: the system photo/document pickers for {@code <input type=file>}, saving and
- * sharing exports (NativeBridge), and receiving photos shared from other apps (SharedFiles).
+ * sharing exports (NativeBridge), receiving photos shared from other apps (SharedFiles), and listing the phone's own
+ * photos once the user allows it (GalleryHandler, GalleryAccess).
  */
 public final class MainActivity extends ComponentActivity implements NativeBridge.Host {
     static final String HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
@@ -74,6 +78,8 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
     private WebViewAssetLoader assets;
     private SharedFiles shared;
     private NativeBridge bridge;
+    private GalleryHandler gallery;
+    private final GalleryAccess galleryAccess = new GalleryAccess();
     private ValueCallback<Uri[]> pendingChooser;
     private CountDownLatch permissionLatch;
     private volatile boolean permissionGranted;
@@ -88,6 +94,8 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::deliverOne);
     private final ActivityResultLauncher<String> storagePermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::onStoragePermission);
+    private final ActivityResultLauncher<String[]> galleryPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> onGalleryAnswer());
 
     @Override
     protected void onCreate(@Nullable Bundle state) {
@@ -95,10 +103,12 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
         EdgeToEdge.enable(this);
         shared = new SharedFiles(getContentResolver(), getPackageName() + ".files");
         bridge = new NativeBridge(this, shared);
+        gallery = new GalleryHandler(this);
         assets = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
                 .addPathHandler(APP_PATH, new AppAssets(getAssets()))
                 .addPathHandler(SharedFiles.PREFIX, shared)
+                .addPathHandler(GalleryPaths.PREFIX, gallery)
                 .build();
         blockServiceWorkers();
         long now = System.currentTimeMillis();
@@ -114,6 +124,7 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
             return WindowInsetsCompat.CONSUMED;
         });
         setContentView(root);
+        AlbumStorage.keep(this); // before the first WebView
         webView = newWebView();
         root.addView(webView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         getOnBackPressedDispatcher().addCallback(this, back);
@@ -126,6 +137,7 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
             restored = web != null && webView.restoreState(web) != null;
         } else {
             shared.receive(getIntent());
+            tellLeftOut();
         }
         if (!restored) webView.loadUrl(START_URL);
     }
@@ -318,6 +330,7 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
         super.onNewIntent(intent);
         setIntent(intent);
         int added = shared.receive(intent);
+        tellLeftOut();
         if (added <= 0 || webView == null) return;
         int waiting = shared.count();
         webView.evaluateJavascript(SHOW_SHARED_JS, where -> {
@@ -325,6 +338,12 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
                 toast(getResources().getQuantityString(R.plurals.shared_waiting, waiting, waiting));
             }
         });
+    }
+
+    /** Android hands over any number of shared photos; the page takes SharedFiles.MAX. */
+    private void tellLeftOut() {
+        int n = shared.leftOut();
+        if (n > 0) toast(getResources().getQuantityString(R.plurals.shared_left_out, n, SharedFiles.MAX, n));
     }
 
     @Override
@@ -344,6 +363,8 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        // Every time, not only after a change: with partial access the user may have just allowed more photos.
+        sendGalleryAccess();
     }
 
     @Override
@@ -358,6 +379,7 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
         CountDownLatch latch = permissionLatch;
         if (latch != null) latch.countDown();
         bridge.reset();
+        gallery.close();
         if (webView != null) {
             root.removeView(webView);
             webView.destroy();
@@ -410,6 +432,41 @@ public final class MainActivity extends ComponentActivity implements NativeBridg
             permissionLatch = null;
         }
         return permissionGranted;
+    }
+
+    /** Read afresh on every call: the user can change it in Settings at any time. */
+    @Override
+    public String galleryAccess() {
+        Predicate<String> granted = GalleryAccess.granted(this);
+        String level = GalleryAccess.level(Build.VERSION.SDK_INT, granted);
+        return GalleryAccess.json(level, GalleryAccess.location(Build.VERSION.SDK_INT, granted),
+                galleryAccess.ask(level, mayExplainGallery()), NativeBridge.googlePhotos(this) != null,
+                Build.VERSION.SDK_INT);
+    }
+
+    private boolean mayExplainGallery() {
+        return shouldShowRequestPermissionRationale(GalleryAccess.allPhotos(Build.VERSION.SDK_INT));
+    }
+
+    /** Unlike awaitStoragePermission nobody waits here: the page goes on, and the answer comes as an event. */
+    @Override
+    public void requestGallery() {
+        if (!galleryAccess.begin(mayExplainGallery(), SystemClock.elapsedRealtime())) return;
+        galleryPermission.launch(GalleryAccess.permissions(Build.VERSION.SDK_INT));
+    }
+
+    private void onGalleryAnswer() {
+        String level = GalleryAccess.level(Build.VERSION.SDK_INT, GalleryAccess.granted(this));
+        galleryAccess.answered(level, mayExplainGallery(), SystemClock.elapsedRealtime());
+        sendGalleryAccess();
+    }
+
+    /** Tells the page what it may read now; without access, the gallery drops what it had read. */
+    private void sendGalleryAccess() {
+        gallery.onAccess(GalleryAccess.level(Build.VERSION.SDK_INT, GalleryAccess.granted(this)));
+        if (webView == null) return;
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('albumist:gallery-access',{detail:"
+                + galleryAccess() + "}))", null);
     }
 
     private void onStoragePermission(Boolean granted) {

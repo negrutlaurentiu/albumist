@@ -1365,3 +1365,158 @@ which is not planned.
 - `web/app.js`: the three entry points and one `import('./cloud.js')`, the strings merge, the wizard's draft album,
   the cloud-only count after a scan; `web/index.html` links `cloud.css`.
 - `tools/mock_server.py`, `packaging/albumist.spec`, `requirements.txt`, `SPEC.md` (this section), `README.md`.
+
+## 14. Gallery on Android (the APK)
+
+The Android app has its own Gallery: the phone's photos grouped by event, place, date and folder, where one tap selects
+a whole group. The PWA (iPhone, or Chrome) has no access to the photo library and keeps the pickers.
+
+### 14.1 What the user gets
+
+- Album > Add photos starts with "Alege după eveniment, loc sau dată / Choose by event, place or date". The pickers and
+  Share stay below it. The first tap explains what is read, then Android asks; the app never asks at start.
+- Four views of the same photos: Events, Places, Dates, Folders. A card has a cover, a title, a count and a round button
+  that selects the group (none / some / all). Opening it shows the photos by day, each day with its own button; a tap
+  toggles a photo, a long press selects from the last tapped one, the corner button enlarges it.
+- A date range narrows every view. Screenshots, messaging photos, very small files and downloads without a date are
+  hidden, with a count and "Show"; Folders always shows everything. "Recently added" follows neither: whoever just
+  downloaded a photo has to find it there.
+- The bar says how many are selected and how many places are free. Too many is a warning, not a refusal: the rest wait
+  outside the pages. "Add" runs the normal import, and Back then leads to the album, not through the Gallery.
+- Photos already in the album are marked and cannot be selected, except those without a picture (14.5) and
+  those that are in it only as a placeholder (a HEIC that came through Share): importing them again gives the picture.
+- Selection, view and range are kept per album (setting `gallery:<project id>`), through tabs, Back, rotation and a
+  restart by Android. An open group also keeps its scroll position. After an import the selection loses the photos that
+  are in the album or cannot be used at all; the ones that could not be read this time stay selected, and after a failed
+  import all of them do, so "Add" again resumes. An import that ends while another screen is open tells how many photos
+  were left out, and the next visit to Add photos names them.
+- Photos that are only in the Google Photos cloud cannot be listed by any app. "Can't find a photo?", at the top and at
+  the end of each list, explains the way round: download them there, and they appear under "Recently added", where the
+  list goes when the user comes back with new ones; or Share > Albumist.
+- A place opened while the phone still reads places says so, and offers the photos found since when it is done.
+- Partial access (Android 14+): the Gallery works on the allowed photos and hides none of them, since the user picked
+  each one. Denied: try again or use the picker. Blocked: a button to the phone's settings.
+
+### 14.2 Bridge (`window.AlbumistAndroid`)
+
+| Method | Returns |
+|---|---|
+| `galleryAccess()` | JSON `{"access":"full\|partial\|denied","location":bool,"ask":"dialog\|all\|picker\|settings","photosApp":bool,"sdk":34}` |
+| `galleryRequest()` | nothing, at once; the answer comes as the event |
+| `gallerySettings()` | nothing; opens the app's settings page |
+| `galleryOpenPhotos()` | `false` when Google Photos is not installed |
+| `freeSpace()` | bytes the albums can still take: free space less a reserve (`navigator.storage.estimate()` ignores how full the phone is). An import stops with `storage_full` at 0 |
+
+`ask` is what the user meets next: `dialog` (denied, Android can ask), `all` (partial, the dialog still offers all),
+`picker` (partial, Android now shows only its picker, so "allow all" goes to the settings), `settings` (blocked).
+`sdk` is Android's level: "Allow all" is a button of Android 14 (34) and newer, so the hint before the dialog depends on it.
+The window event `albumist:gallery-access` carries the same object after every answer and every return to the app, even
+unchanged: a user with partial access may have added photos. A page without `galleryAccess` has no Gallery.
+
+### 14.3 Addresses (GET, `/gallery/` on the app's origin)
+
+| Path | Answer | Errors |
+|---|---|---|
+| `index` | the list below | 403, 500 |
+| `meta/<gen>/<from>` | dates and places read from the files, below | 403, 410 when `gen` is old |
+| `thumb/<id>?v=<mtime>` | upright JPEG, cached a day (`v` is only the cache key) | 403, 404, 503 |
+| `full/<id>` | the original bytes | 403, 404 |
+| `jpeg/<id>/<1600 or 3000>` | upright JPEG with that longest side at most | 403, 404, 415, 503 |
+
+An id is served only if it is in the current list; the page never gives a path or a URI. Four thumbnails and one `jpeg`
+are made at a time; a request waits up to 5 s, then gets 503 and the page tries once more after 300 ms.
+
+```json
+{"v":1,"gen":"16 hex","access":"full","location":true,"types":["image/jpeg"],"buckets":[["id","Camera","DCIM/Camera/"]],
+ "rows":[[id,name,size,mtimeMs,takenMs,addedMs,w,h,bucketIdx,typeIdx]]}
+{"v":1,"next":2000,"total":8400,"done":false,"rows":[[id,"2024:07:14 10:22:31",45.65,25.6,1234]],
+ "places":{"1234":["Brașov","Brașov","RO","Brașov"]}}
+```
+
+- `gen` is a hash of the rows, the access and `location`: the same content gives the same `gen`. `takenMs` is 0 when
+  unknown; `w`, `h` are upright, 0 when unknown. GIF, SVG, empty files and Albumist's own exports are left out.
+- `meta` rows come in the order they are read, at most 2,000 at a time, one for every photo of the list: an unreadable
+  one has `null` and no place (`-1`). `done` is true only with the last batch. The page asks again at once after a batch
+  of 500 or more, after 250 ms for a smaller one and after 1 s for none. The date is the raw EXIF text, read by
+  `core/dates.js`, so the Gallery and the album cannot disagree.
+- What was read is cached in SQLite by id, mtime and size; the cache is deleted when access is denied.
+- Place names come from `assets/places/places.bin` (GeoNames, `tools/gen_places.py`), looked up on the phone. Android's
+  Geocoder is not used: it may send coordinates out.
+
+### 14.4 Modules (`mobile/app/`)
+
+| Module | Does |
+|---|---|
+| `core/gallery-index.js` | the list and `meta` → photos with a wall-clock time `t`, its source `src`, a class and a place |
+| `core/events.js` | trips, holidays and full days. `library` gives it the whole library when a date range shows only a part, so home and the usual day do not change with the range |
+| `core/gallery-views.js` | the four views, `recent`, group keys, a group by day |
+| `import/gallery.js` | the client: access, list, reading progress, `source(photo)`, `inAlbum(index, project, lost)` (`lost`: ids without a picture; they can be chosen again), saved state |
+| `store/photos.js` | the picture of any album photo, stored or on the phone, and which ones have none (14.5) |
+| `ui/missing-photos.js` | what the album, export and film screens say about those |
+| `ui/gallery.js`, `ui/gallery-grid.js`, `ui/gallery-strings.js`, `ui/gallery.css` | the screen, on `#/album/<id>/gallery` and `#/album/<id>/gallery/<group key>` |
+
+- **Import.** `ingest()` takes Files or `PhotoSource`s:
+  `{name, size, lastModified, taken?, ref?, open(), openJpeg?()}`. `ref` (Gallery photos only) means: keep no copy. One is open at a time, and a photo the album has is never
+  opened. `openJpeg` is used when the WebView cannot decode the format (HEIC). `taken` is the phone's own date, used when
+  no EXIF date is found and before the file name; it is stored with `date_source: "sidecar"`, and never makes two photos
+  of one second and size duplicates (apps write one date on a whole series). The result's `failed` lists the places in
+  the input of the photos worth another try. Shared files go the same way and are released only after an import without
+  errors and without such photos, if no others arrived meanwhile. The shell gives a shared file without a date the time
+  of the share, so its id is the same at every import.
+- **`startImport(project, files, {onDone})`** (`ui/add-photos.js`) returns `null` while another import runs. `job.failed`
+  has the inputs worth another try. The window event `albumist:imported` (`{id}`) follows every import: an open Gallery
+  of that album reads it again.
+- **`ctx.goUp(hash)`** (`app.js`) returns to a screen that is already in the history, else replaces the current one. It
+  steps back only to entries this load of the page has shown: after Android restores a closed app, stepping to an older
+  entry loads the page again and would end the import, although the WebView reports it as `sameDocument`.
+
+### 14.5 The originals stay where they are
+
+An album keeps of a Gallery photo only its thumbnail (about 40 KB) and a reference to the original; a copy of each would
+fill the phone with photos it already has. Photos that came through Share or a picker, and all photos of the PWA, still
+get a master, because access to them ends with the import. Albums from before have masters; they stay and are read first.
+
+- **Entry field** `ref: {id, name, size, mtime, as}`: the MediaStore id, the file's name, size and date (ms) then, and how
+  the picture is read, which is the import's own choice for a master: `full` the original's bytes (long edge up to
+  3000 px, a format the page decodes), `jpeg` the shell's upright `jpeg/<id>/3000`. So `w`, `h` and the crops fit, and a
+  50 MP original is never decoded in the page for an export.
+- **One reader.** `readMaster(project, id)`: the stored master, else the original, one at a time, never kept. The export
+  and the film use nothing else.
+- **Same photo?** Android gives ids again, so size and date must agree. If not, the photo is looked for by name and size
+  (and pixel size, and EXIF date when both are known); of several, the one with the same date wins. It covers a move to
+  another folder and a new download from Google Photos. The entry then follows it (`saveRefs`: no undo step, same version).
+  A duplicate in the album that looks the same (dhash within 3 bits) also stands in for a lost original.
+- **What is missing.** `checkPhotos(project)` reads the phone's list once for the whole album and gives a reason per
+  photo: `copy` (stored copies cleared), `gone`, `partial` (gone, or not among the allowed photos), `denied`, `failed`.
+  The album, export and film screens show one notice per reason with its way out, check again when the app returns to
+  the screen, and once more at the tap that starts an export or a film. Pages, crops and thumbnails stay. A photo without
+  a picture is left out and named in the report; its thumbnail is never printed.
+- Nothing here writes to or deletes from the phone's photos; the app has no permission for it.
+
+### 14.6 Rules and thresholds
+
+Choices, not measurements: they are not tuned on a real library. They live in `T` (`core/events.js`) and in constants of
+`core/gallery-index.js`, `core/gallery-views.js` and `PlaceIndex.java`.
+
+| Rule | Value |
+|---|---|
+| Date of a photo | EXIF; else the phone's DATE_TAKEN if over 2 s from the file's date; else the file name; else the older of the file dates (uncertain) |
+| A day starts at | 04:00; earlier photos count to the day before |
+| New session | a pause of 6 h; or of 1.5 h that stands out from the 10 pauses on each side (PhotoTOC, K = ln 17); or of 2 h across 04:00; or over 15 km apart after 30 min |
+| Home, per year | the 0.05° cell with the most days; at least 10 located days and a 25% share, else the nearest year's, else the library's (5 days) |
+| Trip | over 40 km from home, pauses up to 48 h, at most 31 days; a session without a place joins within 6 h on the same day |
+| Same day, one event | up to 3 km apart, or a place unknown, or a pause under 3 h |
+| Holidays | 24-26 December; 31 December-1 January; Orthodox Easter, Saturday to Monday (Romanian only) |
+| Busy days without places | at least 15 photos and 3 times the usual day, up to 10 days |
+| Smallest event | trip 5, holiday 3, day `clamp(floor(log2 n) - 5, 5, 10)`; the rest go to "Other moments" of the month |
+| Second place in a title | 30% of the located photos |
+| Date uncertain | no date, or only a file date outside the camera folder, or 30 or more files copied at most 2 s apart |
+| Hidden at first | screenshots, messaging apps, under 30 KB or both sides under 400 px, and downloads without an EXIF or phone date |
+| Recently added | in the last 7 days, and taken over 48 h before that or saved in `Download/` |
+| Place | the lowest `km - min(12, sqrt(population) / 100)`; none above 20 km |
+
+### 14.7 Tests
+
+Node: `gallery-index`, `events`, `gallery-views`, `gallery-client`, `gallery-ui`, `photos`, `ingest` and `picker` tests; the browser
+walk (`tests/e2e/run.mjs`) with `tests/fakes/gallery.mjs` in place of the shell. JVM: `GalleryPathsTest`,
+`GalleryAccessTest`, `GalleryIndexTest`, `ExifHeadTest`, `PlaceIndexTest`.

@@ -73,7 +73,7 @@ STATIC_MIME = {
     ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff",
     ".json": "application/json; charset=utf-8",
 }
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 TOKEN = secrets.token_hex(32)
 LOCK = threading.RLock()
 LOOKAHEAD = 4

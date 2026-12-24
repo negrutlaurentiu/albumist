@@ -2,6 +2,7 @@
 // /albumist/app/, with __BUILD__ in sw.js replaced by a build id. Like Pages it serves files only (no directory
 // listing, no POST), redirects a folder without its slash, and sends Cache-Control: max-age=600. Every request is
 // logged, and the server can be stopped and started again on the same port (the "offline" part of a walk).
+// With `gallery` (tests/fakes/gallery.mjs) it also answers the Android app's /gallery/ addresses and the fake bridge.
 import http from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -13,7 +14,7 @@ const MIME = {
   '.webp': 'image/webp', '.jpg': 'image/jpeg',
 };
 
-export function pagesServer(repo, { build = 'e2e1' } = {}) {
+export function pagesServer(repo, { build = 'e2e1', gallery = null } = {}) {
   const mounts = [['/albumist/app/', join(repo, 'mobile', 'app')], ['/albumist/', join(repo, 'site')]];
   const log = [];
   let server = null;
@@ -45,6 +46,12 @@ export function pagesServer(repo, { build = 'e2e1' } = {}) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { 'Content-Type': 'text/plain' });
       res.end('method not allowed');
+      return;
+    }
+    const photo = gallery && gallery.respond(url.pathname);
+    if (photo) {
+      res.writeHead(photo.status, photo.headers);
+      res.end(photo.body);
       return;
     }
     const r = resolve(url.pathname);

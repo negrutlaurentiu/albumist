@@ -14,9 +14,11 @@ import { t, registerStrings } from '../i18n.js';
 import {
   el, add, appBar, button, loadingBlock, stateBlock, errorText, toast, need, openSheet, confirmSheet, formatName, isScreen,
 } from '../app.js';
+import { onAccess } from '../import/gallery.js';
 import {
   cellInfo, objectPosition, percentBox, rotLayer, edIcon, openCellSheet, cropPct, photoIndex, thresholds,
 } from './cell-sheet.js';
+import { missingBanners } from './missing-photos.js';
 
 export const STRINGS = {
   ro: {
@@ -64,9 +66,6 @@ export const STRINGS = {
     'ed.chip_crop': { one: 'una tăiată mult', few: '{n} tăiate mult', other: '{n} tăiate mult' },
     'ed.chip_low': { one: 'una cu rezoluție mică', few: '{n} cu rezoluție mică', other: '{n} cu rezoluție mică' },
     'ed.chip_next': 'Arată-mi-le pe rând',
-    'ed.missing_title': 'Browserul a șters copiile unor poze',
-    'ed.missing_text': { one: 'O poză apare ca „lipsă”. Alege-o din nou din galerie și o refac; albumul rămâne cum e.', few: '{n} poze apar ca „lipsă”. Alege-le din nou din galerie și le refac; albumul rămâne cum e.', other: '{n} de poze apar ca „lipsă”. Alege-le din nou din galerie și le refac; albumul rămâne cum e.' },
-    'ed.missing_again': 'Alege-le din nou',
     'ed.empty_title': 'Albumul nu are încă poze',
     'ed.empty_text': 'Adaugă poze din galerie; le așez în ordinea în care s-au întâmplat.',
     'ed.where': 'Pagina {page} · locul {slot}',
@@ -174,9 +173,6 @@ export const STRINGS = {
     'ed.chip_crop': { one: '1 heavily cropped', other: '{n} heavily cropped' },
     'ed.chip_low': { one: '1 low resolution', other: '{n} low resolution' },
     'ed.chip_next': 'Show them one by one',
-    'ed.missing_title': 'The browser removed the copies of some photos',
-    'ed.missing_text': { one: 'One photo shows as "missing". Pick it again from your gallery and I will make it again; the album stays as it is.', other: '{n} photos show as "missing". Pick them again from your gallery and I will make them again; the album stays as it is.' },
-    'ed.missing_again': 'Pick them again',
     'ed.empty_title': 'The album has no photos yet',
     'ed.empty_text': 'Add photos from your gallery; I lay them out in the order they happened.',
     'ed.where': 'Page {page} · slot {slot}',
@@ -345,9 +341,9 @@ export async function mount(root, ctx) {
   add(root, bar, main);
   main.append(loadingBlock());
 
-  let store, opfs, layout, project;
+  let store, opfs, pictures, layout, project;
   try {
-    [store, opfs] = await Promise.all([import('../store/project.js'), import('../store/opfs.js')]);
+    [store, opfs, pictures] = await Promise.all([import('../store/project.js'), import('../store/opfs.js'), import('../store/photos.js')]);
     layout = await need(store, 'getLayout', 'store/project.js')();
     project = await need(store, 'loadProject', 'store/project.js')(id);
   } catch (err) {
@@ -378,6 +374,7 @@ export async function mount(root, ctx) {
   let hist = { undo: 0, redo: 0 };
   let P = photoIndex(project.photos);
   const missing = new Set();          // photos whose thumbnail is gone (evicted storage)
+  let away = new Set();               // photos that show, but whose original is out of reach (store/photos.js)
 
   // ---- thumbnails: object URLs made on demand, revoked when the screen closes
   const thumbs = new Map();           // id -> Promise<url | null>
@@ -567,8 +564,19 @@ export async function mount(root, ctx) {
       badges.append(b);
     }
     if (badges.childNodes.length) d.append(badges);
+    paintAway(d);
     d.setAttribute('aria-label', t('ed.slot_label', { where: whereText(at), name: names.join(' + ') }));
     return d;
+  }
+
+  /** The "missing" badge on a slot: its thumbnail shows, but the photo cannot be exported now. */
+  function paintAway(d) {
+    const old = d.querySelector('.ed-badge.away');
+    if (old) old.remove();
+    if (![...d.querySelectorAll('img[data-photo]')].some((img) => away.has(img.dataset.photo))) return;
+    let badges = d.querySelector('.ed-badges');
+    if (!badges) d.append(badges = el('div', 'ed-badges'));
+    badges.prepend(el('span', 'ed-badge away', t('ed.badge_missing')));
   }
 
   function drawSides() {
@@ -610,7 +618,7 @@ export async function mount(root, ctx) {
     if (chips.childNodes.length) summary.append(chips);
   }
 
-  const cursor = { crop: -1, low: -1 };
+  const cursor = { crop: -1, low: -1, away: -1 };
   function flagChip(kind, text) {
     const b = button(text, { kind: 'chip', cls: 'ed-flag ' + kind, aria: text + '. ' + t('ed.chip_next') });
     b.addEventListener('click', () => {
@@ -626,29 +634,37 @@ export async function mount(root, ctx) {
     return b;
   }
 
+  let bannerSeq = 0;
   async function drawBanner() {
-    banner.textContent = '';
+    const seq = ++bannerSeq;
     let res;
     try {
-      res = await need(opfs, 'checkPhotos', 'store/opfs.js')(project);
+      res = await need(pictures, 'checkPhotos', 'store/photos.js')(project);
     } catch (err) {
       console.warn('[albumist] stored photos not checked', err);
       return;
     }
-    if (!ctx.alive()) return;
-    for (const pid of res.missing) missing.add(pid);
-    if (!res.missing.length) return;
+    if (!ctx.alive() || seq !== bannerSeq) return;
+    away = new Set();
+    for (const pid of res.missing) (res.why[pid] === 'copy' ? missing : away).add(pid);
     for (const d of slotEls.values()) {
       for (const img of d.querySelectorAll('img[data-photo]')) if (missing.has(img.dataset.photo)) img.closest('.ed-cell').classList.add('missing');
+      paintAway(d);
     }
-    const box = el('section', 'banner warn');
-    const ic = el('div', 'banner-icon');
-    ic.append(edIcon('alert', 22));
-    const text = el('div', 'banner-text');
-    add(text, el('p', 'banner-title', t('ed.missing_title')), el('p', 'banner-sub', t('ed.missing_text', { n: res.missing.length })),
-      button(t('ed.missing_again'), { kind: 'secondary', iconName: 'imagePlus', onClick: () => ctx.go(base + '/add') }));
-    add(box, ic, text);
-    banner.append(box);
+    const out = new Set(project.excluded || []);
+    banner.replaceChildren(...missingBanners(res.why, res.missing.filter((pid) => !out.has(pid)), project.photos, {
+      pickAgain: () => ctx.go(base + '/add'), retry: drawBanner, show: showNext,
+    }));
+  }
+
+  /** Bring the next page slot with one of these photos into view; a photo on no page is under "Not placed". */
+  function showNext(ids) {
+    const list = [...slotEls.values()].filter((d) => [...d.querySelectorAll('img[data-photo]')].some((img) => ids.includes(img.dataset.photo)));
+    if (!list.length) { openTray('unplaced'); return; }
+    list.sort((a, b) => a.dataset.page - b.dataset.page || a.dataset.slot - b.dataset.slot);
+    cursor.away = (cursor.away + 1) % list.length;
+    list[cursor.away].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    flash([list[cursor.away]]);
   }
 
   // ---- selection
@@ -1130,6 +1146,8 @@ export async function mount(root, ctx) {
   drawDock();
   refreshHistory();
   drawBanner();
+  // back from the settings or from Google Photos: what was missing may be there now, and the other way round
+  cleanups.push(onAccess(drawBanner));
   return () => { for (const fn of cleanups) fn(); };
 }
 

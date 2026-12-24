@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
@@ -39,7 +40,14 @@ import java.util.UUID;
  *   shareStaged(title) -> "ok" | "error:&lt;reason&gt;"   (share sheet with every file staged since the last call)
  *   sharedFiles() -> JSON [{url, name, type, size, lastModified}]
  *   clearShared()
+ *   galleryAccess() -> JSON {access, location, ask, photosApp, sdk}   (GalleryAccess)
+ *   galleryRequest()   galleryOpenPhotos() -> boolean   gallerySettings()
+ *   freeSpace() -> bytes
  * </pre>
+ * The photos themselves do not pass through here (a call blocks the page's script until it returns): the page
+ * fetches them from /gallery/ (GalleryHandler), and learns about a changed permission from the
+ * "albumist:gallery-access" event (MainActivity).
+ * <p>
  * The WebView calls these on its own background thread, one at a time. Only the app's own pages can reach them: the
  * WebView loads nothing but the bundled files (MainActivity), and the app has no INTERNET permission.
  */
@@ -47,6 +55,7 @@ final class NativeBridge {
     static final String NAME = "AlbumistAndroid";
     static final String SHARE_DIR = "shared-out";
     private static final String TAG = "AlbumistBridge";
+    private static final String GOOGLE_PHOTOS = "com.google.android.apps.photos";
     private static final int MAX_OPEN = 8;
     private static final int MAX_STAGED = 100;
     private static final long KEEP_STAGED_MS = 24L * 60 * 60 * 1000;
@@ -62,6 +71,12 @@ final class NativeBridge {
 
         /** Android 8 and 9: asks for the storage permission and waits for the answer (never on the UI thread). */
         boolean awaitStoragePermission();
+
+        /** What the app may read of the phone's photos now (GalleryAccess.json). Any thread. */
+        String galleryAccess();
+
+        /** Asks for access to the photos; the answer reaches the page as an event. UI thread. */
+        void requestGallery();
     }
 
     private static final class Session {
@@ -255,6 +270,59 @@ final class NativeBridge {
     @JavascriptInterface
     public void clearShared() {
         shared.clear();
+    }
+
+    // ------------------------------------------------------------------ the phone's photos
+
+    @JavascriptInterface
+    public String galleryAccess() {
+        return host.galleryAccess();
+    }
+
+    /** Returns at once: the page must stay alive under Android's permission dialog. */
+    @JavascriptInterface
+    public void galleryRequest() {
+        host.ui(host::requestGallery);
+    }
+
+    /** The app's page in Settings, the only place to allow the photos once Android no longer asks. */
+    @JavascriptInterface
+    public void gallerySettings() {
+        Context ctx = host.context();
+        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.getPackageName(), null)));
+    }
+
+    /** Opens Google Photos, where the user can download what is only in the cloud; false when it is not installed. */
+    @JavascriptInterface
+    public boolean galleryOpenPhotos() {
+        Intent photos = googlePhotos(host.context());
+        if (photos == null) return false;
+        open(photos);
+        return true;
+    }
+
+    /**
+     * Bytes the album's copies can still take (AlbumStorage). The page cannot tell: navigator.storage.estimate() gives a
+     * share of the whole disk, however full it is. A double, because the page's numbers are.
+     */
+    @JavascriptInterface
+    public double freeSpace() {
+        return AlbumStorage.room(host.context());
+    }
+
+    /** The intent that opens Google Photos, or null (not installed, or switched off). */
+    static Intent googlePhotos(Context ctx) {
+        return ctx.getPackageManager().getLaunchIntentForPackage(GOOGLE_PHOTOS);
+    }
+
+    private void open(Intent intent) {
+        host.ui(() -> {
+            try {
+                host.context().startActivity(intent);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "could not open " + intent.getAction(), e);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ lifecycle

@@ -29,9 +29,9 @@ Latest release: **[github.com/negrutlaurentiu/albumist/releases/latest](https://
 
 | System | Download | Needs |
 |---|---|---|
-| macOS | [Albumist-0.5.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
+| macOS | [Albumist-0.6.0-mac.dmg](https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-0.6.0-mac.dmg) | macOS 14 Sonoma or later, Apple silicon (M1 or newer) |
 | Windows | [Albumist-0.5.0-setup.exe](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-0.5.0-setup.exe) | Windows 10 or 11, 64-bit |
-| Android | [Albumist-android.apk](https://github.com/negrutlaurentiu/albumist/releases/download/v0.5.0/Albumist-android.apk) | Android 8 or later |
+| Android | [Albumist-android.apk](https://github.com/negrutlaurentiu/albumist/releases/download/v0.6.0/Albumist-android.apk) | Android 8 or later |
 | iPhone, iPad | [negrutlaurentiu.github.io/albumist/app](https://negrutlaurentiu.github.io/albumist/app/), then Share → Add to Home Screen | iOS / iPadOS 16.4 or later |
 
 The Mac build is made on an Apple silicon Mac, so it runs on Apple silicon only. On an Intel Mac,
@@ -54,7 +54,8 @@ phone's own picker (which also lists what Google Photos or iCloud can give it), 
 print files as a ZIP or a slideshow as an MP4, all on the phone. **Photos never leave the phone.**
 
 - **Android:** install `Albumist-android.apk` from the release. Every file of the app is inside the APK and it has no
-  internet permission, so it works offline from the first launch. Other apps can share photos into it. A new version
+  internet permission, so it works offline from the first launch. Its Gallery groups the phone's photos by event, place
+  and date, and one tap selects a whole trip. Other apps can share photos into it. A new version
   is a new APK. Opening the web app in Chrome and installing it from there works too.
 - **iPhone and iPad:** open [negrutlaurentiu.github.io/albumist/app](https://negrutlaurentiu.github.io/albumist/app/) in
   Safari and choose Share → Add to Home Screen. GitHub Pages only delivers the app's files; after the first open it
@@ -177,9 +178,9 @@ Releases are built and published from the maintainer's Mac, with no CI. One scri
 Android and site files from it, and publishes them:
 
 ```bash
-git tag -a v0.5.0 -m "Albumist 0.5.0" && git push origin v0.5.0   # the tag must match __version__
-bash packaging/release_local.sh 0.5.0                                # checks and builds into dist/, publishes nothing
-bash packaging/release_local.sh 0.5.0 --windows-exe ~/Downloads/Albumist-0.5.0-setup.exe --publish
+git tag -a v0.6.0 -m "Albumist 0.6.0" && git push origin v0.6.0   # the tag must match __version__
+bash packaging/release_local.sh 0.6.0                                # checks and builds into dist/, publishes nothing
+bash packaging/release_local.sh 0.6.0 --windows-exe ~/Downloads/Albumist-0.6.0-setup.exe --publish
 ```
 
 It checks out the tag in a temporary worktree, so commits made after the tag never reach the files, and runs:
@@ -193,7 +194,7 @@ It checks out the tag in a temporary worktree, so commits made after the tag nev
    `sw.js` stamped with the last commit that changed it) together;
 5. `dist/release-notes.md`: a desktop and an Android paragraph, with the APK's signing certificate.
 
-`--publish` then creates the GitHub Release "Albumist 0.5.0" (or reuses it), uploads the files (replacing ones of
+`--publish` then creates the GitHub Release "Albumist 0.6.0" (or reuses it), uploads the files (replacing ones of
 the same name), puts the two paragraphs into its notes, commits `dist/site` to the `gh-pages` branch and pushes it.
 It refuses uncommitted changes and a tag that is not on GitHub. Rerunning is safe. Logs: `build/release/logs/`.
 

@@ -1,16 +1,17 @@
-// The image bytes of every album, kept on the phone: a master per photo (the original when its long edge is 3000 px
-// or less, else a 3000 px JPEG; import/decode.js) and a 400 px thumbnail.
+// The image bytes an album keeps on the phone: a 400 px thumbnail per photo and, for a photo that did not come from the
+// Android app's Gallery, a master (the original when its long edge is 3000 px or less, else a 3000 px JPEG;
+// import/decode.js). store/photos.js reads the picture of any photo, stored or not.
 //
 //   Origin Private File System  /p/<project id>/m/<photo id>.jpg   master
 //                               /p/<project id>/t/<photo id>.jpg   thumbnail
 //
-// A picked File does not survive a restart, so these copies are what the album is drawn and exported from. A browser
-// that cannot write OPFS files from a page (no createWritable: Safari before 26, some WebViews) keeps the same paths
-// in the IndexedDB "files" store instead. Reads look in both, so photos written before a browser update are found.
+// A picked File does not survive a restart, so its master is what the album is exported from. A browser that cannot
+// write OPFS files from a page (no createWritable: Safari before 26, some WebViews) keeps the same paths in the
+// IndexedDB "files" store instead. Reads look in both, so photos written before a browser update are found.
 //
 // The browser may evict an origin's storage when the phone runs short of space (unless navigator.storage.persist()
-// was granted). `checkPhotos` tells which photos lost their copies; picking the same photos again restores them under
-// the same id (import/ingest.js).
+// was granted). checkPhotos (store/photos.js) tells which photos lost their copies; picking the same photos again
+// restores them under the same id (import/ingest.js).
 
 import { STORE, StoreError, keyRange, storeError, transact } from './db.js';
 
@@ -184,26 +185,6 @@ export async function presentIds(pid) {
     opfsNames(pid, 'master'), opfsNames(pid, 'thumb'), idbNames(pid, 'master'), idbNames(pid, 'thumb'),
   ]);
   return { masters: new Set([...om, ...im]), thumbs: new Set([...ot, ...it]) };
-}
-
-/**
- * Which photos of an album lost their stored images. Photos the phone could never open (`undecodable`) have none
- * and are not counted. `evicted` is true when every photo that should have images has none: the browser cleared the
- * album's files (the album itself, in IndexedDB, survived).
- */
-export async function checkPhotos(project) {
-  const pid = project && project.id;
-  checkIds(pid);
-  const photos = project.photos && typeof project.photos === 'object' ? project.photos : {};
-  const { masters, thumbs } = await presentIds(pid);
-  const missing = [];
-  let expected = 0;
-  for (const [id, p] of Object.entries(photos)) {
-    if (!p || p.undecodable) continue;
-    expected += 1;
-    if (!masters.has(id) || !thumbs.has(id)) missing.push(id);
-  }
-  return { missing, expected, evicted: expected > 0 && missing.length === expected };
 }
 
 /** Remove the stored images of some photos of an album (ids without images are ignored). */

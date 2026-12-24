@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { STRINGS, LANGS, t, setLang, getLang, pluralForm, nf, relTime, registerStrings, hasKey } from '../app/i18n.js';
+import '../app/ui/gallery-strings.js';       // registers gal.*, which the Add photos screen uses too
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..', 'app');
 

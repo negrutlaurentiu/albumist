@@ -25,9 +25,11 @@ import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -43,14 +45,21 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
     private static final String TAG = "AlbumistShared";
     private static final String STATE_URIS = "albumist.shared.uris";
     private static final String STATE_TYPES = "albumist.shared.types";
+    private static final String STATE_TIMES = "albumist.shared.times";
 
     private final ContentResolver resolver;
     private final String ownAuthority;
     private final ArrayList<Uri> uris = new ArrayList<>();
     /** The type the sending app declared for each item (the intent's type), used when its provider names none. */
     private final ArrayList<String> declared = new ArrayList<>();
+    /**
+     * When each item was shared: its date when the provider has none. The page makes a photo's id from its date, so
+     * the date must stay the same for as long as the photo waits, or a second import would not know the photo again.
+     */
+    private final ArrayList<Long> received = new ArrayList<>();
     private final Map<Uri, Meta> metas = new HashMap<>();
     private String batch = newBatch();
+    private int leftOut;
 
     SharedFiles(ContentResolver resolver, String ownAuthority) {
         this.resolver = resolver;
@@ -84,6 +93,7 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
 
     /** Adds the photos of a share intent; returns how many were new. Other intents add nothing. */
     synchronized int receive(Intent intent) {
+        leftOut = 0; // told once: an intent that shares nothing (the app's icon) must not repeat the last share's count
         if (intent == null) return 0;
         String action = intent.getAction();
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return 0;
@@ -104,20 +114,24 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
         }
         String type = FileNames.baseType(intent.getType());
         int added = 0;
+        long now = System.currentTimeMillis();
+        Set<Uri> waiting = new HashSet<>(uris);
         for (Uri u : found) {
-            if (uris.size() >= MAX) {
-                Log.w(TAG, "more than " + MAX + " shared files: the rest are left out");
-                break;
-            }
             if (!acceptable(u)) {
                 Log.w(TAG, "shared item left out (not a content URI from another app): " + u.getScheme());
                 continue;
             }
-            if (uris.contains(u)) continue;
+            if (waiting.contains(u)) continue;
+            if (uris.size() >= MAX) {
+                leftOut++;
+                continue;
+            }
             uris.add(u);
             declared.add(type);
+            received.add(now + added); // a millisecond apart: two files of one name and size stay two photos
             added++;
         }
+        if (leftOut > 0) Log.w(TAG, "more than " + MAX + " shared files: " + leftOut + " left out");
         Log.i(TAG, "share received: " + found.size() + " items, " + added + " new, " + uris.size() + " waiting");
         return added;
     }
@@ -131,6 +145,11 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
                 && !u.getAuthority().equals(ownAuthority);
     }
 
+    /** How many photos of the last share did not fit under MAX (the user has to be told: they would look lost). */
+    synchronized int leftOut() {
+        return leftOut;
+    }
+
     synchronized int count() {
         return uris.size();
     }
@@ -139,13 +158,19 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
     synchronized void save(Bundle out) {
         out.putParcelableArrayList(STATE_URIS, new ArrayList<>(uris));
         out.putStringArrayList(STATE_TYPES, new ArrayList<>(declared));
+        long[] times = new long[received.size()];
+        for (int i = 0; i < times.length; i++) times[i] = received.get(i);
+        out.putLongArray(STATE_TIMES, times);
     }
 
     synchronized void restore(Bundle in) {
         ArrayList<Uri> savedUris = BundleCompat.getParcelableArrayList(in, STATE_URIS, Uri.class);
         ArrayList<String> savedTypes = in.getStringArrayList(STATE_TYPES);
+        long[] savedTimes = in.getLongArray(STATE_TIMES);
+        long now = System.currentTimeMillis();
         uris.clear();
         declared.clear();
+        received.clear();
         metas.clear();
         if (savedUris == null) return;
         for (int i = 0; i < savedUris.size(); i++) {
@@ -153,6 +178,7 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
             if (u == null || !acceptable(u) || uris.size() >= MAX || uris.contains(u)) continue;
             uris.add(u);
             declared.add(savedTypes != null && i < savedTypes.size() ? savedTypes.get(i) : "");
+            received.add(savedTimes != null && i < savedTimes.length ? savedTimes[i] : now + i);
         }
     }
 
@@ -160,18 +186,24 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
     synchronized void clear() {
         uris.clear();
         declared.clear();
+        received.clear();
         metas.clear();
         batch = newBatch();
     }
 
-    /** JSON [{url, name, type, size, lastModified}] of the shared photos, in share order. Runs on the bridge thread. */
+    /**
+     * JSON [{url, name, type, size, lastModified}] of the shared photos, in share order. lastModified is never 0: a
+     * provider without a date gets the time of the share. Runs on the bridge thread.
+     */
     String listJson() {
         List<Uri> list;
         List<String> types;
+        List<Long> times;
         String b;
         synchronized (this) {
             list = new ArrayList<>(uris);
             types = new ArrayList<>(declared);
+            times = new ArrayList<>(received);
             b = batch;
         }
         JSONArray out = new JSONArray();
@@ -187,7 +219,7 @@ final class SharedFiles implements WebViewAssetLoader.PathHandler {
                 o.put("name", m.name);
                 o.put("type", m.type);
                 o.put("size", m.size);
-                o.put("lastModified", m.lastModified);
+                o.put("lastModified", m.lastModified > 0 ? m.lastModified : times.get(i));
                 out.put(o);
             } catch (JSONException e) {
                 Log.e(TAG, "shared file left out of the list", e);

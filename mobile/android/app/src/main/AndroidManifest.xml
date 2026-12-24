@@ -11,7 +11,20 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!--
+      The Gallery (photos grouped by event, place and date), asked for only when the user opens it. The choice "only
+      some photos" of Android 14+ is supported. The location stays on the phone: it only names the places.
+    -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
     <queries>
+        <!-- "Open Google Photos": photos that are only in its cloud can be downloaded from there. -->
+        <package android:name="com.google.android.apps.photos" />
         <!-- Lets androidx find the photo picker that Google Play services installs on Android 8 to 10. -->
         <intent>
             <action android:name="com.google.android.gms.provider.action.PICK_IMAGES" />

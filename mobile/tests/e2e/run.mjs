@@ -7,11 +7,13 @@
 //   node mobile/tests/e2e/run.mjs            PYTHON (Pillow, pillow-heif, PyAV) defaults to .venv/bin/python
 //                                            E2E_OUT keeps the run folder (screenshots, downloads); CHROME the browser
 //
-// Walk: the site sends a phone to the app -> first run with nothing installed -> new album through the wizard ->
+// Walk: the site offers an Android phone the APK and the browser app -> first run with nothing installed -> new album through the wizard ->
 // import JPEG (EXIF, rotations, a 12 MP photo), PNG, WhatsApp name, a HEIC this browser cannot decode, a duplicate
 // and a damaged file -> auto-arranged by date -> swap, rotate, exclude, undo/redo -> export ZIP (names, pixel
 // sizes, dpi and album.txt checked with Python against the desktop's own render module) -> MP4 slideshow when the
-// browser can encode H.264 (checked with PyAV) -> server stopped and network off: reload, albums and photos still
+// browser can encode H.264 (checked with PyAV) -> the Android app's Gallery over a fake phone library: permission, one
+// tap selects a trip, one more adds it, a photo with lost copies chosen again, photos shared into the app -> server
+// stopped and network off: reload, albums and photos still
 // there, a new import works -> stored copies evicted: the album says so and picking the same photos restores them.
 // Prints a JSON report; exit code 1 when a check fails.
 import { execFileSync } from 'node:child_process';
@@ -21,6 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './cdp.mjs';
 import { pagesServer } from './serve.mjs';
+import { bridgeScript, createFakeGallery, fakePhoto, samplePhotos } from '../fakes/gallery.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');
@@ -43,7 +46,9 @@ const check = (name, ok, detail = '') => {
 };
 const py = (code, ...args) => JSON.parse(execFileSync(PY, ['-I', '-c', code, ...args], { maxBuffer: 64 << 20 }).toString());
 
-const pages = pagesServer(REPO);
+// the phone's own photos, as the Android app sees them (section 7); no permission yet
+const phone = createFakeGallery({ photos: samplePhotos(), access: 'denied' });
+const pages = pagesServer(REPO, { gallery: phone });
 await pages.start();
 const APP = `${pages.origin}/albumist/app/`;
 const cdp = await launch(OUT);
@@ -89,7 +94,7 @@ try {
   }
   async function tap(sel, idx = 0) {
     const p = await cdp.eval(`(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${idx}]; if (!e) return null;
-      e.scrollIntoView({block:'center', inline:'center'}); const b = e.getBoundingClientRect(); return {x: b.left + b.width/2, y: b.top + b.height/2}; })()`);
+      e.scrollIntoView({block:'center', inline:'center', behavior:'instant'}); const b = e.getBoundingClientRect(); return {x: b.left + b.width/2, y: b.top + b.height/2}; })()`);
     if (!p) throw new Error('nothing to tap: ' + sel);
     await sleep(120);
     await tapAt(await cdp.eval(`(() => { const b = document.querySelectorAll(${JSON.stringify(sel)})[${idx}].getBoundingClientRect(); return {x: b.left + b.width/2, y: b.top + b.height/2}; })()`));
@@ -123,9 +128,9 @@ try {
   await nav(`${pages.origin}/albumist/`);
   await cdp.waitFor("document.querySelector('a[data-role=\"open-app\"]:not([hidden])')", 8000).catch(() => {});
   const cta = await cdp.eval(`(() => { const a = document.querySelector('a[data-role="open-app"]'); return a && !a.hidden ? {href: a.href, text: a.textContent.trim()} : null; })()`);
-  check('site: a phone gets "open the app" pointing at the app', cta && cta.href === APP, JSON.stringify(cta));
+  check('site: an Android phone gets the APK first', cta && cta.href.endsWith('/Albumist-android.apk'), JSON.stringify(cta));
   await shot('01-site-phone');
-  await tap('a[data-role="open-app"]');
+  await tap('.platforms-list a[href="app/"]');                      // the browser app, one tap away
   await cdp.waitFor(`location.href.startsWith(${JSON.stringify(APP)}) && document.querySelector('.view-home')`, 10000);
   check('first run: the app opens from the site with nothing installed', true);
   const welcome = await text('.view-home');
@@ -193,7 +198,7 @@ try {
     if (!ph || ph.w !== m.upright[0] || ph.h !== m.upright[1]) sizes.push(`${m.name}: ${ph && ph.w}x${ph && ph.h} want ${m.upright.join('x')}`);
   }
   check('sizes: every photo upright (EXIF rotation applied), the 12 MP one at 3000 px', sizes.length === 0, sizes.join('; '));
-  // the stored copies: decoded as the export will, the white corner mark must sit top-left (upright)
+  // the stored copies (these photos were picked, so there are some): decoded as the export will, the white corner mark must sit top-left (upright)
   const upright = await cdp.eval(`(async () => {
     const op = await import('./store/opfs.js'); const st = await import('./store/project.js');
     const p = await st.loadProject(${JSON.stringify(PID)}); const out = [];
@@ -329,7 +334,259 @@ with av.open(sys.argv[1]) as c:
     check('video: an unsupported browser is sent to the computer app', /calculator|computer/i.test(msg), msg.slice(0, 160));
   }
 
-  // ---------------------------------------------------------------- 7. offline: server stopped, network off
+  // ---------------------------------------------------------------- 7. the Android app's Gallery, over a fake library
+  const bridge = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: bridgeScript() });
+  const PID3 = await cdp.eval(`(async () => { const fm = await import('./core/formats.js'); const st = await import('./store/project.js');
+    try { fm.data(); } catch { fm.load(await (await fetch('./data/formats.json')).json()); }
+    return (await st.createProject({ name: 'Din Galerie', format: fm.withCapacity(fm.preset('prints-10x15'), 100) })).id; })()`);
+  const base = '#/album/' + PID3;
+  await nav(APP + '?gallery=1' + base);
+  await cdp.waitFor("document.querySelector('.view-editor')", 10000);
+  await cdp.eval(`import('./app.js').then((a) => a.go('${base}/add'))`);
+  await cdp.waitFor("document.querySelector('.entries input')", 8000);
+  check('gallery: the Android app offers it first, and has asked for nothing yet',
+    (await cdp.eval(`document.querySelector('.entries li .entry').dataset.key`)) === 'gallery' && !phone.log.length, phone.log.join(' '));
+  await shot('20-add-android');
+  await tap('.entry[data-key="gallery"]');
+  await cdp.waitFor("document.querySelector('.gal-view .state')", 8000);
+  check('gallery: it explains why before Android asks', /nu are acces la internet/.test(await text('.gal-view .state')) && !phone.log.length, await text('.gal-view .state'));
+  await shot('21-gallery-intro');
+  await tapText('Continuă');
+  const cardOf = (name) => `[...document.querySelectorAll('.gal-card, .gal-row')].find((c) => c.querySelector('.gal-name').textContent.includes(${JSON.stringify(name)}))`;
+  await cdp.waitFor(`!!(${cardOf('Roma')})`, 15000);
+  await shot('22-gallery-events');
+  const checkAt = (name) => cdp.eval(`[...document.querySelectorAll('.gal-view [role="checkbox"]')].indexOf(${cardOf(name)}.querySelector('[role="checkbox"]'))`);
+  const trip = phone.photos.filter((x) => x.place === 3);          // everything taken in Rome, the HEIC too
+  await tap('.gal-view [role="checkbox"]', await checkAt('Roma'));
+  const chosen = await text('.gal-bar-n');
+  check('gallery: one tap selects the whole trip', chosen.startsWith(String(trip.length)), `${chosen} | want ${trip.length}`);
+  await shot('23-gallery-trip-selected');
+  for (const v of ['places', 'dates', 'folders', 'events']) { await tap(`.gal-tabs [data-view="${v}"]`); await sleep(150); if (v !== 'events') await shot('24-gallery-' + v); }
+  check('gallery: the selection stays when the view changes', (await text('.gal-bar-n')) === chosen, await text('.gal-bar-n'));
+  await sleep(700);                                                 // the choice is written half a second after the tap
+  await cdp.send('Page.reload');
+  await cdp.waitFor(`!!(${cardOf('Roma')}) && document.querySelector('.gal-bar-n')`, 15000);
+  check('gallery: the selection survives a page Android closed', (await text('.gal-bar-n')) === chosen, await text('.gal-bar-n'));
+  // the history entries from before the reload belong to a page that is gone: stepping back to one could load it again
+  const step = await cdp.eval(`(async () => { const app = await import('./app.js'); const at = navigation.currentEntry.index;
+    app.goUp(${JSON.stringify(base + '/add')}); await new Promise((r) => setTimeout(r, 400)); return { moved: navigation.currentEntry.index - at, hash: location.hash }; })()`);
+  check('gallery: after such a restart the way back to Add replaces the screen', step.moved === 0 && step.hash === base + '/add', JSON.stringify(step));
+  // in again the usual way: album, Add, Gallery; the choice is still there
+  await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base)}))`);
+  await cdp.waitFor("document.querySelector('.view-editor h1')", 10000);
+  await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base + '/add')}))`);
+  await cdp.waitFor("document.querySelector('.entry[data-key=\"gallery\"]')", 8000);
+  await tap('.entry[data-key="gallery"]');
+  await cdp.waitFor(`!!(${cardOf('Roma')}) && document.querySelector('.gal-bar-n')`, 15000);
+  await cdp.eval(`${cardOf('Roma')}.querySelector('.gal-open').click()`);
+  await cdp.waitFor("document.querySelector('.gal-grid-host img[src]')", 8000);
+  await sleep(500);
+  await shot('25-gallery-trip');
+  await tap('.gal-bar .btn.primary');                               // "Add", from inside the trip
+  await cdp.waitFor("document.querySelector('.view-add .state') && !document.querySelector('.import')", 90000);
+  await shot('26-gallery-added');
+  const added = await text('.view-add .state-title');
+  check('gallery: one more tap adds it', added.includes(String(trip.length)) && !(await text('.view-add .result-lines')), `${added} ${await text('.view-add .result-lines')}`);
+  const pg = await proj(PID3);
+  const got = Object.values(pg.photos);
+  // the fake HEIC has no EXIF inside, so its date is the one the phone gave
+  const wrong = trip.filter((x) => {
+    const e = got.find((y) => y.name === x.name);
+    return !e || e.undecodable || e.date_source !== (x.type === 'image/heic' ? 'sidecar' : 'exif') || e.taken.replace('T', ' ') !== x.exif.replace(':', '-').replace(':', '-');
+  });
+  check('gallery: the album has exactly the trip, each photo with its own date, the HEIC as a real photo',
+    got.length === trip.length && !wrong.length, `${got.length} photos; wrong: ${wrong.map((x) => x.name).join(', ')}`);
+  const order = pg.pages.flatMap((x) => x.slots).filter(Boolean).flatMap((c) => c.photos).map((id) => pg.photos[id].taken);
+  check('gallery: the trip is laid out in order', order.length === trip.length && order.every((v, i) => !i || order[i - 1] <= v), `${order.length} placed`);
+  check('gallery: photos are opened one by one, and only the chosen ones', phone.log.filter((x) => x.startsWith('full/')).length === trip.length,
+    `${phone.log.filter((x) => x.startsWith('full/')).length} originals read`);
+  const kept3 = await cdp.eval(`(async () => { const op = await import('./store/opfs.js'); const st = await import('./store/project.js');
+    const p = await st.loadProject(${JSON.stringify(PID3)}); const { masters, thumbs } = await op.presentIds(p.id); let bytes = 0;
+    for (const id of thumbs) bytes += (await op.readThumb(p.id, id)).size;
+    return { masters: masters.size, thumbs: thumbs.size, bytes, refs: Object.values(p.photos).filter((x) => x.ref).length }; })()`);
+  check('gallery: the album keeps a thumbnail of each photo and no copy', kept3.masters === 0 && kept3.thumbs === trip.length && kept3.refs === trip.length, JSON.stringify(kept3));
+  await cdp.eval('history.back()');
+  await cdp.waitFor("document.querySelector('.view-editor .ed-side')", 10000).catch(() => {});
+  check('gallery: Back from the result leads to the album, not through the Gallery again', (await cdp.eval('location.hash')) === base, await cdp.eval('location.hash'));
+  // the originals: two deleted, one downloaded again under another id and date, then no access at all
+  await sleep(800);
+  check('originals: an album with all of them on the phone has nothing to say', !(await count('.view-editor .banner.warn')));
+  const deleted = trip.slice(0, 2);
+  const moved = trip[2];
+  const asBefore = phone.photos.slice();
+  phone.photos.splice(0, phone.photos.length, ...asBefore.filter((x) => !deleted.includes(x) && x !== moved),
+    fakePhoto({ ...moved, made: false, id: 9100, path: 'Download/', mtimeMs: Date.now() - 86400e3 }));
+  await cdp.eval('albumistFakeResume()');
+  await cdp.waitFor("document.querySelector('.view-editor .banner.warn')", 8000).catch(() => {});
+  const goneText = await text('.view-editor .banner.warn');
+  check('originals: the album names the deleted photos, with their pages and thumbnails in place', /^2 poze din album nu mai sunt pe telefon/.test(goneText)
+    && deleted.every((x) => goneText.includes(x.name)) && !(await count('.ed-cell.missing')) && (await cdp.eval("!!document.querySelector('.ed-badge.away')")), goneText);
+  check('originals: the downloaded one was found', photoNamed(await proj(PID3), moved.name).ref.id === 9100);
+  await shot('26b-originals-gone');
+  await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base + '/export')}))`);
+  await cdp.waitFor("document.querySelector('.xp-card')", 8000);
+  await shot('26c-originals-export');
+  const willMake = parseInt(await text('.xp-num'), 10);
+  check('originals: the export says so before it starts', /nu mai sunt pe telefon/.test(await text('.view-export .banner.warn, .banner.warn')) && willMake === trip.length - 2, `${willMake} of ${trip.length}`);
+  // one more goes while the screen is open: the first tap shows it, the second one exports
+  const late = trip[3];
+  phone.photos.splice(phone.photos.indexOf(late), 1);
+  await tap('.bottombar .btn.primary');
+  await cdp.waitFor("/^3 poze/.test((document.querySelector('.banner.warn')||{}).textContent||'')", 8000).catch(() => {});
+  check('originals: one deleted meanwhile stops the start, not the end', /^3 poze/.test(await text('.banner.warn')) && !(await count('.xp-out')), await text('.banner.warn'));
+  const beforeOrig = readdirSync(DL);
+  await tap('.bottombar .btn.primary');
+  await cdp.waitFor("document.querySelector('.xp-out')", 180000);
+  const [origZip] = await waitDownload('.zip', beforeOrig);
+  const left = await text('.xp-reports');
+  check('originals: the report names what was left out', [...deleted, late].every((x) => left.includes(x.name)), left.slice(0, 300));
+  const oz = py(`import io, json, sys, zipfile
+from PIL import Image, ImageStat
+z = zipfile.ZipFile(sys.argv[1]); out = []
+for n in z.namelist():
+    if n.endswith('.jpg'):
+        im = Image.open(io.BytesIO(z.read(n))); out.append([n, im.size, max(ImageStat.Stat(im.convert('RGB')).stddev)])
+print(json.dumps(out))`, join(DL, origZip));
+  check('originals: every other photo is printed, none blank', oz.length === trip.length - 3 && oz.every((x) => x[2] > 8), `${oz.length} files, ${JSON.stringify(oz[0])}`);
+  phone.setAccess({ access: 'denied', ask: 'settings' });
+  await nav(APP + '?gallery=1b' + base);
+  await cdp.waitFor("document.querySelector('.view-editor .banner.warn')", 10000).catch(() => {});
+  check('originals: without access the album opens and offers the permission', /nu mai are acces la poze/.test(await text('.banner.warn')) && /Permite accesul/.test(await text('.banner.warn'))
+    && (await cdp.eval("[...document.querySelectorAll('.ed-side[data-page=\"0\"] img')].every((i) => i.complete && i.naturalWidth > 0)")), await text('.banner.warn'));
+  await shot('26d-originals-denied');
+  if (support && support.ok) {
+    await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base + '/video')}))`);
+    await cdp.waitFor("document.querySelector('.view-video .banner.warn')", 10000).catch(() => {});
+    check('originals: the film screen says it too, before the film', /nu mai are acces la poze/.test(await text('.view-video .banner.warn'))
+      && (await cdp.eval("document.querySelector('.bottombar .btn.primary').disabled")), await text('.view-video .banner.warn'));
+    await shot('26e-originals-video');
+    await cdp.eval('history.back()');
+    await cdp.waitFor("document.querySelector('.view-editor .banner.warn')", 10000).catch(() => {});
+  }
+  phone.photos.splice(0, phone.photos.length, ...asBefore);
+  phone.setAccess({ access: 'full' });
+  await cdp.eval('albumistFakeResume()');
+  await cdp.waitFor("!document.querySelector('.banner.warn')", 8000).catch(() => {});
+  check('originals: allowed again, and the photos back: nothing is missing', !(await count('.banner.warn')) && !(await count('.ed-badge.away')), await text('.banner.warn'));
+
+  // a photo whose stored picture Android cleared can be chosen again; the rest of the trip is already in
+  const lost = await cdp.eval(`(async () => { const st = await import('./store/project.js'); const op = await import('./store/opfs.js');
+    const p = await st.loadProject(${JSON.stringify(PID3)}); const id = Object.keys(p.photos)[0]; await op.removePhotos(p.id, [id]); return p.photos[id].name; })()`);
+  await nav(APP + '?gallery=2' + base + '/gallery');
+  await cdp.waitFor(`!!(${cardOf('Roma')})`, 15000);
+  await tap('.gal-view [role="checkbox"]', await checkAt('Roma'));
+  check('gallery: photos already in the album are left out, one with a lost copy is not', /^o poză/i.test(await text('.gal-bar-n')), await text('.gal-bar-n'));
+  await tap('.gal-bar .btn.primary');
+  await cdp.waitFor("document.querySelector('.view-add .state') && !document.querySelector('.import')", 30000);
+  const restored = await cdp.eval(`(async () => { const st = await import('./store/project.js'); const op = await import('./store/photos.js');
+    const p = await st.loadProject(${JSON.stringify(PID3)}); return { n: Object.keys(p.photos).length, missing: (await op.checkPhotos(p)).missing.length }; })()`);
+  check('gallery: importing it again brings its picture back', restored.missing === 0 && restored.n === trip.length, `${lost} ${JSON.stringify(restored)}`);
+  // an open group stays where it was scrolled to, and a photo open large does not outlive the list under it
+  await nav(APP + '?gallery=2b' + base + '/gallery');
+  await cdp.waitFor(`!!(${cardOf('Brașov')})`, 15000);
+  await cdp.eval("(() => { const b = document.querySelector('[data-part=\"clutter\"]'); b.focus(); b.click(); })()");
+  const focused = await cdp.eval('document.activeElement.textContent');
+  await cdp.eval("document.activeElement.click()");
+  check('gallery: a redrawn list keeps the focus on the same button', focused === 'Ascunde' && (await cdp.eval('document.activeElement.textContent')) === 'Arată', focused);
+  // to Google Photos from far down the list and back with a download that has no date: the list goes to it
+  await cdp.eval("document.querySelector('.gal-scroll').scrollTop = 1200");
+  await cdp.eval("document.querySelector('.gal-filter-top [data-part=\"cloud\"]').click()");
+  await tapText('Deschide Google Photos');
+  phone.photos.push(fakePhoto({ id: 9003, name: 'poza bunica.jpg', path: 'Download/', takenMs: 0, mtimeMs: Date.now() - 5000, addedMs: Date.now() - 5000 }));
+  await cdp.eval('albumistFakeResume()');
+  await cdp.waitFor("document.querySelector('.toast')", 8000).catch(() => {});
+  check('gallery: back from Google Photos the list shows the downloaded photos', phone.photosOpened === 1
+    && (await cdp.eval("document.querySelector('.gal-scroll').scrollTop")) === 0 && /Adăugate recent.*7 poze/.test(await text('.gal-card')), await text('.gal-card'));
+  await tap('.gal-tabs [data-view="folders"]');
+  await cdp.waitFor(`!!(${cardOf('Camera')})`, 8000);
+  await cdp.eval(`${cardOf('Camera')}.querySelector('.gal-open').click()`);
+  await cdp.waitFor("document.querySelector('.gal-grid-host .gg-tile')", 8000);
+  const top = () => cdp.eval("document.querySelector('.gal-scroll').scrollTop");
+  await cdp.eval("document.querySelector('.gal-scroll').scrollTop = 1500");
+  await sleep(300);
+  await cdp.eval(`[...document.querySelectorAll('.gg-cell:not(.in-album) .gg-tile')][0].click()`);
+  await cdp.waitFor("document.querySelector('.gal-bar:not([hidden])')", 5000);
+  await tap('.gal-bar .btn.secondary');
+  await cdp.waitFor("document.querySelector('.gal-scroll').scrollTop === 0 && document.querySelectorAll('.gg-tile').length === 1", 8000);
+  await cdp.eval('history.back()');
+  await cdp.waitFor("document.querySelectorAll('.gg-tile').length > 1", 8000);
+  check('gallery: a group opens again where it was left', Math.abs((await top()) - 1500) < 2, String(await top()));
+  await cdp.eval("document.querySelector('.gg-cell .gg-zoom').click()");
+  await cdp.waitFor("document.querySelector('dialog.gal-preview[open]')", 5000);
+  phone.photos.push(fakePhoto({ id: 9001, name: 'altceva.jpg', path: 'Pictures/Altele/', takenMs: 0 }));   // the phone's list changed
+  await cdp.eval('albumistFakeResume()');
+  await cdp.waitFor("!document.querySelector('dialog.gal-preview')", 8000).catch(() => {});
+  check('gallery: a photo open large is closed when the photos under it change', !(await count('dialog.gal-preview')) && Math.abs((await top()) - 1500) < 200, String(await top()));
+  await cdp.eval("[...document.querySelectorAll('.gg-cell.on .gg-tile')].forEach((b) => b.click())");
+  await sleep(700);
+
+  // photos shared into the app: offered until they are in an album
+  const outside = phone.photos.filter((x) => x.place === 2);
+  phone.shared = outside.map((x) => ({ url: `/gallery/full/${x.id}`, name: x.name, type: x.type, size: x.size, lastModified: x.mtimeMs }));
+  await nav(APP + '?gallery=3' + base + '/add');
+  await cdp.waitFor("document.querySelector('.banner .btn')", 8000);
+  await tap('.banner .btn');
+  await cdp.waitFor("document.querySelector('.view-add .state') && !document.querySelector('.import')", 30000);
+  const viaShare = await text('.view-add .state-title');
+  check('share: the photos are added, then the app forgets them', viaShare.includes(String(outside.length)) && phone.cleared === 1 && !phone.shared.length, `${viaShare}, cleared ${phone.cleared}`);
+  await tapText('Adaugă mai multe');
+  await cdp.waitFor("document.querySelector('.entries input')", 8000);
+  check('share: they are not offered again', !(await count('.banner')));
+
+  // an import that ends while its Gallery is open, with one photo the phone could not give
+  const hill = phone.photos.filter((x) => x.place === 1 && x.path === 'DCIM/Camera/');
+  phone.fail(`full/${hill[0].id}`, 503);
+  await nav(APP + '?gallery=2c' + base + '/gallery');
+  await cdp.waitFor(`!!(${cardOf('Camera')})`, 15000);
+  await tap('.gal-tabs [data-view="events"]');
+  await cdp.waitFor(`!!(${cardOf('Brașov')})`, 8000);
+  await tap('.gal-view [role="checkbox"]', await checkAt('Brașov'));
+  const more = parseInt(await text('.gal-bar-n'), 10);
+  await tap('.gal-bar .btn.primary');
+  await cdp.waitFor("document.querySelector('.import')", 8000);
+  await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base + '/gallery')}))`);
+  await cdp.waitFor("document.querySelector('.gal-list')", 8000);
+  await cdp.waitFor("document.querySelector('.toast.error')", 60000);
+  const said = await text('.toast.error');
+  check('gallery: an import nobody watches says what was left out', said.includes(String(more - 1)) && /Una nu a putut fi adăugată/.test(said), said);
+  await cdp.waitFor("/^o poză aleasă/i.test(document.querySelector('.gal-bar-n').textContent)", 5000).catch(() => {});
+  const card = await cdp.eval(`${cardOf('Brașov')}.querySelector('[role="checkbox"]').getAttribute('aria-label')`);
+  check('gallery: the open Gallery knows the new photos are in the album, and only the failed one stays chosen',
+    /^o poză aleasă/i.test(await text('.gal-bar-n')) && /deja în album/.test(card), `${await text('.gal-bar-n')} | ${card}`);
+  await cdp.eval(`import('./app.js').then((app) => app.go(${JSON.stringify(base + '/add')}))`);
+  await cdp.waitFor("document.querySelector('.view-add .result-problems')", 8000).catch(() => {});
+  check('gallery: the next visit to Add shows which photo it was', (await text('.view-add .result-problems')).includes(hill[0].name), await text('.view-add .result-lines'));
+  phone.fail(`full/${hill[0].id}`, 503, 0);
+
+  // a place opened while the phone still reads places: it says so, then offers the photos found since
+  phone.photos.push(fakePhoto({ id: 9002, name: 'altceva2.jpg', path: 'Pictures/Altele/', takenMs: 0 }));   // a new list, read again
+  phone.scanPerCall = 24;
+  await nav(APP + '?gallery=2d' + base + '/gallery');
+  await cdp.waitFor("document.querySelector('.gal-tabs [data-view=\"places\"]')", 15000);
+  await tap('.gal-tabs [data-view="places"]');
+  await cdp.waitFor(`!!(${cardOf('Brașov')})`, 15000);
+  phone.scanPerCall = 0;
+  await cdp.eval(`${cardOf('Brașov')}.querySelector('.gal-open').click()`);
+  await cdp.waitFor("document.querySelector('.gal-grid-host .gg-tile')", 8000);
+  const reading = await text('.gal-scan.under-bar');
+  const inHead = () => cdp.eval("Number(/(\\d+)( de)? poze/.exec(document.querySelector('.gal-view .appbar .gal-check').getAttribute('aria-label'))[1])");
+  const part = await inHead();
+  await shot('27-gallery-place-part');
+  phone.scanPerCall = Infinity;
+  await cdp.waitFor("document.querySelector('.gal-scan.under-bar .gal-link:not([hidden])')", 8000).catch(() => {});
+  const offer = await text('.gal-scan.under-bar');
+  await tap('.gal-scan.under-bar .gal-link');
+  const inPlace = phone.photos.filter((x) => x.place === 1).length;
+  const full = await inHead();
+  check('gallery: a place opened during the scan says it is not complete, then offers the rest',
+    /Caut locurile/.test(reading) && part < inPlace && offer.includes(String(inPlace - part)) && full === inPlace, `${reading} | ${part} | ${offer} | ${full} of ${inPlace}`);
+
+  await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: bridge.identifier });
+  await nav(APP + '?gallery=4' + base + '/add');
+  await cdp.waitFor("document.querySelector('.entries input')", 8000);
+  check('gallery: outside the Android app there is no such entry', !(await count('.entry[data-key="gallery"]')) && (await count('.entries input')) === 2);
+
+  // ---------------------------------------------------------------- 8. offline: server stopped, network off
   const servedBefore = pages.log.length;
   await pages.stop();
   await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -357,7 +614,7 @@ with av.open(sys.argv[1]) as c:
   const offTitle = await text('.state-title');
   check('offline: a new album gets photos with no network', /\b4\b/.test(offTitle), offTitle);
 
-  // ---------------------------------------------------------------- 8. stored copies evicted, then restored
+  // ---------------------------------------------------------------- 9. stored copies evicted, then restored
   const gone = await cdp.eval(`(async () => { const st = await import('./store/project.js'); const op = await import('./store/opfs.js');
     const p = await st.loadProject(${JSON.stringify(PID)}); const ids = p.pages[1].slots.filter(Boolean).slice(0, 2).map((c) => c.photos[0]);
     await op.removePhotos(p.id, ids); return ids.map((id) => p.photos[id].name); })()`);
@@ -385,8 +642,9 @@ with av.open(sys.argv[1]) as c:
   check('no CSP violations', cspSeen.length === 0, cspSeen.join(' | '));
   const external = requests.filter((u) => !u.startsWith(pages.origin + '/') && !/^(blob|data):/.test(u));
   check('no request leaves the local server', external.length === 0, external.join(' '));
-  const errors = consoleMsgs.filter((m) => /^(error|EXCEPTION|log\/error)/.test(m) && !/net::ERR_INTERNET_DISCONNECTED|favicon|\/albumist\/downloads\//.test(m));
-  check('no console errors (the installers are not in the local copy of the site)', errors.length === 0, errors.join(' || '));
+  const errors = consoleMsgs.filter((m) => /^(error|EXCEPTION|log\/error)/.test(m) && !/net::ERR_INTERNET_DISCONNECTED|favicon|\/albumist\/downloads\//.test(m)
+    && !m.includes(`/gallery/full/${hill[0].id}`) && !m.includes(`photo not imported ${hill[0].name}`));   // the photo made to fail
+  check('no console errors (but for the missing installers and the photo made to fail)', errors.length === 0, errors.join(' || '));
 } catch (err) {
   check('walk finished', false, err.stack || String(err));
   try { await cdp.shot(join(SHOTS, 'zz-failure.png')); } catch { /* browser gone */ }

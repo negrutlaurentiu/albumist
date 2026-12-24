@@ -11,21 +11,24 @@
 
 // The release the site points at. Every download address is built from it, so a release changes this line and the
 // no-JavaScript fallback hrefs in index.html (app/tests/test_site.py checks they agree).
-const VERSION = '0.5.0';
-const RELEASE_DOWNLOADS = `https://github.com/negrutlaurentiu/albumist/releases/download/v${VERSION}/`;
+const VERSION = '0.6.0';
+// The installer is built on a Windows PC, so its release can be an older one.
+const WINDOWS_VERSION = '0.5.0';
+const downloadsOf = (version) => `https://github.com/negrutlaurentiu/albumist/releases/download/v${version}/`;
+const RELEASE_DOWNLOADS = downloadsOf(VERSION);
 
 const RELEASE = {
   version: VERSION,
   files: {
     // site/serve.sh serves site/ only; packaging/build_mac.sh and build_windows.ps1 copy the builds here
     mac: `downloads/Albumist-${VERSION}-mac.dmg`,
-    win: `downloads/Albumist-${VERSION}-setup.exe`,
+    win: `downloads/Albumist-${WINDOWS_VERSION}-setup.exe`,
   },
   // The published builds (GitHub Releases), used when the site is not served from this computer
   // (GitHub Pages: https://negrutlaurentiu.github.io/albumist/).
   published: {
     mac: `${RELEASE_DOWNLOADS}Albumist-${VERSION}-mac.dmg`,
-    win: `${RELEASE_DOWNLOADS}Albumist-${VERSION}-setup.exe`,
+    win: `${downloadsOf(WINDOWS_VERSION)}Albumist-${WINDOWS_VERSION}-setup.exe`,
   },
   // The Android APK (mobile/android/: a native WebView shell with the phone app's files bundled inside, so it works
   // offline from the first launch), attached to the same release by packaging/release_local.sh.

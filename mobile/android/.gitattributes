@@ -3,3 +3,5 @@ gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+# The offline place names (tools/gen_places.py), a packed table: no text diff, no line-ending changes.
+*.bin binary

@@ -1,11 +1,12 @@
 // store/opfs.js over the in-memory OPFS and IndexedDB: the two backends, reads that look in both, eviction
-// detection, removal, refused ids, a full disk.
+// detection (store/photos.js), removal, refused ids, a full disk.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  backend, checkPhotos, presentIds, readImage, readMaster, readThumb, removePhotos, removeProject, requestPersist,
+  backend, presentIds, readImage, readMaster, readThumb, removePhotos, removeProject, requestPersist,
   storageInfo, useStorageRoot, writeMaster, writeThumb,
 } from '../app/store/opfs.js';
+import { checkPhotos } from '../app/store/photos.js';
 import { StoreError } from '../app/store/db.js';
 import { createFakeOpfs } from './fakes/opfs.mjs';
 import { freshStorage } from './fakes/env.mjs';
@@ -75,17 +76,17 @@ test('checkPhotos finds photos whose images are gone, and a whole eviction', asy
     id: PID,
     photos: { [ID(1)]: { id: ID(1) }, [ID(2)]: { id: ID(2) }, [ID(3)]: { id: ID(3), undecodable: 'heic' } },
   };
-  assert.deepEqual(await checkPhotos(project), { missing: [ID(1), ID(2)], expected: 2, evicted: true });
+  assert.deepEqual(await checkPhotos(project), { missing: [ID(1), ID(2)], why: { [ID(1)]: 'copy', [ID(2)]: 'copy' }, expected: 2, evicted: true });
   for (const n of [1, 2]) {
     await writeMaster(PID, ID(n), blob('m'));
     await writeThumb(PID, ID(n), blob('t'));
   }
-  assert.deepEqual(await checkPhotos(project), { missing: [], expected: 2, evicted: false });
+  assert.deepEqual(await checkPhotos(project), { missing: [], why: {}, expected: 2, evicted: false });
   await removePhotos(PID, [ID(2)]);
-  assert.deepEqual(await checkPhotos(project), { missing: [ID(2)], expected: 2, evicted: false });
+  assert.deepEqual(await checkPhotos(project), { missing: [ID(2)], why: { [ID(2)]: 'copy' }, expected: 2, evicted: false });
   fs.evict();
-  assert.deepEqual(await checkPhotos(project), { missing: [ID(1), ID(2)], expected: 2, evicted: true });
-  assert.deepEqual(await checkPhotos({ id: PID, photos: {} }), { missing: [], expected: 0, evicted: false });
+  assert.deepEqual(await checkPhotos(project), { missing: [ID(1), ID(2)], why: { [ID(1)]: 'copy', [ID(2)]: 'copy' }, expected: 2, evicted: true });
+  assert.deepEqual(await checkPhotos({ id: PID, photos: {} }), { missing: [], why: {}, expected: 0, evicted: false });
 });
 
 test('ids that are not an album or photo id are refused before any path is built', async () => {

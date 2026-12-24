@@ -9,9 +9,10 @@ import * as formats from '../app/core/formats.js';
 import * as layout from '../app/core/layout.js';
 import * as realDecode from '../app/import/decode.js';
 import {
-  BATCH, STRINGS, cleanFileName, folderOf, ingest, isoOf, markDuplicates, photoId, photoOrient, useDeps,
+  BATCH, MAX_PROBLEMS, STRINGS, cleanFileName, folderOf, ingest, isoOf, markDuplicates, photoId, photoOrient, useDeps,
 } from '../app/import/ingest.js';
-import { checkPhotos, presentIds } from '../app/store/opfs.js';
+import { presentIds } from '../app/store/opfs.js';
+import { checkPhotos } from '../app/store/photos.js';
 import { createProject, historyCounts, loadProject, photosMap, useLayout } from '../app/store/project.js';
 import { freshStorage } from './fakes/env.mjs';
 
@@ -116,6 +117,7 @@ test('markDuplicates groups like library.mark_duplicates', () => {
     ['same fingerprint, other byte size', { a: P('a', { taken: null, dhash: 'f0' }), b: P('b', { taken: null, dhash: 'f0', size: 99 }) }, [], { a: null, b: null }],
     ['the earliest in date order stays', { b: P('b', { taken: '2024-07-14T10:00:00' }), a: P('a', { taken: '2024-07-14T10:00:00' }) }, [], { a: null, b: 'a' }],
     ['a photo the album has stays', { a: P('a'), b: P('b') }, ['b'], { a: 'b', b: null }],
+    ['two photos the album has both stay', { a: P('a'), b: P('b'), c: P('c') }, ['b', 'c'], { a: 'b', b: null, c: null }],
     ['chains join (second, then fingerprint)', { a: P('a', { dhash: 'x' }), b: P('b', { dhash: 'y' }), c: P('c', { taken: null, dhash: 'y' }) }, [], { a: null, b: 'a', c: 'a' }],
   ];
   for (const [name, photos, prefer, want] of cases) {
@@ -148,7 +150,7 @@ test('a first import indexes, stores images, skips what it must and auto-arrange
   const progress = [];
   const res = await quiet(() => ingest(files, p, (x) => progress.push(x), { today: TODAY }));
   assert.deepEqual({ ...res, problems: undefined, project: undefined },
-    { added: 6, duplicates: 0, undecodable: 1, restored: 0, skipped: 2, problems: undefined, project: undefined });
+    { added: 6, duplicates: 0, undecodable: 1, restored: 0, skipped: 2, problems: undefined, failed: [], project: undefined });
   assert.deepEqual(res.problems, [
     { name: 'IMG_0007.HEIC', reason: 'heic' }, { name: 'notes.txt', reason: 'not_image' }, { name: 'broken.jpg', reason: 'corrupt' },
   ]);
@@ -218,7 +220,7 @@ test('photos whose images the browser evicted are restored by picking them again
   assert.equal(check.missing.length, 6);
   const res = await quiet(() => ingest(firstPick(), p, null, { today: TODAY }));
   assert.deepEqual([res.added, res.restored, res.duplicates], [0, 6, 1]);
-  assert.deepEqual(await checkPhotos(await loadProject(p.id)), { missing: [], expected: 6, evicted: false });
+  assert.deepEqual(await checkPhotos(await loadProject(p.id)), { missing: [], why: {}, expected: 6, evicted: false });
 });
 
 test('a later import goes in by date as one undo step; big picks are committed in batches', async () => {
@@ -257,6 +259,18 @@ test('a full disk stops the import and keeps the photos read before it', async (
   assert.equal(placed(saved).length, err.result.added, 'what was read is placed');
 });
 
+test('an import stops before the phone is full', async () => {
+  freshStorage();
+  const p = await album();
+  const left = [2, 1, 0];
+  await quiet(() => assert.rejects(
+    ingest([named(7, 1, 10), named(7, 2, 10), named(7, 3, 10)], p, null, { today: TODAY, room: () => left.shift() }),
+    (e) => e.key === 'storage_full' && e.result.added === 2,
+  ));
+  const res = await ingest([named(7, 1, 10), named(7, 3, 10)], p, null, { today: TODAY, room: () => null });
+  assert.deepEqual([res.duplicates, res.added], [1, 1], 'the same choice again goes on where it stopped');
+});
+
 test('a file that cannot be read is reported and the others are imported', async () => {
   freshStorage();
   const p = await album();
@@ -267,6 +281,7 @@ test('a file that cannot be read is reported and the others are imported', async
   const res = await quiet(() => ingest([named(7, 1, 10), gone, named(7, 2, 10)], p, null, { today: TODAY }));
   assert.deepEqual([res.added, res.skipped], [2, 1]);
   assert.deepEqual(res.problems, [{ name: 'cloud-only.jpg', reason: 'failed' }]);
+  assert.deepEqual(res.failed, [1]);
 });
 
 test('one import at a time per album; an unknown album is refused', async () => {
@@ -277,4 +292,150 @@ test('one import at a time per album; an unknown album is refused', async () => 
   await first;
   await ingest([named(7, 2, 10)], p, null, { today: TODAY });
   await assert.rejects(ingest([named(7, 3, 10)], '000000000000', null, { today: TODAY }), (e) => e.key === 'project_not_found');
+});
+
+// ---------------------------------------------------------------- photo sources (the Gallery, Share)
+
+/** `f` as a PhotoSource that counts: `log` gets every name opened; at most one is open at a time (see the test). */
+function sourceFrom(f, log = [], { jpeg = null, open = async () => f } = {}) {
+  return {
+    name: f.name, size: f.size, lastModified: f.lastModified,
+    async open() { log.push(f.name); return open(); },
+    ...(jpeg ? { async openJpeg() { log.push(`${f.name} as jpeg`); return jpeg(); } } : {}),
+  };
+}
+
+test('sources give the same album as the files, one open at a time over 500, known ones never opened', async () => {
+  freshStorage();
+  const files = Array.from({ length: 500 }, (_, i) => named(1 + (i % 12), 1 + (i % 28), i % 24, { lm: T0 + i * 1000, w: 3000 + i }));
+  const p = await album();
+  const log = [];
+  let open = 0, most = 0;
+  const { makeImages } = fakeDecode;
+  const tracked = files.map((f) => sourceFrom(f, log, { open: async () => { open += 1; most = Math.max(most, open); return f; } }));
+  useDeps({ decode: { ...fakeDecode, async makeImages(...args) { try { return await makeImages(...args); } finally { open -= 1; } } } });
+  let res;
+  try {
+    res = await ingest(tracked, p, null, { today: TODAY });
+  } finally {
+    useDeps({ decode: fakeDecode });
+  }
+  assert.deepEqual([res.added, most, log.length], [500, 1, 500]);
+
+  const plain = await album();
+  await ingest(files, plain, null, { today: TODAY });
+  const strip = (photos) => Object.values(photos).map(({ added, ...rest }) => rest);
+  assert.deepEqual(strip((await loadProject(p.id)).photos), strip((await loadProject(plain.id)).photos));
+
+  log.length = 0;
+  const again = await ingest(tracked, p, null, { today: TODAY });
+  assert.deepEqual([again.added, again.duplicates, log.length], [0, 500, 0]);
+});
+
+test('a source that cannot be opened is reported and the rest go in', async () => {
+  freshStorage();
+  const p = await album();
+  const bad = sourceFrom(named(7, 2, 10), [], { open: async () => { throw new Error('gone'); } });
+  const res = await quiet(() => ingest([named(7, 1, 10), bad, sourceFrom(named(7, 3, 10))], p, null, { today: TODAY }));
+  assert.deepEqual([res.added, res.skipped, res.problems], [2, 1, [{ name: bad.name, reason: 'failed' }]]);
+});
+
+test('evicted photos are restored through open(), only those', async () => {
+  const { fs } = freshStorage();
+  const p = await album();
+  const files = [named(7, 1, 10), named(7, 2, 10)];
+  await ingest(files.map((f) => sourceFrom(f)), p, null, { today: TODAY });
+  fs.evict();
+  const log = [];
+  const res = await ingest([...files, named(7, 3, 10)].map((f) => sourceFrom(f, log)), p, null, { today: TODAY });
+  assert.deepEqual([res.restored, res.added, log.length], [2, 1, 3]);
+  assert.deepEqual((await checkPhotos(await loadProject(p.id))).missing, []);
+});
+
+test('a HEIC is decoded through openJpeg, with its own date and size; without a usable JPEG it stays a placeholder', async () => {
+  const { fs } = freshStorage();
+  const p = await album();
+  const heic = fixture('heic-o6.heic', 'IMG_0007.HEIC');
+  const log = [];
+  const portrait = file(jpegBytes(75, 100, 'made by the phone'), 'IMG_0007.HEIC', T0);
+  const res = await ingest([sourceFrom(heic, log, { jpeg: async () => portrait })], p, null, { today: TODAY });
+  assert.deepEqual([res.added, res.undecodable, res.problems], [1, 0, []]);
+  assert.deepEqual(log, ['IMG_0007.HEIC', 'IMG_0007.HEIC as jpeg']);
+  const entry = (await loadProject(p.id)).photos[idOf(heic)];
+
+  const q = await album();
+  const failed = await quiet(() => ingest([sourceFrom(heic, [], { jpeg: async () => { throw new Error('415'); } })], q, null, { today: TODAY }));
+  assert.deepEqual([failed.undecodable, failed.problems], [1, [{ name: 'IMG_0007.HEIC', reason: 'heic' }]]);
+  const placeholder = (await loadProject(q.id)).photos[idOf(heic)];
+  assert.equal(placeholder.undecodable, 'heic');
+  for (const k of ['taken', 'date_source', 'camera', 'kind', 'size', 'mtime']) assert.deepEqual(entry[k], placeholder[k], k);
+  assert.deepEqual([entry.w, entry.h, entry.undecodable], [75, 100, undefined], 'the size of the master');
+  assert.deepEqual([entry.src_w, entry.src_h].sort((a, b) => a - b), [placeholder.src_w, placeholder.src_h].sort((a, b) => a - b));
+  assert.equal(entry.src_h > entry.src_w, true, 'turned like the photo');
+
+  fs.evict();
+  log.length = 0;
+  const back = await ingest([sourceFrom(heic, log, { jpeg: async () => portrait })], p, null, { today: TODAY });
+  assert.deepEqual([back.restored, log.length], [1, 2], 'an evicted HEIC comes back the same way');
+});
+
+test('failed has every photo worth another try, beyond the named ones, and no hopeless one', async () => {
+  freshStorage();
+  const p = await album();
+  const files = Array.from({ length: MAX_PROBLEMS + 60 }, (_, i) => named(1 + (i % 12), 1 + (i % 28), i % 24, { lm: T0 + i * 1000, w: 3000 + i }));
+  const flaky = files.map((f, i) => sourceFrom(f, [], i % 50 === 7 ? {} : { open: async () => { throw new Error('HTTP 503'); } }));
+  flaky[3] = sourceFrom(file(jpegBytes(40, 30, 'x'), 'broken.jpg'));
+  const res = await quiet(() => ingest(flaky, p, null, { today: TODAY }));
+  assert.equal(res.problems.length, MAX_PROBLEMS);
+  assert.deepEqual(res.failed, files.map((_, i) => i).filter((i) => i % 50 !== 7 && i !== 3));
+  assert.equal(res.skipped, res.failed.length + 1);
+});
+
+test('a photo shared as a placeholder becomes a real one when a source can give its JPEG', async () => {
+  freshStorage();
+  const p = await album();
+  const heic = fixture('heic-o6.heic', 'IMG_0007.HEIC');
+  const jpeg = async () => file(jpegBytes(75, 100, 'made by the phone'), 'IMG_0007.HEIC', T0);
+  await quiet(() => ingest([sourceFrom(heic), named(7, 1, 10)], p, null, { today: TODAY }));
+  const before = await loadProject(p.id);
+  const id = idOf(heic);
+  assert.equal(before.photos[id].undecodable, 'heic');
+
+  const shared = await quiet(() => ingest([sourceFrom(heic)], p, null, { today: TODAY }));
+  assert.deepEqual([shared.duplicates, shared.restored], [1, 0], 'nothing to gain from the same source');
+  const busy = await quiet(() => ingest([sourceFrom(heic, [], { jpeg: async () => { throw new Error('503'); } })], p, null, { today: TODAY }));
+  assert.deepEqual([busy.undecodable, busy.restored, busy.added], [1, 0, 0]);
+  assert.equal((await loadProject(p.id)).photos[id].undecodable, 'heic');
+
+  const res = await ingest([sourceFrom(heic, [], { jpeg })], p, null, { today: TODAY });
+  assert.deepEqual([res.restored, res.added, res.duplicates, res.undecodable], [1, 0, 0, 0]);
+  const after = await loadProject(p.id);
+  const entry = after.photos[id];
+  assert.deepEqual([entry.undecodable, entry.w, entry.h, entry.orient, entry.dup_of], [undefined, 75, 100, 'portrait', null]);
+  assert.ok(entry.dhash && entry.src_h > entry.src_w);
+  assert.equal(entry.added, before.photos[id].added);
+  assert.deepEqual(after.pages, before.pages, 'it stays where it is');
+  assert.deepEqual(await checkPhotos(after), { missing: [], why: {}, expected: 2, evicted: false });
+});
+
+test('one second in the phone\'s own date does not make two pictures one', async () => {
+  freshStorage();
+  const p = await album();
+  const at = [2025, 6, 1, 12, 0, 0];
+  const pictures = ['a', 'bb', 'ccc'].map((tag) => ({ ...sourceFrom(file(jpegBytes(1200, 900, tag), `poza-${tag}.jpg`)), taken: at }));
+  const res = await ingest(pictures, p, null, { today: TODAY });
+  assert.deepEqual([res.added, res.duplicates], [3, 0]);
+  // the same bytes under another name still are one photo
+  const copy = { ...sourceFrom(file(jpegBytes(1200, 900, 'a'), 'copie.jpg')), taken: at };
+  assert.deepEqual([(await ingest([copy], p, null, { today: TODAY })).duplicates], [1]);
+});
+
+test('a source with no size is opened once, and gets the id of its real size', async () => {
+  freshStorage();
+  const p = await album();
+  const f = named(7, 1, 10);
+  const log = [];
+  const res = await ingest([{ ...sourceFrom(f, log), size: 0 }], p, null, { today: TODAY });
+  assert.deepEqual([res.added, log.length], [1, 1]);
+  assert.equal((await loadProject(p.id)).photos[idOf(f)].size, f.size);
 });

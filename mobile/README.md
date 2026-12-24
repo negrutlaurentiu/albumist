@@ -1,7 +1,8 @@
 # Albumist on the phone
 
 The phone app is the album editor running entirely on the phone: no server, no account, no upload, nothing fetched
-at run time. Photos come from the phone's own picker (which also lists Google Photos and iCloud items), albums are
+at run time. Photos come from the phone's own picker (which also lists Google Photos and iCloud items) and, in the
+Android app, from its Gallery, which groups the phone's photos by event, place and date (`SPEC.md`, section 14). Albums are
 kept on the phone (IndexedDB + OPFS), and exports are saved or shared from the phone.
 
 - `app/`: the app itself, vanilla ES modules with no build step. On iPhone it installs as a PWA from GitHub Pages
@@ -25,7 +26,8 @@ The end-to-end walk is not part of the release checks (it needs Chrome). It serv
 `/albumist/`, app at `/albumist/app/`) and drives a private headless Chrome with phone emulation; no window opens.
 It makes synthetic photos, goes from the site to a first run, the wizard, the import (EXIF, rotations, PNG,
 WhatsApp names, HEIC, a duplicate, a damaged file), editing, the ZIP and MP4 exports (checked with Python against the
-desktop's render module and PyAV), an offline reload with the server stopped, and evicted photo copies:
+desktop's render module and PyAV), the Gallery and Share of the Android app, originals deleted, downloaded again or out
+of reach, an offline reload with the server stopped, and evicted photo copies. `tests/fakes/gallery.mjs` plays the Android shell: the bridge and the `/gallery/` addresses.
 
 ```sh
 node mobile/tests/e2e/run.mjs   # PYTHON needs Pillow, pillow-heif, PyAV (default .venv/bin/python);
@@ -140,6 +142,17 @@ Android (the APK from the Release, then the same in Chrome as a web app):
   the dates the gallery shows (the picker renames files, so the date must come from EXIF).
 - [ ] "Din fișiere" opens the document picker (note which one on Samsung / Xiaomi); WhatsApp photos picked there
   keep the date from their name.
+- [ ] "Alege după eveniment, loc sau dată" (APK only): "Allow all", then compare "N poze pe acest telefon" with the
+  phone's own gallery, and check that the first 20 events look right. If not, tune `T` in `app/core/events.js`.
+- [ ] Select a whole trip with one tap and add it; the album has every photo, on the right day.
+- [ ] In Google Photos select one day and press Download: the photos appear under "Adăugate recent", with the right date
+  and place.
+- [ ] In the phone's app settings the size of Albumist's data barely grows after adding 100 Gallery photos (thumbnails only).
+- [ ] Of an album made from the Gallery, move one photo to another folder, and use "Free up space" in Google Photos: the
+  moved one still exports, the others are listed as no longer on the phone, and after a download the notice goes away.
+- [ ] Withdraw the photo permission: the album opens with its thumbnails and offers the permission.
+- [ ] Allow only some photos (Android 14 or newer): the Gallery shows those, and both of its buttons work.
+- [ ] Share 100, then 300 photos from Google Photos into Albumist: all arrive.
 - [ ] Share 5 photos from Google Photos, the Gallery app and WhatsApp into Albumist: the albums list says it got 5.
 - [ ] Export as ZIP: the file is in Downloads and opens; a photo taken upright prints upright; JPEG size and 300 dpi
   as the export screen says.

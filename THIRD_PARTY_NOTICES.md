@@ -68,6 +68,11 @@ releaseRuntimeClasspath`).
 | JetBrains Java Annotations | 23.0.0 | Apache-2.0 | https://github.com/JetBrains/java-annotations |
 | JSpecify | 1.0.0 | Apache-2.0 | https://github.com/jspecify/jspecify |
 
+The APK also carries data: `mobile/android/app/src/main/assets/places/places.bin`, the place names of the Gallery.
+**Place names: © GeoNames (https://www.geonames.org), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/),
+modified.** `tools/gen_places.py` made it from the GeoNames data of 2026-12-24 (`cities500`, `cities5000`, `RO` and
+`alternateNamesV2`): a selection of places, with Romanian names and rounded coordinates. The Places view shows the credit.
+
 In the repository but not in the APK: the Gradle wrapper 9.8.2 (`mobile/android/gradlew`, `gradlew.bat`,
 `gradle/wrapper/gradle-wrapper.jar`, unmodified, Apache-2.0, https://github.com/gradle/gradle), which downloads
 Gradle to build the APK.

@@ -7,7 +7,7 @@ import { setLang } from '../app/i18n.js';
 import { parseRoute, sidesFor, capacityOf, dimsText, slotSizesText, capacityText, formatName, kindOf, isScreen, followsPhoto } from '../app/app.js';
 import { catalog, defaultCapacity, capacityChoices, cleanName, sizesForKind, NAME_MAX } from '../app/ui/new-album.js';
 import { albumSummary, firstPagePhotos, sortAlbums } from '../app/ui/home.js';
-import { countOf, importSummary, notAdded, progressOf, isAndroid, isInstalled, GALLERY_ACCEPT, FILES_ACCEPT } from '../app/ui/add-photos.js';
+import { countOf, failedOf, importSummary, leftOutCount, notAdded, progressOf, isAndroid, isInstalled, GALLERY_ACCEPT, FILES_ACCEPT } from '../app/ui/add-photos.js';
 
 test('parseRoute maps hashes to screens and refuses malformed album ids', () => {
   const cases = [
@@ -20,9 +20,14 @@ test('parseRoute maps hashes to screens and refuses malformed album ids', () => 
     ['#/album/abc/export', { name: 'export', params: { id: 'abc' } }],
     ['#/album/abc/video', { name: 'video', params: { id: 'abc' } }],
     ['#/album/abc/add?x=1', { name: 'add', params: { id: 'abc' } }],
+    ['#/album/abc/gallery', { name: 'gallery', params: { id: 'abc' } }],
+    ['#/album/abc/gallery/selected', { name: 'gallery', params: { id: 'abc', key: 'selected' } }],
+    ['#/album/abc/gallery/b--1739773001', { name: 'gallery', params: { id: 'abc', key: 'b--1739773001' } }],
+    ['#/album/abc/gallery/rest-2025-07', { name: 'gallery', params: { id: 'abc', key: 'rest-2025-07' } }],
   ];
   for (const [hash, want] of cases) assert.deepEqual(parseRoute(hash), want, hash);
-  for (const bad of ['#/album/', '#/album/../x', '#/album/a%2Fb', '#/album/' + 'a'.repeat(65), '#/album/abc/delete', '#/settings', '#/new/other']) {
+  for (const bad of ['#/album/', '#/album/../x', '#/album/a%2Fb', '#/album/' + 'a'.repeat(65), '#/album/abc/delete', '#/settings', '#/new/other',
+    '#/album/abc/gallery/', '#/album/abc/gallery/a/b', '#/album/abc/gallery/a%2Fb', '#/album/abc/gallery/' + 'a'.repeat(65), '#/album/abc/add/x']) {
     assert.equal(parseRoute(bad).unknown, true, bad);
   }
 });
@@ -164,8 +169,8 @@ test('albums sort newest first, ties by name, unknown dates last', () => {
 });
 
 test('import counts accept numbers or lists, progress accepts both callback shapes', () => {
-  assert.deepEqual(importSummary({ added: ['p1', 'p2'], duplicates: 3, undecodable: [] }), { added: 2, duplicates: 3, undecodable: 0 });
-  assert.deepEqual(importSummary(null), { added: 0, duplicates: 0, undecodable: 0 });
+  assert.deepEqual(importSummary({ added: ['p1', 'p2'], duplicates: 3, undecodable: [], restored: 1 }), { added: 2, duplicates: 3, undecodable: 0, restored: 1 });
+  assert.deepEqual(importSummary(null), { added: 0, duplicates: 0, undecodable: 0, restored: 0 });
   const counts = [[5, 5], ['7', 7], [-2, 0], [2.9, 2], [NaN, 0], [undefined, 0], [[1, 2, 3], 3]];
   for (const [v, want] of counts) assert.equal(countOf(v), want, String(v));
   const prog = [
@@ -187,6 +192,16 @@ test('files ingest left out are listed; HEIC placeholders and malformed problems
     [{ name: 'a.jpg', reason: 'corrupt' }, { name: 'c.txt', reason: 'not_image' }, { name: 'e.jpg', reason: 'failed' }]],
   ];
   for (const [result, want] of cases) assert.deepEqual(notAdded(result), want, JSON.stringify(result));
+});
+
+test('every file left out is counted, and the ones worth another try are given back', () => {
+  const failed = (n) => Array.from({ length: n }, (_, i) => ({ name: `${i}.jpg`, reason: 'failed' }));
+  assert.equal(leftOutCount({ skipped: 350, problems: failed(200) }), 350, 'only the first 200 are named');
+  assert.equal(leftOutCount({ skipped: 0, problems: failed(2) }), 2, 'photos of the album that were not read again');
+  assert.equal(leftOutCount({ skipped: 0, problems: [{ name: 'a.heic', reason: 'heic' }] }), 0);
+  assert.equal(leftOutCount(null), 0);
+  assert.deepEqual(failedOf(['a', 'b', 'c'], { failed: [0, 2, 9] }), ['a', 'c']);
+  assert.deepEqual(failedOf(['a'], {}), []);
 });
 
 test('the two pickers and the Android-only share entrance', () => {

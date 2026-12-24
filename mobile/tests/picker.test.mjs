@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FILES_ACCEPT, GALLERY_ACCEPT, SHARED_CACHE, countShared, fileFromResponse, makeInput, pickFiles, shellList,
-  takeSharedFiles,
+  FILES_ACCEPT, GALLERY_ACCEPT, SHARED_CACHE, countShared, fileFromResponse, makeInput, pickFiles, releaseSharedFiles,
+  shellList, takeSharedFiles,
 } from '../app/import/picker.js';
 
 const ORIGIN = 'https://negrutlaurentiu.github.io';
@@ -83,19 +83,20 @@ test('pickFiles resolves with the picked files, or [] when the picker is cancell
 
 test('shellList keeps only same-origin files and fills in missing fields', async () => {
   const raw = JSON.stringify([
-    { url: '/shared/1', name: 'IMG_1.jpg', type: 'image/jpeg', lastModified: 1700000000000 },
-    { url: `${ORIGIN}/shared/2` },
+    { url: '/shared/1', name: 'IMG_1.jpg', type: 'image/jpeg', size: 1234, lastModified: 1700000000000 },
+    { url: `${ORIGIN}/shared/2`, size: -1 },
     { url: 'https://evil.example/x.jpg', name: 'x.jpg' },
     { url: 'http://[bad' },
     { name: 'no url' },
     null,
   ]);
-  const before = Date.now();
   const list = await quiet(() => shellList(raw, ORIGIN));
   assert.equal(list.length, 2);
-  assert.deepEqual(list[0], { url: `${ORIGIN}/shared/1`, name: 'IMG_1.jpg', type: 'image/jpeg', lastModified: 1700000000000 });
+  assert.deepEqual(list[0], { url: `${ORIGIN}/shared/1`, name: 'IMG_1.jpg', type: 'image/jpeg', size: 1234, lastModified: 1700000000000 });
   assert.equal(list[1].name, '2');
-  assert.ok(list[1].lastModified >= before);
+  assert.equal(list[1].size, 0, 'a provider that does not know the size');
+  assert.equal(list[1].lastModified, 0, 'never the clock: the photo id is made from it, and must stay the same');
+  assert.deepEqual(await quiet(() => shellList(raw, ORIGIN)), list);
   assert.deepEqual(await quiet(() => shellList('{not json', ORIGIN)), []);
   assert.deepEqual(shellList('{"a":1}', ORIGIN), []);
   assert.deepEqual(shellList('', ORIGIN), []);
@@ -132,30 +133,73 @@ test('shared files from the service worker are counted, taken in order and clear
   });
 });
 
-test('shared files from the Android shell are fetched from the app origin and cleared', async () => {
-  let cleared = 0;
-  const fetched = [];
-  const AlbumistAndroid = {
-    list: [
-      { url: '/shared/a', name: 'WA1.jpg', type: 'image/jpeg', lastModified: 1600000000000 },
-      { url: '/shared/missing', name: 'gone.jpg' },
-      { url: 'https://evil.example/steal', name: 'x.jpg' },
-    ],
-    sharedFiles() { return JSON.stringify(this.list); },
-    clearShared() { cleared += 1; this.list = []; },
+/** The shell's side of a share: `list` waits, `bodies` answers each url with the next of its bodies (the last repeats). */
+function fakeShell(list, bodies = {}) {
+  const shell = {
+    list, cleared: 0, fetched: [],
+    AlbumistAndroid: {
+      sharedFiles: () => JSON.stringify(shell.list),
+      clearShared() { shell.cleared += 1; shell.list = []; },
+    },
+    async fetch(url) {
+      shell.fetched.push(url);
+      const queue = bodies[new URL(url).pathname];
+      if (!queue) return new Response('', { status: 404 });
+      return new Response(queue.length > 1 ? queue.shift() : queue[0], { headers: { 'Content-Type': 'image/jpeg' } });
+    },
   };
-  const fetch = async (url) => {
-    fetched.push(url);
-    return url.endsWith('/missing') ? new Response('', { status: 404 }) : new Response('bytes', { headers: { 'Content-Type': 'image/jpeg' } });
-  };
-  await withGlobals({ AlbumistAndroid, fetch, location: { origin: ORIGIN }, caches: fakeCaches({}) }, async () => {
+  shell.globals = { AlbumistAndroid: shell.AlbumistAndroid, fetch: shell.fetch, location: { origin: ORIGIN }, caches: fakeCaches({}) };
+  return shell;
+}
+
+test('shared files from the Android shell are sources, opened one by one, from the app origin only', async () => {
+  const shell = fakeShell([
+    { url: '/shared/a', name: 'WA1.jpg', type: 'image/jpeg', size: 5, lastModified: 1600000000000 },
+    { url: '/shared/missing', name: 'gone.jpg', size: 9 },
+    { url: 'https://evil.example/steal', name: 'x.jpg' },
+  ], { '/shared/a': ['bytes'] });
+  await withGlobals(shell.globals, async () => {
     assert.equal(await quiet(() => countShared()), 2);
-    const files = await quiet(() => takeSharedFiles());
-    assert.deepEqual(files.map((f) => [f.name, f.lastModified, f.type]), [['WA1.jpg', 1600000000000, 'image/jpeg']]);
-    assert.deepEqual(fetched, [`${ORIGIN}/shared/a`, `${ORIGIN}/shared/missing`]);
-    assert.equal(cleared, 1);
-    assert.equal(await countShared(), 0);
+    const taken = await quiet(() => takeSharedFiles());
+    assert.deepEqual(taken.map((f) => [f.name, f.size]), [['WA1.jpg', 5], ['gone.jpg', 9]]);
+    assert.deepEqual([shell.fetched, shell.cleared], [[], 0], 'nothing read, nothing forgotten yet');
+    const file = await taken[0].open();
+    assert.deepEqual([file.name, file.lastModified, file.type, await file.text()], ['WA1.jpg', 1600000000000, 'image/jpeg', 'bytes']);
+    await assert.rejects(taken[1].open(), /404/);
+    assert.deepEqual(shell.fetched, [`${ORIGIN}/shared/a`, `${ORIGIN}/shared/missing`]);
   });
+});
+
+test('a shared file cut short is refused; a size its provider got wrong is not', async () => {
+  const list = ['/shared/cut', '/shared/once', '/shared/wrong', '/shared/empty'].map((url) => ({ url, name: url.slice(8), size: 10 }));
+  const shell = fakeShell(list, {
+    '/shared/cut': ['12345', '1234567'], '/shared/once': ['12345', '1234567890'], '/shared/wrong': ['1234567'], '/shared/empty': [''],
+  });
+  await withGlobals(shell.globals, () => quiet(async () => {
+    const [cut, once, wrong, empty] = await takeSharedFiles();
+    await assert.rejects(cut.open(), /cut short/);
+    assert.equal((await once.open()).size, 10);
+    assert.equal((await wrong.open()).size, 7);
+    await assert.rejects(empty.open(), /empty/);
+  }));
+});
+
+test('the shell forgets shared files only after the import, and only the list that was taken', async () => {
+  const item = (n, batch = 'b1') => ({ url: `/shared/${batch}/${n}`, name: `${n}.jpg`, size: 1 });
+  const shell = fakeShell([item(0), item(1)]);
+  await withGlobals(shell.globals, async () => {
+    const taken = await takeSharedFiles();
+    shell.list.push(item(2));                                   // shared while the import runs
+    assert.equal(releaseSharedFiles(taken), false);
+    assert.equal(await countShared(), 3, 'all three still wait');
+    shell.list = [item(0, 'b2'), item(1, 'b2')];                // as many, but other photos
+    assert.equal(releaseSharedFiles(taken), false);
+    shell.list = [item(0), item(1)];
+    assert.equal(releaseSharedFiles(taken), true);
+    assert.deepEqual([shell.cleared, await countShared()], [1, 0]);
+    assert.equal(releaseSharedFiles([new File(['x'], 'picked.jpg')]), false, 'picked files are nothing to forget');
+  });
+  assert.equal(releaseSharedFiles(undefined), false);
 });
 
 test('no share source at all counts 0 and takes nothing', async () => {

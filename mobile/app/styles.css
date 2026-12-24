@@ -299,7 +299,9 @@ a { color: var(--accent); }
 
 .progress { height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
 .progress.thin { height: 4px; margin: 6px 0 2px; }
-.progress-fill { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease-out; }
+/* No transition: Chrome makes a canvas's JPEG only when the page is idle, and a bar that is always moving leaves no
+   idle time. With one, an import on Android took five times longer. */
+.progress-fill { height: 100%; width: 0; background: var(--accent); border-radius: inherit; }
 
 .loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 56px 0; color: var(--ink-3); }
 .spinner {
@@ -502,6 +504,7 @@ dialog.sheet[open] .sheet-box { animation: sheet-in .22s ease-out; }
   border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm);
   cursor: pointer;
 }
+button.entry { width: 100%; text-align: left; }
 .entry:active { background: var(--surface-2); }
 .entry:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .entry-icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }

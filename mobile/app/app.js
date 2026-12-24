@@ -1,7 +1,7 @@
 // Albumist Mobile: the app shell. Hash router, shared DOM helpers, sheets and toasts, the format drawing, and the
 // formats data loader. Every screen is an ES module under ui/ that exports
 //   mount(root, ctx) -> teardown function | undefined   (may be async)
-// where ctx = {params, alive(), go, goBack, retry()}. Screens are loaded on demand, so one screen that fails to load (or is
+// where ctx = {params, alive(), go, goBack, goUp, retry()}. Screens are loaded on demand, so one screen that fails to load (or is
 // not there yet) shows an error state instead of stopping the whole app.
 // The page runs under CSP default-src 'self': DOM is built with createElement/textContent only, styles are set
 // through element.style (CSSOM), and every image is a same-origin file or a blob: URL.
@@ -162,8 +162,9 @@ export function stateBlock({ iconName = 'info', tone = '', title = '', text = ''
 /** What to tell the user about an error (the full error goes to the console, never to the screen). */
 export function errorText(err) {
   const name = err && err.name;
-  if (name === 'QuotaExceededError') return t('err.storage_full');
-  if (name === 'SecurityError' || name === 'InvalidStateError') return t('err.storage_blocked');
+  const key = err && err.key; // a StoreError (store/db.js)
+  if (name === 'QuotaExceededError' || key === 'storage_full') return t('err.storage_full');
+  if (name === 'SecurityError' || name === 'InvalidStateError' || key === 'no_storage') return t('err.storage_blocked');
   return t('err.generic');
 }
 
@@ -353,9 +354,13 @@ export async function sharedCount() {
 // ---------------------------------------------------------------- router
 
 const ID_RE = '[A-Za-z0-9_-]{1,64}';
-const ALBUM_RE = new RegExp(`^/album/(${ID_RE})(?:/(add|export|video))?$`);
+const ALBUM_RE = new RegExp(`^/album/(${ID_RE})(?:/(add|export|video|gallery))?$`);
+const GALLERY_RE = new RegExp(`^/album/(${ID_RE})/gallery/(${ID_RE})$`);
 
-/** "#/album/p1/add" -> {name: "add", params: {id: "p1"}}. An unknown hash is the home screen, flagged `unknown`. */
+/**
+ * "#/album/p1/add" -> {name: "add", params: {id: "p1"}}; "#/album/p1/gallery/ev-12" also has params.key, the group that
+ * is open. An unknown hash is the home screen, flagged `unknown`.
+ */
 export function parseRoute(hash) {
   const path = String(hash || '').replace(/^#/, '').split('?')[0];
   if (path === '' || path === '/') return { name: 'home', params: {} };
@@ -363,6 +368,8 @@ export function parseRoute(hash) {
   if (path === '/new/format') return { name: 'new', params: { step: 'format' } };
   const m = ALBUM_RE.exec(path);
   if (m) return { name: m[2] || 'editor', params: { id: m[1] } };
+  const g = GALLERY_RE.exec(path);
+  if (g) return { name: 'gallery', params: { id: g[1], key: g[2] } };
   return { name: 'home', params: {}, unknown: true };
 }
 
@@ -374,6 +381,7 @@ const VIEWS = {
   editor: () => import('./ui/editor.js'),
   export: () => import('./ui/export.js'),
   video: () => import('./ui/video.js'),
+  gallery: () => import('./ui/gallery.js'),
 };
 
 const current = { seq: 0, hash: null, teardown: null, first: true };
@@ -392,6 +400,25 @@ export function go(hash, { replace = false } = {}) {
 export function goBack(fallback = '#/') {
   if (depth() > 0) history.back();
   else go(fallback, { replace: true });
+}
+
+/** The history entries this load of the page has shown, by key. */
+const shown = new Set();
+
+/**
+ * Return to the screen `hash`: back to its history entry when it is behind this one (so Back does not meet it a second
+ * time), else in place of the current one. Only an entry that this load of the page has shown will do: after Android
+ * closed the app and brought it back, stepping to an older one loads the page again, which would end an import that has
+ * just started. (The WebView still calls those entries `sameDocument`, so that flag does not tell.)
+ */
+export function goUp(hash) {
+  const nav = globalThis.navigation;           // the Navigation API, in Chrome and Android's WebView since 102
+  const entries = nav && nav.currentEntry ? nav.entries() : [];
+  const here = entries.length ? nav.currentEntry.index : 0;
+  for (let i = here - 1; i >= 0 && shown.has(entries[i].key); i--) {
+    if (new URL(entries[i].url).hash === hash) { history.go(i - here); return; }
+  }
+  go(hash, { replace: true });
 }
 
 function teardownCurrent() {
@@ -418,6 +445,7 @@ function routeError(root, err) {
 export async function render({ force = false } = {}) {
   const ROOT = document.getElementById('app');
   const hash = location.hash || '#/';
+  if (globalThis.navigation?.currentEntry) shown.add(navigation.currentEntry.key);
   if (!force && hash === current.hash) return;
   const route = parseRoute(hash);
   if (route.unknown) {
@@ -439,7 +467,7 @@ export async function render({ force = false } = {}) {
     const mod = await VIEWS[route.name]();
     if (!alive()) return;
     if (typeof mod.mount !== 'function') throw new Error(`ui module for "${route.name}" has no mount()`);
-    td = await mod.mount(view, { params: route.params, alive, go, goBack, retry: () => render({ force: true }) });
+    td = await mod.mount(view, { params: route.params, alive, go, goBack, goUp, retry: () => render({ force: true }) });
   } catch (err) {
     if (alive()) routeError(view, err);
     return;

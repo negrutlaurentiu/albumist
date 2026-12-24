@@ -5,10 +5,16 @@
     <string name="no_picker">Pe telefon nu există o aplicație care să aleagă poze.</string>
     <string name="no_app_for_link">Nicio aplicație de pe telefon nu poate deschide linkul.</string>
     <string name="storage_denied">Fără acces la stocare, Albumist nu poate salva în Descărcări. Folosește Trimite.</string>
-    <string name="restarted">Albumist a repornit pentru că telefonul a rămas fără memorie. Albumele sunt salvate.</string>
+    <string name="restarted">Memorie plină: Albumist a repornit. Albumele sunt salvate.</string>
+    <!-- Android cuts a toast after two lines: about 70 characters. -->
     <plurals name="shared_waiting">
-        <item quantity="one">Ai primit o poză. Mergi la lista de albume ca să o pui într-un album.</item>
-        <item quantity="few">Ai primit %1$d poze. Mergi la lista de albume ca să le pui într-un album.</item>
-        <item quantity="other">Ai primit %1$d de poze. Mergi la lista de albume ca să le pui într-un album.</item>
+        <item quantity="one">Ai primit o poză. O pui într-un album din lista de albume.</item>
+        <item quantity="few">Ai primit %1$d poze. Le pui într-un album din lista de albume.</item>
+        <item quantity="other">Ai primit %1$d de poze. Le pui într-un album din lista de albume.</item>
+    </plurals>
+    <plurals name="shared_left_out">
+        <item quantity="one">Au intrat %1$d de poze. Pe cealaltă trimite-o din nou după.</item>
+        <item quantity="few">Au intrat %1$d de poze. Pe celelalte %2$d trimite-le din nou după.</item>
+        <item quantity="other">Au intrat %1$d de poze. Pe celelalte %2$d trimite-le din nou după.</item>
     </plurals>
 </resources>
